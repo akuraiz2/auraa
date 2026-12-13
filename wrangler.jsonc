@@ -1,7 +1,7 @@
 // Cloudflare Workers static hosting for Aura. Build first (npm run build), then `npx wrangler deploy` uploads dist/.
 // dist/_headers (security policy, no-cache rules) is applied by Cloudflare as-is.
 {
-  "name": "auraa-rksaa",
+  "name": "rksaa",
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./dist" }
 }
