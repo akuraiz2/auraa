@@ -126,7 +126,7 @@
         }
         function drawPage() {
           const col = frameColor(lvl), dl = dealItem(), dealTab = dl ? tabOf(dl.slot) : tab, bal = balance();
-          const solo = tab === "vault" || tab === "spin" || tab === "game" || tab === "ach" || tab === "load";
+          const solo = tab === "vault" || tab === "spin" || tab === "game" || tab === "sprint" || tab === "word" || tab === "ach" || tab === "load";
           const pass = function (x) { const o = owns(x.id); return flt === "all" || (flt === "owned" && o) || (flt === "not" && !o) || (flt === "wish" && wishes().indexOf(x.id) >= 0) || (flt === "afford" && !o && priceOf(x) <= bal); };
           const sorter = function (a, b) { return srt === "low" ? priceOf(a) - priceOf(b) : srt === "high" ? priceOf(b) - priceOf(a) : srt === "new" ? (isNew(b.id) ? 1 : 0) - (isNew(a.id) ? 1 : 0) : 0; };
           const inTab = function (c) { return ITEMS.filter(function (x) { return (GROUPS[c] || []).some(function (g) { return g[0] === x.slot; }) && shown(x); }); };
@@ -134,6 +134,8 @@
           let body = "", visible = [];
           if (tab === "spin") body = wheelHTML(spi);
           else if (tab === "game") body = gameHTML();
+          else if (tab === "sprint") body = sprintHTML();
+          else if (tab === "word") body = wordHTML();
           else if (tab === "ach") body = achHTML();
           else if (tab === "load") body = loHTML();
           else {
@@ -147,14 +149,14 @@
           }
           const si = sel ? BY[sel] : null;
           if (tab === "vault") tab = "spin";
-          const PLAY = { spin: 1, ach: 1, game: 1, load: 1 };
+          const PLAY = { spin: 1, ach: 1, game: 1, sprint: 1, word: 1, load: 1 };
           const FON = function (k) { return !window.AuraApp || AuraApp.feat(k); };
-          if ((tab === "spin" && !FON("spin")) || (tab === "game" && !FON("game")) || (tab === "ach" && !FON("ach")) || (tab === "load" && !FON("load"))) tab = "ring";
+          if ((tab === "spin" && !FON("spin")) || (tab === "game" && !FON("game")) || (tab === "sprint" && !FON("sprint")) || (tab === "word" && !FON("word")) || (tab === "ach" && !FON("ach")) || (tab === "load" && !FON("load"))) tab = "ring";
           const menu = CATS.filter(function (c) { return !PLAY[c[0]] || FON(c[0]); }).map(function (c, i, arr) {
             const head = i === 0 ? '<div class="hc-mh">Play</div>' : (!PLAY[c[0]] && PLAY[arr[i - 1][0]] ? '<div class="hc-mh">Shop</div>' : "");
             const nNew = PLAY[c[0]] || c[0] === "vault" ? 0 : inTab(c[0]).filter(function (x) { return isNew(x.id); }).length;
-            const n = nNew ? nNew + " new" : c[0] === "spin" ? (wAvail().free ? wAvail().free + " free" : "") : c[0] === "game" ? (rmPlays() < RM_PLAYS ? (RM_PLAYS - rmPlays()) + " left" : "") : c[0] === "ach" ? (achReady() ? achReady() + " to claim" : "") : c[0] === "load" ? loGet().filter(Boolean).length + " / 3" : c[0] === "vault" ? "" : String(inTab(c[0]).length);
-            return head + '<button type="button" class="hc-mi' + (c[0] === tab ? " on" : "") + ((c[0] === "spin" || c[0] === "game" || c[0] === "ach" || nNew) && n ? " hot" : "") + '" data-cat="' + c[0] + '" aria-current="' + (c[0] === tab) + '"><span>' + c[1] + '</span><i>' + n + '</i></button>';
+            const n = nNew ? nNew + " new" : c[0] === "spin" ? (wAvail().free ? wAvail().free + " free" : "") : c[0] === "game" ? (rmPlays() < RM_PLAYS ? (RM_PLAYS - rmPlays()) + " left" : "") : c[0] === "sprint" ? (tsPlays() < TS_PLAYS ? (TS_PLAYS - tsPlays()) + " left" : "") : c[0] === "word" ? (wdState().s.done ? "" : "new") : c[0] === "ach" ? (achReady() ? achReady() + " to claim" : "") : c[0] === "load" ? loGet().filter(Boolean).length + " / 3" : c[0] === "vault" ? "" : String(inTab(c[0]).length);
+            return head + '<button type="button" class="hc-mi' + (c[0] === tab ? " on" : "") + ((c[0] === "spin" || c[0] === "game" || c[0] === "sprint" || c[0] === "word" || c[0] === "ach" || nNew) && n ? " hot" : "") + '" data-cat="' + c[0] + '" aria-current="' + (c[0] === tab) + '"><span>' + c[1] + '</span><i>' + n + '</i></button>';
           }).join("") + '<button type="button" class="hc-mi" data-cat="ring" data-mine="1"><span>My items</span><i>' + (st.owned || []).filter(function (id) { return BY[id]; }).length + '</i></button>';
           const deal = !solo && dl && shopOpen() ? '<button type="button" class="hc-dealstrip" data-goto="' + dealTab + '"><span class="hc-dl">Deal of the day</span><b>' + esc(dl.name) + '</b><span class="hc-dp">' + fmt(priceOf(dl)) + '</span><s>' + fmt(dl.price) + '</s><em>-' + dealPct() + '%</em><span class="hc-dgo">' + (owns(dl.id) ? "Owned" : "View") + '</span></button>' : "";
           const tools = solo ? "" : '<div class="hc-tools"><span class="hc-k">Show</span>' + [["all", "All"], ["afford", "Can afford"], ["not", "Not owned"], ["owned", "Owned"], ["wish", "Wishlist"]].map(function (f) { return '<button type="button" class="hc-radio' + (flt === f[0] ? " on" : "") + '" data-flt="' + f[0] + '" aria-pressed="' + (flt === f[0]) + '"><i></i>' + f[1] + '</button>'; }).join("") +
@@ -173,6 +175,7 @@
             (isOwner() ? '<div class="hc-note"><label><input type="checkbox" data-test' + (testMode() ? " checked" : "") + '> <b>Test mode</b> Wear any item for free. Only you see it.</label><button type="button" class="hc-link" data-clean>Remove test looks from old messages</button></div>' : "") +
             deal + tools +
             '<div class="hc-body' + (solo ? " solo" : "") + '"><div class="hc-main">' + body + '</div>' + side + '</div></main></div>';
+          if (window.__gameMount) { try { window.__gameMount(root, tab); } catch (er) { } }
           if (window.__fxTab !== tab + "|" + flt + "|" + srt) { window.__fxTab = tab + "|" + flt + "|" + srt; const hm = root.querySelector(".hc-main"); if (hm) { hm.classList.add("fx-enter"); setTimeout(function () { hm.classList.remove("fx-enter"); }, 900); } }
         }
         function drawIn() {
@@ -210,6 +213,11 @@
           if (e.target.closest("[data-spx]")) { close(); return; }
           const rc = e.target.closest("[data-rmc]"); if (rc) { rmFlip(+rc.getAttribute("data-rmc")); return; }
           if (e.target.closest("[data-rmgo]")) { rmStart(); return; }
+          if (e.target.closest("[data-tsgo]")) { tsStart(); return; }
+          if (e.target.closest("[data-tsquit]")) { tsQuit(); return; }
+          if (e.target.closest("[data-tsshare]")) { tsShare(); return; }
+          const wk = e.target.closest("[data-wdk]"); if (wk) { wdType(wk.getAttribute("data-wdk")); return; }
+          if (e.target.closest("[data-wdshare]")) { wdShare(); return; }
           if (e.target.closest("[data-rmpeek]")) { rmPeek(); return; }
           const ls = e.target.closest("[data-losave]"); if (ls) { loSave(+ls.getAttribute("data-losave")); return; }
           const lw = e.target.closest("[data-lowear]"); if (lw) { loWear(+lw.getAttribute("data-lowear")); return; }

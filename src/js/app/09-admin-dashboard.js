@@ -233,7 +233,7 @@
         .orderBy("timestamp", "desc")
         .limit(200)
         .onSnapshot((snapshot) => {
-          window.recentActivityData = snapshot.docs.map(doc => { const d = doc.data(); d.objects = Number(d.objects) || 0; return d; });
+          window.recentActivityData = snapshot.docs.map(doc => { const d = doc.data(); d.objects = Number(d.objects) || 0; return d; }).filter(d => !d.voided); // v5.60: voided tasks never show
           updateAdminStats();
           renderLiveActivity();
           // keep Today/Week counts truly live: refetch the aggregates shortly after new tasks arrive
@@ -414,6 +414,7 @@
           if (!adminAggData[d.email]) adminAggData[d.email] = { tasks: 0, skips: 0, objects: 0, active: 0, idle: 0 };
           adminAggData[d.email].tasks += (d.tasksLogged || 0);
           adminAggData[d.email].skips += (d.tasksSkipped || 0);
+          adminAggData[d.email].voids = (adminAggData[d.email].voids || 0) + (d.voids || 0);
           adminAggData[d.email].objects += (d.objectsProcessed || 0);
           adminAggData[d.email].active += (d.activeTimeMs || 0);
           adminAggData[d.email].idle += (d.idleTimeMs || 0);
@@ -702,6 +703,7 @@
                 </div>
                 <div class="user-card-email" title="${esc(u.email)}">${esc(u.email)}</div>
                 <div data-f="status" style="font-size:10px; font-weight:700; color:${statusColor}; margin-top:2px;">${statusText}</div>
+                ${(function () { const vn = adminAggData ? (adminAggData[u.email]?.voids || 0) : (u.totalVoids || 0), tn = adminAggData ? (adminAggData[u.email]?.tasks || 0) : (u.totalTasks || 0); if (!vn) return ""; const hot = vn >= 5 && vn > tn * 0.1; return `<div class="void-flag${hot ? " hot" : ""}" title="Voided tasks in this period${hot ? ". More than 1 in 10 tasks." : ""}">${vn} voided</div>`; })()}
               </div>
             </div>
 

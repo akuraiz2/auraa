@@ -86,3 +86,13 @@ Other globals: `AuraConfirm` (confirm dialog), `AuraNotify`, `AuraMedia`, `AuraG
 - Admin tabs: `[data-admin-tab="..."]` -> `#admin-panel-...` (Control Center = `control`, root `#cc-root`).
 - Settings is a full-screen HUD page with `data-appage` groups (look, effects, comfort, ...).
 - `html` attributes: `data-theme`, `data-style`, `data-hud`, `data-perf`, `data-phone`, `data-hc`, `data-nosticky`, `data-novid`, `data-nochat`.
+
+## v5.60 files
+| File | What |
+|---|---|
+| `src/js/aura/16v-void-guard.js` | `AuraVoid.preview/settle/regain`: takes back level Aura + used free spins when a task is voided |
+| `src/js/aura/16w-type-sprint.js` | Games core (`gmCommit`, `gmFx`, `users.auraGames`) + Type Sprint |
+| `src/js/aura/16x-daily-word.js` | Daily Word + `window.__gameMount` (called after each Shop draw) + `window.AuraGames` (test hook) |
+| `src/js/app/07-dashboard.js` `voidStats()` | reverses skip reasons, dailyLogs, activity row on void / undo |
+| `src/styles/releases/v560-games.css` | game boards (dark arena), void flag |
+| `src/styles/releases/v551-polish.css` | low-end mode + layout fixes |

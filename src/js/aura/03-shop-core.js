@@ -1,5 +1,5 @@
       // ---- Aura Shop (v3.59): rings, navbar decorations, chat looks, badges, titles + daily deal ----
-      const CATS = [["spin", "Daily spin"], ["ach", "Achievements"], ["game", "Reason match"], ["load", "Loadouts"], ["ring", "Rings"], ["nav", "Navbar & page"], ["chat", "Chat"], ["me", "Identity"]];
+      const CATS = [["spin", "Daily spin"], ["ach", "Achievements"], ["game", "Reason match"], ["sprint", "Type Sprint"], ["word", "Daily Word"], ["load", "Loadouts"], ["ring", "Rings"], ["nav", "Navbar & page"], ["chat", "Chat"], ["me", "Identity"]];
       const GROUPS = { ring: [["ring", "Ring styles"]], nav: [["deco", "Navbar themes"], ["pg", "Page backgrounds"]], chat: [["bub", "Bubble styles"], ["nm", "Name colours"]], me: [["bd", "Badges"], ["tt", "Titles"]], vault: [], spin: [], game: [], ach: [], load: [] };
       const ITEMS = [
         { id: "hanko", slot: "ring", name: "Hanko", jp: "判子", desc: "Ink ring with a seal outline.", price: 0 },

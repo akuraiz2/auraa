@@ -5,7 +5,7 @@
 window.__bootAt = Date.now();
 window.AuraApp = (function () {
   var D = {
-    feat: { shop: "on", spin: "on", game: "on", ach: "on", load: "on", chat: "on", bgmatch: "on", comet: "on", cloudq: "on" },
+    feat: { shop: "on", spin: "on", game: "on", ach: "on", load: "on", chat: "on", bgmatch: "on", comet: "on", cloudq: "on", sprint: "on", word: "on" },
     eco: { odds: [60, 25, 10, 4, 0.9, 0.1], paid: [25000, 40000, 60000], perTasks: 15, maxFree: 4, pityL: 60, pityM: 300, gameMax: 3000, gameMult: [1, 0.6, 0.3], game: { secs: 60, pairs: 6, plays: 3, hint: false, easy: false }, spinView: "wheel", ach: {} },
     look: { theme: "", style: "", palette: "", accent: "", lock: false },
     content: { reasons: [], goal: 15, interval: 8, lock: false },

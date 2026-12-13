@@ -1,0 +1,33 @@
+/* v5.51 audit polish: low-end PCs + small layout fixes */
+
+/* Low-end ("off"): no blur anywhere. Every blurred surface already has a ~95% solid background. */
+html[data-perf="off"] *,
+html[data-perf="off"] *::before,
+html[data-perf="off"] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Low-end and reduced: stop decorative loops that run forever (spinners for real work keep running). */
+html[data-perf="off"] .status-dot,
+html[data-perf="off"] .live-badge,
+html[data-perf="off"] .tpl-chip.match,
+html[data-perf="off"] .empty-state > div > svg,
+html[data-perf="off"] img[data-af],
+html[data-perf="off"] .wn-orbit,
+html[data-perf="off"] .wn-orbit2,
+html[data-perf="off"] .shop-hbtn.has-deal::after,
+html[data-perf="reduced"] .live-badge,
+html[data-perf="reduced"] .empty-state > div > svg,
+html[data-perf="reduced"] img[data-af],
+html[data-perf="reduced"] .wn-orbit,
+html[data-perf="reduced"] .wn-orbit2 { animation: none !important; }
+
+/* Chat panel no longer slides under the top bar on 768px-tall screens. */
+.chat-panel { height: min(560px, calc(100vh - 260px)); }
+
+/* Narrow laptops: the sync pill shrinks to its dot instead of a wide empty box. */
+@media (max-width: 1180px) { #storage-status { min-width: 0; } }
+
+/* Shop preview: ring glow no longer covers the name in the mock top bar. */
+.inv-mock-nav .mk-pill img { margin-right: 8px; }
+
+/* Team Feed page follows the chosen theme instead of a fixed grey. */
+html:not([data-theme="dark"]) { --fd-page: color-mix(in srgb, var(--accent) 4%, var(--bg)); }

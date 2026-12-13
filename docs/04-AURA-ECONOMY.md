@@ -69,3 +69,14 @@ Removing an item or pack refunds each buyer min(price paid, current price). Old 
 
 ## Rough daily income (average worker)
 The Control Center Economy tab shows a live "Aura per day" estimate. Use it before changing odds or prices.
+
+## Voids (v5.60)
+A voided task gives back what it earned. Level Aura for a level no longer reached that day is taken back (and paid again if the count comes back). Free spins already used beyond what the remaining tasks earn are charged at the cheapest paid spin (25,000). Charges raise `auraSpent`; the balance may go below 0 and buying or paid spins wait until it is back above 0. Ledger: `users.auraVoid[day] = { lv, sp, amt }` (14 days). Honest limit: this runs in the browser; someone who edits the page could skip it. Admins see void counts per person (`dailyLogs.voids`, `users.totalVoids`).
+
+## Games (v5.60)
+| Game | Reward | Daily limit |
+|---|---|---|
+| Reason match | up to 3,000 | 3 rewarded plays (100/60/30%) |
+| Type Sprint | up to 3,000 (score 75 = max; score = WPM x accuracy^2 x twist) | 3 rewarded runs (100/60/30%), `eco.sprint = {max, plays, secs}` |
+| Daily Word | 5,000 / 4,000 / 3,000 / 2,200 / 1,500 / 1,000 by guesses, x twist (Head start 0.8, Hard 1.25, Five tries 1.3), streak +10%/day up to +50% | 1 word a day |
+Plays are stored in `users.auraGames`, so clearing the browser does not reset them.

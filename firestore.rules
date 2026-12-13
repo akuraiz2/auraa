@@ -1,7 +1,9 @@
 rules_version = '2';
 // ===========================================================================
-// Aura - Firestore security rules, v5.40 (one file, replaces every
+// Aura - Firestore security rules, v5.60 (one file, replaces every
 // earlier file and addendum). Publish this whole file.
+// v5.60: void guard (voidClawOk; spending waits while the balance is below 0),
+//        activity rows: owner can read and mark voided; moments 'word' and 'sprint'.
 // v5.40: Team Feed "Together": thank-you cards and moments on board, me too,
 // best answers, reports (hide at once, reporter private), photo hold, public
 // profiles (others may only add a "love"), handover notes, team counts in
@@ -81,7 +83,7 @@ service cloud.firestore {
       let e = n.get('auraEq', {});
       return na is number && ns is number
         && na >= oa && na - oa <= 5000000
-        && ns >= os && na - ns >= 0
+        && ns >= os && (na - ns >= 0 || ns == os)   // v5.60: below 0 after a void charge, no spending until back above 0
         && no.hasAll(oo)
         && (no.size() == oo.size() || bought)
         && (bought
@@ -134,6 +136,18 @@ service cloud.firestore {
     }
 
     // ---------- v4.10 Daily spin (v5.40: three mythic cursors) ----------
+    // ---------- v5.60 void guard ----------
+    // A void takes back the level Aura and free spins the task earned: auraSpent goes UP
+    // (never down), aura and items stay the same, and the claim/ledger fields change with it.
+    function voidClawOk() {
+      let o = resource.data;
+      let n = request.resource.data;
+      let ds = n.get('auraSpent', 0) - o.get('auraSpent', 0);
+      return n.diff(o).affectedKeys().hasOnly(['auraSpent', 'auraClaims', 'auraVoid'])
+        && n.get('auraSpent', 0) is number
+        && ds > 0 && ds <= 5000000;
+    }
+
     function spinPath(email) { return /databases/$(database)/documents/spins/$(email); }
     function spinCounted(email) {
       return getAfter(spinPath(email)).data.get('total', 0)
@@ -154,7 +168,7 @@ service cloud.firestore {
       return n.diff(o).affectedKeys().hasOnly(['aura', 'auraSpent', 'auraOwned', 'auraPaid'])
         && da >= 0 && da <= 1000000
         && (ds == 0 || ds in appEco().get('paid', [25000, 40000, 60000]))
-        && n.get('aura', 0) - n.get('auraSpent', 0) >= 0
+        && (n.get('aura', 0) - n.get('auraSpent', 0) >= 0 || ds == 0)
         && spinItemOk(o.get('auraOwned', []), n.get('auraOwned', []))
         && spinCounted(email);
     }
@@ -175,7 +189,7 @@ service cloud.firestore {
         && request.resource.data.get('aura', 0) <= 5000000
         && request.resource.data.get('auraSpent', 0) == 0
         && request.resource.data.get('auraOwned', []).size() == 0;
-      allow update: if (isStaff() && email == mail() && (auraSafe() || spinOk(email))) || refundOk() || adminAdjust();
+      allow update: if (isStaff() && email == mail() && (auraSafe() || spinOk(email) || voidClawOk())) || refundOk() || adminAdjust();
       allow delete: if isAdmin();
     }
 
@@ -207,7 +221,12 @@ service cloud.firestore {
       allow create: if isStaff()
         && request.resource.data.email == mail()
         && request.resource.data.timestamp == request.time;
-      allow read, update, delete: if isAdmin();
+      // v5.60: you can find your own rows and mark them voided (only those two fields)
+      allow read: if isAdmin() || (isStaff() && resource.data.email == mail());
+      allow update: if isAdmin() || (isStaff() && resource.data.email == mail()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided', 'voidedAt'])
+        && request.resource.data.voided is bool);
+      allow delete: if isAdmin();
     }
 
     // Team Feed (collection name stays "board")
@@ -223,7 +242,7 @@ service cloud.firestore {
         && (request.resource.data.kind != 'thanks'
           || (request.resource.data.to is string && request.resource.data.to.size() < 120 && request.resource.data.to != mail()))
         && (request.resource.data.kind != 'moment'
-          || request.resource.data.get('sub', '') in ['level', 'best', 'drop', 'look', 'hello', 'moon'])
+          || request.resource.data.get('sub', '') in ['level', 'best', 'drop', 'look', 'hello', 'moon', 'word', 'sprint'])
         && (request.resource.data.get('im', null) == null
           || (request.resource.data.im.mid is string && request.resource.data.im.b is number))
         // v5.40 photo safety: nobody posts an already-hidden post; "hold every photo" is enforced here too

@@ -104,3 +104,10 @@ Limits:
 }
 ```
 Empty or missing doc = these defaults.
+
+## v5.60 fields
+- `users/{email}`: `auraGames` `{ d, ts, tsPb, tsWpm, wd: { d, g: [guesses], done, win }, wdStreak, wdLast }`; `auraVoid` `{ day: { lv: [tier ids], sp, amt } }` (14 days); `totalVoids` (number).
+- `dailyLogs/{email}_{day}`: `voids` (number). A void lowers `tasksLogged`, `tasksSkipped`, `objectsProcessed` for the task's own day.
+- `activity/{id}`: `voided` (bool), `voidedAt` (ms). Log entries keep `actId` (the activity row id) from v5.60 on.
+- `board`: moments `word` (with `grid`, e.g. `apaag/ggggg`) and `sprint`.
+- Feature switches: `sprint`, `word` (default on).

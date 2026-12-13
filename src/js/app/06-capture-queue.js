@@ -1588,8 +1588,10 @@
                   lastActive: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true }).catch(err => console.warn("Firebase daily sync failed:", err));
 
-                // 3. Add to Live Activity Feed
-                db.collection("activity").add({
+                // 3. Add to Live Activity Feed (v5.60: keep the row id so a void can mark it)
+                const _aref = db.collection("activity").doc();
+                if (entry) { entry.actId = _aref.id; try { persistLog(); } catch (e) { } }
+                _aref.set({
                   email: state.user.email,
                   name: state.user.name || state.user.email,
                   picture: state.user.picture || null, // SAVE PFP
@@ -1649,6 +1651,9 @@
                     totalSkips: firebase.firestore.FieldValue.increment(isSkip ? -1 : 0)
                   }, { merge: true }).catch(console.warn);
                 }
+                // v5.60: the undone log also leaves the day stats, activity feed and rewards
+                try { if (window.__voidStats) window.__voidStats(entry, -1, { noCount: true }); } catch (e) { }
+                try { if (window.AuraVoid) AuraVoid.settle(entry.currentDate, entry); } catch (e) { }
                 
                 persistLog();
                 persistDrafts();
@@ -1944,7 +1949,7 @@
     function applyDashFilter(entries) {
       const f = state.dashFilter;
       if (state.dashReason) entries = entries.filter(function (e) { return e.skipExplanation === state.dashReason; });
-      if (f === "all") return entries;
+      if (f === "all") return entries.filter(function (e) { return e.syncStatus !== "Voided"; }); // v5.60: voided only under the Voided chip
       if (f === "Voided")
         return entries.filter(function (e) {
           return e.syncStatus === "Voided";

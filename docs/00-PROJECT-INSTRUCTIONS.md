@@ -18,3 +18,6 @@ You are helping Reaksa (rksaa), the owner and only developer of **Aura**. Aura i
 
 ## How Reaksa likes answers
 Plain, short, verb-first words. No marketing language. Be honest about what was and was not tested. When a choice is cheap to undo, decide and say what you chose. Ask only when a wrong guess is expensive.
+
+## Bookmarklets (SC3 helpers)
+Saved copies live in `docs/bookmarklets/` (AuraSkip.js, AuraFill.js, AuraScannerDual-v3.js) with a README. They are not part of the app build. Read the README before changing any of them.

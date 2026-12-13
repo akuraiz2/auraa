@@ -110,7 +110,7 @@
 
       const scopeEntries = getDashboardEntries();
       const chipCounts = {
-        all: scopeEntries.length,
+        all: scopeEntries.filter(function (e) { return e.syncStatus !== "Voided"; }).length,
         Submitted: scopeEntries.filter(function (e) {
           return e.status === "Submitted" && e.syncStatus !== "Voided";
         }).length,
@@ -808,6 +808,30 @@
           finish();
         });
     }
+    // ===== v5.60 Void integrity: a voided task leaves no trace in shared stats =====
+    // sign -1 = take the task out (void, undo log), +1 = put it back (undo void).
+    // users totals are handled by the callers (unchanged); this covers the rest:
+    // skip-reason counts, the day's admin aggregates, the live activity row, and a void counter.
+    function voidStats(entry, sign, opts) {
+      opts = opts || {};
+      if (!entry || !(state.user && state.user.email) || typeof db === "undefined") return;
+      const m = state.user.email, inc = firebase.firestore.FieldValue.increment, skip = entry.status === "Skipped";
+      const objs = skip ? 0 : (Number(entry.objects) || 0), day = entry.currentDate || tzDateKey(Date.parse(entry.loggedAtISO) || Date.now());
+      const u = {};
+      if (skip && entry.skipExplanation) u["skipReasons." + String(entry.skipExplanation).replace(/\./g, "_")] = inc(sign);
+      if (!opts.noCount) u.totalVoids = inc(-sign);
+      if (Object.keys(u).length) db.collection("users").doc(m).set(u, { merge: true }).catch(console.warn);
+      const dl = { email: m, date: day, tasksLogged: inc(sign), tasksSkipped: inc(skip ? sign : 0), objectsProcessed: inc(sign * objs) };
+      if (!opts.noCount) dl.voids = inc(-sign);
+      db.collection("dailyLogs").doc(m + "_" + day).set(dl, { merge: true }).catch(console.warn);
+      const mark = { voided: sign < 0, voidedAt: sign < 0 ? Date.now() : 0 };
+      if (entry.actId) db.collection("activity").doc(entry.actId).update(mark).catch(console.warn);
+      else db.collection("activity").where("email", "==", m).where("taskId", "==", entry.taskId).limit(5).get().then(function (s) {
+        s.forEach(function (d) { const x = d.data() || {}; if (!!x.voided !== (sign < 0)) d.ref.update(mark).catch(console.warn); });
+      }).catch(function () { });
+    }
+    window.__voidStats = voidStats;
+
     // ===== Change history (v3.12): every void / edit can be restored =====
     const Changes = (function () {
       const KEY = "sc3tf.changes.v1", MAX = 30;
@@ -846,6 +870,13 @@
         FIELDS.forEach(function (f) { entry[f] = rec.before[f]; });
         if (rec.kind === "void") { delete entry.voidedAtISO; entry.unvoidedAtISO = new Date().toISOString(); }
         fsAdjust(cur, rec.before);
+        if (cur.syncStatus === "Voided" && entry.syncStatus !== "Voided") {
+          voidStats(entry, 1);
+          if (window.AuraVoid) { try { AuraVoid.regain(entry.currentDate); } catch (e) { } }
+        } else if (cur.syncStatus !== "Voided" && entry.syncStatus === "Voided") {
+          voidStats(entry, -1);
+          if (window.AuraVoid) { try { AuraVoid.settle(entry.currentDate, entry); } catch (e) { } }
+        }
         list.splice(i, 1);
         save();
         persistLog();
@@ -895,10 +926,16 @@
       const entry = state.logEntries.find(function (e) {
         return e.entryId === entryId;
       });
-      if (!entry) return;
+      if (!entry || entry.syncStatus === "Voided") return;
+      // v5.60: say up front what the void takes back, so nobody logs, collects and voids
+      let cost = "";
+      try { if (window.AuraVoid) cost = AuraVoid.preview(entry); } catch (e) { }
+      const vToday = state.logEntries.filter(function (e) { return e.syncStatus === "Voided" && (e.voidedAtISO || "").slice(0, 10) === new Date().toISOString().slice(0, 10); }).length;
       const yes = await confirmDialog({
         title: "Void this log entry?",
-        message: "Task " + entry.taskId + " will be marked Voided.",
+        message: "Task " + entry.taskId + " will be marked Voided. It leaves your counts, the team sky and the admin stats." +
+          (cost ? "\n\nThis takes back " + cost + "." : "") +
+          (vToday >= 4 ? "\n\nThis is void number " + (vToday + 1) + " today. Void counts are visible to admins." : ""),
         confirmLabel: "Void entry",
         danger: true,
       });
@@ -917,11 +954,14 @@
           totalSkips: firebase.firestore.FieldValue.increment(entry.status === "Skipped" ? -1 : 0)
         }, { merge: true }).catch(console.warn);
       }
+      voidStats(entry, -1);
+      if (window.AuraVoid) { try { AuraVoid.settle(entry.currentDate, entry); } catch (e) { } }
       recalcTimes();
       persistDrafts();
       renderDashboard();
       renderQueue();
       renderSessionNote();
+      try { updateDailyGoal(); } catch (e) { }
       toast("Voided.", "info", 8000, function () {
         if (_rec) Changes.restore(_rec.id, true);
       });
