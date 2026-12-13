@@ -17,10 +17,10 @@ The **source** is split into small files under `src/`. The **build** stitches th
 ## Deploy
 1. If data or permissions changed: publish `firestore.rules` in Firebase console > Firestore > Rules **first**.
    For Realtime Database rules: Firebase console > Realtime Database > Rules, paste `database.rules.json`, Publish.
-2. `npm run release`, then drag the `dist/` folder onto Netlify > Deploys (or let Netlify build from GitHub, see below).
+2. `npm run release`, then merge to `main`. Cloudflare builds and deploys it.
 3. Admin > Control Center > App health > "Reload everyone now".
 
-Netlify from GitHub (optional): build command `npm run build`, publish directory `dist`. Every pull request then gets its own preview link.
+Hosting: Cloudflare Workers (project `auraa-rksaa`, config in `wrangler.jsonc`) builds from GitHub on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Pull requests get preview links. Add the site address to Firebase Authentication > Authorized domains and to the Google OAuth client's Authorized JavaScript origins.
 
 ## Folder layout
 ```
