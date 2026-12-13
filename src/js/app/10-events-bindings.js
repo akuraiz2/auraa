@@ -2098,6 +2098,7 @@
       // Native Firebase Auth state listener
       firebase.auth().onAuthStateChanged(async (fbUser) => {
         if (!fbUser) {
+          try { AuraSync.stop(); } catch (e) { }
           if (state.user) { // UI says signed in, Firebase says no: force a clean re-login
             state.user = null;
             Store.remove("sc3tf.session.v1");
@@ -2133,6 +2134,8 @@
           
           // 1. Lock Save until a restore has run (restores on the first click)
           armRestoreGuard();
+          // v5.50: the queue and recent log sync through Realtime Database
+          try { AuraSync.start(); } catch (e) { console.warn("Cloud sync start failed", e); }
 
           // 2. Update Profile in Firestore & populate streak
           const userRef = db.collection("users").doc(emailLower);

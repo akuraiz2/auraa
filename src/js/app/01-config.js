@@ -8,6 +8,7 @@
       apiKey: "AIzaSyBRZNbpkKptPdPC9hNijdAu50dW4Qsworw",
       authDomain: "aura-2323z.firebaseapp.com",
       projectId: "aura-2323z",
+      databaseURL: "https://aura-2323z-default-rtdb.asia-southeast1.firebasedatabase.app",
       storageBucket: "aura-2323z.firebasestorage.app",
       messagingSenderId: "78379799478",
       appId: "1:78379799478:web:f3d22e4c44ffcc55416717",

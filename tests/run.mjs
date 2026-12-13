@@ -2,11 +2,12 @@
 // A test passes when it exits normally, prints no "FAIL", every "ERR"/"ERR2" line is [] (known noise allowed below),
 // and p2t reports "again": 0. Usage: npm test   or   node tests/run.mjs p23t p25t
 import { spawn, execSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { readdirSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "regression");
+mkdirSync(join(DIR, "../output"), { recursive: true }); // screenshots land here (not in git)
 const ALLOWED = [/api\.giphy\.com.*api_key=k1/, /status of 429/]; // p26 fakes a GIPHY limit on purpose
 const pick = process.argv.slice(2);
 const files = readdirSync(DIR).filter((f) => f.endsWith(".cjs") && (!pick.length || pick.some((p) => f.startsWith(p))))

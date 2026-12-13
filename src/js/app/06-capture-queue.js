@@ -1126,6 +1126,7 @@
         savedAt: new Date().toISOString(),
       });
       if (!ok) setStorageIndicator("memory");
+      try { if (window.AuraSync) AuraSync.queueChanged(); } catch (_) { }
       return ok;
     }
     function persistLog(only) {
@@ -1139,6 +1140,7 @@
       hasUnsavedChanges = true; // FLAG DIRTY
       try { SaveGuard.touch(); } catch (_) {}
       DriveAutoSync.schedule();
+      try { if (window.AuraSync) AuraSync.logChanged(only); } catch (_) { }
     }
     function persistConfig() {
       const ok = Store.set(STORAGE_KEYS.config, state.config);

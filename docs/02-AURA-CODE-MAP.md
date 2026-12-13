@@ -14,6 +14,7 @@ Since the v5.40 restructure the source lives in `src/` (about 90 files). `npm ru
 | `src/styles/releases/` | Per-release CSS: `v530-classic-moments.css` (`#aura530-css`), `v540-spin-reveals.css`, `v540-overdrive.css`, `v540-team-feed.css` (`#aura540-css`) |
 | `src/styles/app/14-legacy-vault.css` | Old Relic Vault CSS, unused since v5.00: safe to delete after a check |
 | `src/js/app/00..12-*.js` | The main script, SECTION 1-9 + notifications + profile photo (one scope with feed/chat/aura) |
+| `src/js/sync/cloud-sync.js` | v5.50 `AuraSync`: queue + recent log in Realtime Database. Hooks: end of `persistDrafts()` → `AuraSync.queueChanged()`, end of `persistLog()` → `AuraSync.logChanged()`, sign-in → `start()`, sign-out → `stop()`, `AuraApp.applyFeat` → `check()`. `mergeFromRemote` skips Drive drafts while `AuraSync.owns()` |
 | `src/js/feed/`, `src/js/chat/` | NOTES & HELP board, Team Feed "Together", media, image viewer, chat admin, team chat |
 | `src/js/aura/01..17-*.js` | The Shop IIFE cut by feature: levels/Overdrive, frames, shop core, spin, mythic cursors, Reason match, achievements, loadouts, new items, gift + shop page, shop admin, team helpers, navbar fx, packs, appraiser, refunds, admin page. `01` opens the IIFE and `17` closes it |
 | `src/js/addons/` | Late stand-alone modules, each its own `<script>` |

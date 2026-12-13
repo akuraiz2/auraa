@@ -5,7 +5,7 @@
 window.__bootAt = Date.now();
 window.AuraApp = (function () {
   var D = {
-    feat: { shop: "on", spin: "on", game: "on", ach: "on", load: "on", chat: "on", bgmatch: "on", comet: "on" },
+    feat: { shop: "on", spin: "on", game: "on", ach: "on", load: "on", chat: "on", bgmatch: "on", comet: "on", cloudq: "on" },
     eco: { odds: [60, 25, 10, 4, 0.9, 0.1], paid: [25000, 40000, 60000], perTasks: 15, maxFree: 4, pityL: 60, pityM: 300, gameMax: 3000, gameMult: [1, 0.6, 0.3], game: { secs: 60, pairs: 6, plays: 3, hint: false, easy: false }, spinView: "wheel", ach: {} },
     look: { theme: "", style: "", palette: "", accent: "", lock: false },
     content: { reasons: [], goal: 15, interval: 8, lock: false },
@@ -25,6 +25,7 @@ window.AuraApp = (function () {
     document.documentElement.toggleAttribute("data-nochat", !feat("chat"));
     try { if (window.AuraShop && AuraShop.comet) AuraShop.comet(); } catch (e) { }
     try { if (window.AuraBgMatch) AuraBgMatch.read(); } catch (e) { }
+    try { if (window.AuraSync) AuraSync.check(); } catch (e) { }
     var t = document.getElementById("tab-shop"), b = document.getElementById("shop-btn");
     if (!feat("shop")) { if (t) t.hidden = true; if (b) b.hidden = true; try { if (state.tab === "shop") switchTab("capture"); } catch (e) { } }
     if (window.__invDraw) try { window.__invDraw(); } catch (e) { }

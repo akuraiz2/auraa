@@ -13,7 +13,7 @@ Every change follows the same flow:
 Team settings live in one Firestore document: `config/app`. History entries are `config/apph_<time>` (last 30 shown).
 
 ### Features
-Each feature can be **On**, **Only me** or **Off**: Shop, Daily spin, Reason match, Achievements, Loadouts, Chat, Background match, Comet trail.
+Each feature can be **On**, **Only me** or **Off**: Shop, Daily spin, Reason match, Achievements, Loadouts, Chat, Background match, Mythic cursors, **Cloud task sync** (v5.50: queue and log follow people to any PC; Off = the old local + Drive saving).
 Use **Only me** to try something before the team sees it.
 
 ### Economy

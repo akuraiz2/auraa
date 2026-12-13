@@ -16,6 +16,8 @@
 | Admin UI for new pages / item types without code | Needs code each time |
 
 ## Known risks / untested
+- v5.50 cloud sync was tested with a fake Realtime Database shared by 3 simulated PCs (offline, reload while offline, logging, typing, same-task conflict, off switch). Not run against the real database; `database.rules.json` was checked by reading only. If the rules are missing or wrong, reads fail and Aura falls back to local + Drive on its own.
+- v5.50 two PCs editing the same field of the same task at the same moment: one value wins (the last one the server got).
 - v5.40 team stars are added up on each PC from what people share in `chatPresence` (`n`, capped at 600 a person by the rules). Capped, not proven by a server: someone could fake a higher count. Payouts are once per person per day (`teamPaid`).
 - v5.40 thank-you limit (3 a day) and the +2,000 are checked on the PC, not by the rules.
 - v5.40 shift mood is anonymous on screen only. The raw `md` value sits in `chatPresence`, which the whole team can read.
