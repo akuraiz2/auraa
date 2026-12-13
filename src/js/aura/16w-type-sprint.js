@@ -29,11 +29,20 @@
           if (el && add) setTimeout(function () { AuraFX.plus(el, "+" + fmt(add)); }, 250);
         } catch (e) { }
       }
+      // one-shot count-up for numbers marked data-cu (650 ms, skipped on low-end)
+      function gmCount(box) {
+        if (!box || (window.AuraFX && AuraFX.level && AuraFX.level() === 0)) return;
+        box.querySelectorAll("[data-cu]").forEach(function (el) {
+          const to = Number(el.getAttribute("data-cu")), pre = el.getAttribute("data-pre") || "", suf = el.getAttribute("data-suf") || "", dec = to % 1 ? 1 : 0, t0 = performance.now();
+          if (!isFinite(to) || to <= 0) return;
+          (function step(now) { if (!el.isConnected) return; const k = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - k, 3); el.firstChild.nodeValue = pre + (dec ? (to * e).toFixed(1) : fmt(Math.round(to * e))) + suf; if (k < 1) requestAnimationFrame(step); })(t0);
+        });
+      }
       function gmRand(a) { return a[Math.floor(Math.random() * a.length)]; }
       function gmShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
       // ===== Type Sprint: 30 s typing race, new text and a random mutator every run =====
-      let TS_MAX = 3000, TS_PLAYS = 3, TS_SECS = 30; const TS_MULT = [1, 0.6, 0.3];
+      let TS_MAX = 3000, TS_PLAYS = 3, TS_SECS = 30, TS_TOP = 75, TS_CAP = 230, TS_CLEAN = 0.15, TS_TW = null; const TS_MULT = [1, 0.6, 0.3];
       const TS_WORDS = ("lidar camera frame cuboid lane merge sensor label polygon cyclist vehicle freeway urban crater yaw pitch roll projection calibration occlusion truncated bounding keyframe annotate submit skip review audit queue shift goal sweep scene ramp curb median shoulder barrier sign signal truck trailer bus van sedan pedestrian stroller scooter cone pole gantry overpass tunnel bridge exit onramp offramp parallel heading velocity track point cloud return rear front mount ego mapless static dynamic").split(" ");
       const TS_VERBS = ["check", "fix", "label", "merge", "split", "review", "track", "flag", "skip", "submit", "align", "trim"];
       const TS_MUTS = [
@@ -45,7 +54,12 @@
         { id: "sudden", n: "SUDDEN", d: "Each typo costs one second. Score x1.3.", x: 1.3 }
       ];
       let ts = null;
-      function tsEco() { const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null, G = (E && E.sprint) || {}; TS_MAX = Math.max(0, Math.min(20000, Number(G.max) || 3000)); TS_PLAYS = Math.max(0, Math.min(5, G.plays == null ? 3 : Number(G.plays))); TS_SECS = Math.max(15, Math.min(90, Number(G.secs) || 30)); }
+      function tsEco() {
+        const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null, G = (E && E.sprint) || {}, cl = function (v, a, b, d) { v = Number(v); return isFinite(v) && v >= a ? Math.min(b, v) : d; };
+        TS_MAX = cl(G.max, 0, 20000, 3000); TS_PLAYS = Math.round(cl(G.plays, 0, 5, 3)); TS_SECS = Math.round(cl(G.secs, 15, 90, 30)); TS_TOP = cl(G.top, 30, 200, 75); TS_CAP = cl(G.cap, 120, 300, 230); TS_CLEAN = cl(G.clean, 0, 100, 15) / 100;
+        (G.mult || []).forEach(function (x, i) { if (i < 3 && isFinite(x)) TS_MULT[i] = Math.max(0, Math.min(1, Number(x))); });
+        TS_TW = G.tw || null;
+      }
       function tsPlays() { return gmToday().ts || 0; }
       function tsMult(p) { return p < TS_PLAYS ? TS_MULT[Math.min(p, TS_MULT.length - 1)] : 0; }
       function tsText(mut) {
@@ -65,7 +79,7 @@
       }
       function tsStart() {
         tsEco(); gmLoad(function () { });
-        const mut = Math.random() < 0.15 ? null : gmRand(TS_MUTS), m = mut || { id: "none", n: "CLEAN RUN", d: "No twist. Pure speed.", x: 1 };
+        const pool = TS_MUTS.filter(function (x) { return !TS_TW || TS_TW[x.id] !== false; }), mut = !pool.length || Math.random() < TS_CLEAN ? null : gmRand(pool), m = mut || { id: "none", n: "CLEAN RUN", d: "No twist. Pure speed.", x: 1 };
         if (ts && ts.to) clearTimeout(ts.to);
         ts = { mut: m, words: tsText(m), i: 0, buf: "", phase: "intro", keys: 0, good: 0, chars: 0, combo: 0, best: 0, mult: 1, golds: 0, typos: 0, bonusMs: 0, timeMs: TS_SECS * 1000, startAt: 0, endAt: 0, over: false };
         rmRedraw();
@@ -73,14 +87,17 @@
       }
       function tsCount() {
         if (!ts || ts.phase !== "count") return;
-        if (ts.cd <= 0) { ts.phase = "run"; ts.startAt = Date.now(); ts.endAt = ts.startAt + ts.timeMs; ts.to = setTimeout(tsTick, 250); rmRedraw(); return; }
+        if (ts.cd === 0) { const g = document.querySelector(".ts-cd b"); if (g) { g.textContent = "GO"; g.classList.remove("pop"); void g.offsetWidth; g.classList.add("pop", "go"); } ts.cd = -1; ts.to = setTimeout(tsCount, 380); return; }
+        if (ts.cd < 0) { ts.phase = "run"; ts.startAt = Date.now(); ts.endAt = ts.startAt + ts.timeMs; ts.to = setTimeout(tsTick, 250); rmRedraw(); return; }
         const el = document.querySelector(".ts-cd b"); if (el) { el.textContent = ts.cd; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
         ts.cd--; ts.to = setTimeout(tsCount, 700);
       }
       function tsLeft() { return ts ? Math.max(0, ts.endAt - Date.now()) : 0; }
       function tsTick() {
         if (!ts || ts.phase !== "run") return;
-        const left = tsLeft(); const t = document.getElementById("ts-time"); if (t) t.textContent = Math.ceil(left / 1000);
+        const left = tsLeft(), sec = Math.ceil(left / 1000), t = document.getElementById("ts-time");
+        if (t && t.textContent !== String(sec)) { t.textContent = sec; if (sec <= 5) { t.classList.remove("tick"); void t.offsetWidth; t.classList.add("tick"); } }
+        const bd = document.querySelector(".ts.rm"); if (bd) bd.classList.toggle("low", sec <= 5);
         const w = document.getElementById("ts-wpm"); if (w) w.textContent = tsWpm();
         if (left <= 0) return tsEnd();
         ts.to = setTimeout(tsTick, Math.min(250, left));
@@ -110,7 +127,7 @@
             if (cur.gold) { ts.golds++; tsFlash("gold"); }
             if (ts.mut.id === "combo") { const nm = Math.min(5, 1 + Math.floor(ts.combo / 5)); if (nm > ts.mult) tsFlash("mult"); ts.mult = nm; }
           } else { ts.combo = 0; ts.typos++; if (ts.mut.id === "combo") ts.mult = 1; if (ts.mut.id === "sudden") tsAddTime(-1000); tsFlash("bad"); }
-          ts.buf = ""; ts.i++; tsPaintAll(); if (ts.i >= ts.words.length) tsEnd(); return;
+          ts.buf = ""; ts.just = ts.i; ts.i++; tsPaintAll(); if (ts.i >= ts.words.length) tsEnd(); return;
         }
         if (e.key.length === 1) {
           e.preventDefault(); if (ts.buf.length > cur.w.length + 8) return;
@@ -138,7 +155,7 @@
           if (b.length >= x.w.length) h += '<i class="car end"></i>';
           inner = h;
         } else inner = esc(x.w);
-        return '<span class="ts-w' + (cur ? " cur" : "") + (x.st === 1 ? " ok" : x.st === 2 ? " bad" : "") + (x.gold ? " gold" : "") + (hide ? " hid" : "") + '" data-tsi="' + i + '">' + inner + '</span>';
+        return '<span class="ts-w' + (cur ? " cur" : "") + (x.st === 1 ? " ok" : x.st === 2 ? " bad" : "") + (x.gold ? " gold" : "") + (hide ? " hid" : "") + (ts && i === ts.just ? " just" : "") + '" data-tsi="' + i + '">' + inner + '</span>';
       }
       function tsPaintWord() { const el = document.querySelector('.ts-w[data-tsi="' + ts.i + '"]'); if (!el) return tsPaintAll(); el.outerHTML = tsWordHTML(ts.words[ts.i], ts.i); }
       function tsPaintAll() {
@@ -157,19 +174,19 @@
       function tsAcc() { return ts && ts.keys ? Math.max(0, Math.round(100 * (ts.keys - ts.typos) / ts.keys)) : 100; }
       function tsGrade(score) { return score >= 110 ? "SS" : score >= 80 ? "S" : score >= 60 ? "A" : score >= 40 ? "B" : score >= 20 ? "C" : "D"; }
       function tsEnd() {
-        if (!ts || ts.over) return; clearTimeout(ts.to); ts.over = true; ts.phase = "done";
-        const wpm = tsWpm(), acc = tsAcc() / 100, cheat = wpm > 230;
+        if (!ts || ts.over) return; clearTimeout(ts.to); ts.over = true; ts.phase = "done"; tsEco();
+        const wpm = tsWpm(), acc = tsAcc() / 100, cheat = wpm > TS_CAP;
         const score = cheat ? 0 : Math.round((wpm * acc * acc * ts.mut.x + ts.golds * 4 + (ts.mut.id === "combo" ? ts.best * 0.6 : 0)) * 10) / 10;
         ts.res = { wpm: wpm, acc: Math.round(acc * 100), score: score, grade: cheat ? "D" : tsGrade(score), cheat: cheat, reward: 0 };
         rmRedraw();
-        const plays = tsPlays(), mult = tsMult(plays), base = Math.min(TS_MAX, Math.round(score / 75 * TS_MAX)), amt = Math.round(base * mult / 50) * 50;
+        const plays = tsPlays(), mult = tsMult(plays), base = Math.min(TS_MAX, Math.round(score / TS_TOP * TS_MAX)), amt = Math.round(base * mult / 50) * 50;
         gmCommit(function (g) {
           if (amt > 0) g.ts = (g.ts || 0) + 1;
           if (score > (g.tsPb || 0)) { g.tsPb = score; ts.res.pb = true; }
           if (wpm > (g.tsWpm || 0) && !cheat) g.tsWpm = wpm;
           return amt;
         }).then(function (r) {
-          if (!ts || !ts.res) return; ts.res.reward = r ? r.add : 0; ts.res.saved = !!r; rmRedraw();
+          if (!ts || !ts.res) return; ts.res.reward = r ? r.add : 0; ts.res.saved = !!r; rmRedraw(); gmCount(document.querySelector(".ts-res"));
           const el = document.querySelector(".ts-res .ts-grade");
           gmFx(el, ts.res.grade, "TYPE SPRINT", wpm + " WPM · " + ts.res.acc + "%", ts.res.reward);
         }).catch(function () { toast("Could not save your result. Check your connection.", "error", 3000); });
@@ -191,7 +208,7 @@
           '<p class="hc-promise">Up to ' + fmt(TS_MAX) + ' aura a run, ' + TS_PLAYS + ' rewarded runs a day (' + TS_MULT.slice(0, TS_PLAYS).map(function (x) { return Math.round(x * 100) + "%"; }).join(", ") + '). Paste is off. Esc stops.</p></div>';
         else if (ts.phase === "intro" || ts.phase === "count") body = '<div class="ts-mut' + (ts.phase === "count" ? " on" : "") + '"><span class="ts-k">MUTATOR // ROLLED</span><b class="ts-mn" data-txt="' + esc(ts.mut.n) + '">' + esc(ts.mut.n) + '</b><p>' + esc(ts.mut.d) + '</p>' + (ts.phase === "count" ? '<div class="ts-cd"><b>3</b></div>' : '<div class="ts-cd"><i>Get ready</i></div>') + '</div>';
         else if (ts.phase === "run") body = '<div class="ts-board" tabindex="0" data-tsboard><div class="ts-tag"><span>' + esc(ts.mut.n) + '</span>' + (ts.mut.id === "gold" ? '<em>gold = x3</em>' : '') + '<em id="ts-acc">' + tsAcc() + '%</em></div><div class="ts-view"><div class="ts-words" id="ts-words"></div></div><input class="ts-in" id="ts-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type here"></div>';
-        else if (ts.res) { const r = ts.res; body = '<div class="ts-res g-' + r.grade.toLowerCase() + '"><div class="ts-grade"><span>RANK</span><b>' + r.grade + '</b></div><div class="ts-rs"><div><span class="hc-k">WPM</span><b>' + r.wpm + '</b></div><div><span class="hc-k">Accuracy</span><b>' + r.acc + '%</b></div><div><span class="hc-k">Score</span><b>' + fmt(r.score) + (r.pb ? ' <em>NEW BEST</em>' : '') + '</b></div><div><span class="hc-k">Reward</span><b>' + (r.cheat ? "Too fast to be real" : r.reward ? "+" + fmt(r.reward) : r.saved ? "Practice" : "Saving…") + '</b></div></div><p class="ts-sum">' + esc(ts.mut.n) + ' · ' + ts.good + ' clean words · best streak ' + ts.best + (ts.golds ? ' · ' + ts.golds + ' gold' : '') + '</p></div>'; }
+        else if (ts.res) { const r = ts.res, fresh = !r.seen; r.seen = true; body = '<div class="ts-res g-' + r.grade.toLowerCase() + (fresh ? " in" : "") + '"><div class="ts-grade"><span>RANK</span><b>' + r.grade + '</b></div><div class="ts-rs"><div><span class="hc-k">WPM</span><b data-cu="' + r.wpm + '">' + r.wpm + '</b></div><div><span class="hc-k">Accuracy</span><b data-cu="' + r.acc + '" data-suf="%">' + r.acc + '%</b></div><div><span class="hc-k">Score</span><b data-cu="' + r.score + '">' + fmt(r.score) + (r.pb ? ' <em>NEW BEST</em>' : '') + '</b></div><div><span class="hc-k">Reward</span><b>' + (r.cheat ? "Too fast to be real" : r.reward ? '<span data-cu="' + r.reward + '" data-pre="+">+' + fmt(r.reward) + '</span>' : r.saved ? "Practice" : "Saving…") + '</b></div></div><p class="ts-sum">' + esc(ts.mut.n) + ' · ' + ts.good + ' clean words · best streak ' + ts.best + (ts.golds ? ' · ' + ts.golds + ' gold' : '') + '</p></div>'; }
         const acts = !ts || ts.over ? '<button type="button" class="hc-btn go rm-go" data-tsgo>' + (ts ? "Run again" : "Start sprint") + '</button>' + (ts && ts.res && !ts.res.cheat && ts.res.wpm >= 30 && !ts.res.shared ? '<button type="button" class="hc-btn rm-go" data-tsshare>Share to Team Feed</button>' : '') : '<button type="button" class="hc-btn rm-go" data-tsquit>Stop</button>';
         return '<div class="rm ts">' + head + body + '<div class="rm-acts">' + acts + '</div></div>';
       }

@@ -6,7 +6,9 @@ window.__bootAt = Date.now();
 window.AuraApp = (function () {
   var D = {
     feat: { shop: "on", spin: "on", game: "on", ach: "on", load: "on", chat: "on", bgmatch: "on", comet: "on", cloudq: "on", sprint: "on", word: "on" },
-    eco: { odds: [60, 25, 10, 4, 0.9, 0.1], paid: [25000, 40000, 60000], perTasks: 15, maxFree: 4, pityL: 60, pityM: 300, gameMax: 3000, gameMult: [1, 0.6, 0.3], game: { secs: 60, pairs: 6, plays: 3, hint: false, easy: false }, spinView: "wheel", ach: {} },
+    eco: { odds: [60, 25, 10, 4, 0.9, 0.1], paid: [25000, 40000, 60000], perTasks: 15, maxFree: 4, pityL: 60, pityM: 300, gameMax: 3000, gameMult: [1, 0.6, 0.3], game: { secs: 60, pairs: 6, plays: 3, hint: false, easy: false }, spinView: "wheel", ach: {},
+      sprint: { max: 3000, mult: [1, 0.6, 0.3], plays: 3, secs: 30, top: 75, cap: 230, clean: 15, tw: { surge: true, blackout: true, combo: true, numbers: true, gold: true, sudden: true } },
+      word: { pay: [5000, 4000, 3000, 2200, 1500, 1000], step: 10, smax: 50, tw: { plain: true, start: true, hard: true, five: true } } },
     look: { theme: "", style: "", palette: "", accent: "", lock: false },
     content: { reasons: [], goal: 15, interval: 8, lock: false },
     team: { goal: 600, chest: 100000, ms: [{ at: 300, aura: 5000, label: "Bonus for everyone" }, { at: 450, aura: 10000, label: "Shooting stars" }], thx: 2000, thxMax: 3, chain: 10, alerts: ["leg", "myt"], photo: "scan", hold: false, giphy: [] },

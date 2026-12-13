@@ -111,3 +111,4 @@ Empty or missing doc = these defaults.
 - `activity/{id}`: `voided` (bool), `voidedAt` (ms). Log entries keep `actId` (the activity row id) from v5.60 on.
 - `board`: moments `word` (with `grid`, e.g. `apaag/ggggg`) and `sprint`.
 - Feature switches: `sprint`, `word` (default on).
+- `config/app.eco.sprint` `{ max, mult[3], plays, secs, top, cap, clean, tw: {surge, blackout, combo, numbers, gold, sudden} }`; `config/app.eco.word` `{ pay[6], step, smax, tw: {plain, start, hard, five} }` (v5.61, Control Center > Economy).

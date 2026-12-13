@@ -72,3 +72,6 @@ New pages, new item types, layout changes, rules changes. These need a code upda
 ## Safety notes
 - Aura gains from spins, games and badges are limited by the rules but not checked by a server. A modified browser could still cheat small amounts. Fully closing this needs Cloud Functions (paid Blaze plan).
 - Keep the admin email list short. Admin status comes from `ADMIN_EMAILS` in `index.html` and from the rules.
+
+## Games (v5.61)
+Control Center > Economy > Type Sprint / Daily Word. Change numbers, tick which twists can roll, then Preview on my screen or Publish to everyone. Daily Word twists are picked from the ticked list by date, so everyone gets the same one. Turning a game off: Features > Type Sprint / Daily Word.

@@ -2,7 +2,8 @@
       const WD_LIST = ("LIDAR FRAME LABEL TRUCK SEDAN RADAR MERGE SHIFT QUEUE AUDIT SCENE TRACK POINT CLOUD BRAKE LIGHT SPEED PITCH WHEEL ROUTE CRANE TRAIN CABLE VISOR GUARD CROSS SLOPE CURVE NOISE PIXEL FOCUS DEPTH ANGLE SCALE VALUE ERROR CHECK TOKEN STAMP TIMER BADGE SPARK FLARE LASER ORBIT PRISM OCEAN RIVER STORM QUEST BLOOM EMBER FROST " +
         "CAMERA SENSOR CUBOID CRATER MEDIAN BRIDGE TUNNEL GANTRY SIGNAL LAYOUT METRIC REVIEW SUBMIT FILTER SCREEN MIRROR BUMPER ENGINE STREAK REWARD LEGEND MYTHIC SPIRAL BEACON ROCKET GALAXY PLANET FOREST CANYON HARBOR MOTION OBJECT VECTOR MATRIX CURSOR WIDGET ROTATE HEADER TOGGLE SLIDER COMBAT TEMPLE " +
         "VEHICLE BARRIER TRAFFIC CYCLIST FREEWAY HIGHWAY OVERLAP POLYGON HEADING TRAILER SCOOTER PROJECT CONTEXT CAPTURE QUALITY CONTROL EXPLORE LANTERN THUNDER RAINBOW CRYSTAL PHOENIX VOLTAGE COMPASS JOURNEY HORIZON").split(" ");
-      const WD_PAY = [5000, 4000, 3000, 2200, 1500, 1000];
+      const WD_PAY = [5000, 4000, 3000, 2200, 1500, 1000]; let WD_STEP = 0.1, WD_SMAX = 0.5;
+      function wdEco() { const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null, G = (E && E.word) || {}; (G.pay || []).forEach(function (x, i) { if (i < 6 && isFinite(x) && x >= 0) WD_PAY[i] = Math.min(50000, Number(x)); }); WD_STEP = Math.max(0, Math.min(0.5, (Number(G.step) >= 0 ? Number(G.step) : 10) / 100)); WD_SMAX = Math.max(0, Math.min(2, (Number(G.smax) >= 0 ? Number(G.smax) : 50) / 100)); return G.tw || null; }
       const WD_TWISTS = [
         { id: "plain", n: "Classic", d: "Six guesses. Nothing else.", x: 1 },
         { id: "start", n: "Head start", d: "The first letter is shown.", x: 0.8 },
@@ -15,7 +16,7 @@
       function wdFor(k) {
         const n = wdDayNo(k), L = WD_LIST.length, cyc = Math.floor(n / L), idx = n % L;
         const r = wdSeed(cyc * 7919 + 17), order = WD_LIST.map(function (w, i) { return [r(), i]; }).sort(function (a, b) { return a[0] - b[0]; });
-        const tw = WD_TWISTS[Math.floor(wdSeed(n * 31 + 5)() * WD_TWISTS.length)];
+        const on = wdEco(), pool = WD_TWISTS.filter(function (x) { return !on || on[x.id] !== false; }), list = pool.length ? pool : [WD_TWISTS[0]], tw = list[Math.floor(wdSeed(n * 31 + 5)() * list.length)];
         return { word: WD_LIST[order[idx][1]], twist: tw, no: n - wdDayNo("2026-12-01") + 1 };
       }
       function wdScore(guess, word) {
@@ -59,11 +60,17 @@
           const y = (function () { const d = new Date(Date.parse(wDay() + "T00:00:00Z") - 86400000); return d.toISOString().slice(0, 10); })();
           g.wdStreak = win ? (g.wdLast === y ? (g.wdStreak || 0) + 1 : 1) : 0; g.wdLast = win ? wDay() : g.wdLast || "";
           if (!win) return 0;
-          paid = Math.round(WD_PAY[Math.min(n - 1, 5)] * S.t.twist.x * (1 + Math.min(0.5, 0.1 * Math.max(0, g.wdStreak - 1))) / 50) * 50;
+          paid = Math.round(WD_PAY[Math.min(n - 1, 5)] * S.t.twist.x * (1 + Math.min(WD_SMAX, WD_STEP * Math.max(0, g.wdStreak - 1))) / 50) * 50;
           return paid;
         }).then(function (r) {
           wd.busy = false; if (!r) { toast("Could not save your guess. Check your connection.", "error", 3000); return; }
-          wd.buf = ""; wd.fresh = n - 1; wd.paid = r.add; rmRedraw(); setTimeout(function () { wd.fresh = -1; }, 120 * L + 700);
+          wd.buf = ""; wd.fresh = n - 1; wd.paid = r.add; rmRedraw();
+          setTimeout(function () {
+            wd.fresh = -1; const kb = document.querySelector(".wd-kb"); if (!kb) return;
+            const before = {}; kb.querySelectorAll(".wd-k[data-wdk]").forEach(function (k) { before[k.getAttribute("data-wdk")] = k.className; });
+            kb.innerHTML = wdKeys(wdState(), false);
+            kb.querySelectorAll(".wd-k[data-wdk]").forEach(function (k) { if (before[k.getAttribute("data-wdk")] !== k.className) k.classList.add("chg"); });
+          }, 120 * L + 560);
           if (done) setTimeout(function () {
             const el = document.querySelector(".wd-res b") || document.querySelector(".wd-grid");
             if (win) gmFx(el, n === 1 ? "SS" : n === 2 ? "S" : n === 3 ? "A" : "B", "DAILY WORD #" + S.t.no, S.t.word + " · " + n + "/" + S.max, r.add, "grid");
@@ -82,8 +89,8 @@
         return '<div class="wd-row">' + Array(L + 1).join("<i></i>") + '</div>';
       }
       function wdPaintRow() { const S = wdState(), row = document.querySelector(".wd-row.cur"); if (!row) return; const t = document.createElement("div"); t.innerHTML = wdRowHTML(S, S.s.g.length); row.replaceWith(t.firstChild); const e = document.querySelector(".wd-msg"); if (e) e.textContent = wd.msg || ""; }
-      function wdKeys(S) {
-        const best = {}; S.s.g.forEach(function (gs) { const sc = wdScore(gs, S.t.word); gs.split("").forEach(function (c, i) { const v = sc[i], o = best[c]; if (v === "g" || (v === "p" && o !== "g") || !o) best[c] = v; }); });
+      function wdKeys(S, hold) {
+        const best = {}; S.s.g.slice(0, hold ? -1 : undefined).forEach(function (gs) { const sc = wdScore(gs, S.t.word); gs.split("").forEach(function (c, i) { const v = sc[i], o = best[c]; if (v === "g" || (v === "p" && o !== "g") || !o) best[c] = v; }); });
         return ["QWERTYUIOP", "ASDFGHJKL", "+ZXCVBNM-"].map(function (row) { return '<div>' + row.split("").map(function (c) { if (c === "+") return '<button type="button" class="wd-k wide" data-wdk="ENTER">Enter</button>'; if (c === "-") return '<button type="button" class="wd-k wide" data-wdk="BACK" aria-label="Delete">⌫</button>'; return '<button type="button" class="wd-k' + (best[c] ? " s-" + best[c] : "") + '" data-wdk="' + c + '">' + c + '</button>'; }).join("") + '</div>'; }).join("");
       }
       function wdGrid(S) { return S.s.g.map(function (gs) { return wdScore(gs, S.t.word); }).join("/"); }
@@ -93,13 +100,14 @@
         const S = wdState(), L = S.t.word.length; let rows = "";
         for (let r = 0; r < S.max; r++) rows += wdRowHTML(S, r);
         const n = S.s.g.length, streak = S.g.wdStreak || 0;
-        const head = '<div class="rm-head wd-head"><div><span class="hc-k">Word</span><b>#' + S.t.no + '</b></div><div><span class="hc-k">Letters</span><b>' + L + '</b></div><div><span class="hc-k">Twist</span><b>' + esc(S.t.twist.n) + '</b></div><div><span class="hc-k">Streak</span><b>' + streak + (streak > 1 ? ' <em>+' + Math.min(50, (streak - 1) * 10) + '%</em>' : '') + '</b></div></div>';
-        const res = S.s.done ? '<div class="wd-res' + (S.s.win ? " won" : "") + '"><span class="hc-k">' + (S.s.win ? "Solved in " + n + " / " + S.max : "Today's word") + '</span><b>' + (S.s.win ? (wd.paid ? "+" + fmt(wd.paid) + " aura" : "Solved") : esc(S.t.word)) + '</b><span>Next word in ' + wdLeft() + '.</span></div>' : "";
+        const head = '<div class="rm-head wd-head"><div><span class="hc-k">Word</span><b>#' + S.t.no + '</b></div><div><span class="hc-k">Letters</span><b>' + L + '</b></div><div><span class="hc-k">Twist</span><b>' + esc(S.t.twist.n) + '</b></div><div><span class="hc-k">Streak</span><b>' + streak + (streak > 1 ? ' <em>+' + Math.round(Math.min(WD_SMAX, (streak - 1) * WD_STEP) * 100) + '%</em>' : '') + '</b></div></div>';
+        const resIn = S.s.done && !wd.resSeen; if (S.s.done) wd.resSeen = true;
+        const res = S.s.done ? '<div class="wd-res' + (S.s.win ? " won" : "") + (resIn ? " in" : "") + '" style="--rd:' + (wd.fresh >= 0 ? 120 * L + 500 : 0) + 'ms"><span class="hc-k">' + (S.s.win ? "Solved in " + n + " / " + S.max : "Today's word") + '</span><b>' + (S.s.win ? (wd.paid ? "+" + fmt(wd.paid) + " aura" : "Solved") : esc(S.t.word)) + '</b><span>Next word in ' + wdLeft() + '.</span></div>' : "";
         const acts = S.s.done && S.s.win && !wd.shared ? '<button type="button" class="hc-btn go rm-go" data-wdshare>Share my grid</button>' : "";
         return '<div class="rm wd" data-live="' + (S.s.done ? 0 : 1) + '" style="--wl:' + L + '">' + head +
           '<p class="wd-tw"><span>TWIST // ' + esc(S.t.twist.n.toUpperCase()) + '</span>' + esc(S.t.twist.d) + (S.t.twist.x !== 1 ? ' Reward x' + S.t.twist.x + '.' : '') + '</p>' +
-          '<div class="wd-play"><div class="wd-grid">' + rows + '</div>' + (S.s.done ? res : '<div class="wd-kb">' + wdKeys(S) + '</div>') + '</div><p class="wd-msg" aria-live="polite">' + esc(wd.msg || "") + '</p>' +
-          '<p class="hc-promise">Same word for the whole team today. Win pays ' + fmt(WD_PAY[0]) + ' (1 guess) down to ' + fmt(WD_PAY[5]) + ' (6 guesses); a daily streak adds up to +50%.</p>' +
+          '<div class="wd-play"><div class="wd-grid">' + rows + '</div>' + (S.s.done ? res : '<div class="wd-kb">' + wdKeys(S, wd.fresh >= 0 && wd.fresh === S.s.g.length - 1) + '</div>') + '</div><p class="wd-msg" aria-live="polite">' + esc(wd.msg || "") + '</p>' +
+          '<p class="hc-promise">Same word for the whole team today. Win pays ' + fmt(WD_PAY[0]) + ' (1 guess) down to ' + fmt(WD_PAY[5]) + ' (6 guesses); a daily streak adds up to +' + Math.round(WD_SMAX * 100) + '%.</p>' +
           (acts ? '<div class="rm-acts">' + acts + '</div>' : "") + '</div>';
       }
       function wdShare() {
@@ -116,6 +124,6 @@
       let gmTab = "";
       window.__gameMount = function (root, tab) {
         if (tab === "sprint") sprintMount(root); if (tab !== "word") wd.fresh = -1;
-        if (tab !== gmTab) { gmTab = tab; if (tab === "sprint" || tab === "word") { const t = root.querySelector(".rm"); if (t) { const y = t.getBoundingClientRect().top; if (y < 190) window.scrollBy(0, y - 190); } } }
+        if (tab !== gmTab) { gmTab = tab; if (tab === "sprint" || tab === "word") { const t = root.querySelector(".rm"); if (t) { t.classList.add("enter"); setTimeout(function () { t.classList.remove("enter"); }, 900); } if (t) { const y = t.getBoundingClientRect().top; if (y < 190) window.scrollBy(0, y - 190); } } }
       };
       window.AuraGames = { ts: function () { return ts; }, wpm: tsWpm, bar: tsBar, wdFor: wdFor, wdState: wdState, day: wDay, reset: function () { GM.data = null; } };

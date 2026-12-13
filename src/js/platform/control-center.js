@@ -19,8 +19,8 @@ window.AuraCC = (function () {
   function estimate() {
     var E = dr.eco, sumO = E.odds.reduce(function (a, b) { return a + Number(b || 0); }, 0), per = 0;
     E.odds.forEach(function (o, i) { per += Number(o || 0) / 100 * TAVG[i]; });
-    var spins = Math.min(E.maxFree, 1 + Math.floor(30 / Math.max(1, E.perTasks))), game = E.gameMax * (E.gameMult || []).reduce(function (a, b) { return a + Number(b || 0); }, 0) * .7;
-    return '<div class="cc-est">Each spin pays about <b>' + n(Math.round(per)) + '</b> aura. A player with 30 tasks a day gets ' + spins + ' free spins, about <b>' + n(Math.round(per * spins + game)) + '</b> aura a day from spins and the game.' + (Math.abs(sumO - 100) > .01 ? '<br><span class="cc-warn">The odds add up to ' + sumO.toFixed(1) + '%. They should add up to 100%.</span>' : "") + '</div>';
+    var SP = E.sprint || {}, WD = E.word || {}, spins = Math.min(E.maxFree, 1 + Math.floor(30 / Math.max(1, E.perTasks))), game = E.gameMax * (E.gameMult || []).reduce(function (a, b) { return a + Number(b || 0); }, 0) * .7 + Number(SP.max || 0) * (SP.mult || []).slice(0, Number(SP.plays) || 0).reduce(function (a, b) { return a + Number(b || 0); }, 0) * .55 + Number((WD.pay || [])[3] || 0) * .8;
+    return '<div class="cc-est">Each spin pays about <b>' + n(Math.round(per)) + '</b> aura. A player with 30 tasks a day gets ' + spins + ' free spins, about <b>' + n(Math.round(per * spins + game)) + '</b> aura a day from spins and the three games.' + (Math.abs(sumO - 100) > .01 ? '<br><span class="cc-warn">The odds add up to ' + sumO.toFixed(1) + '%. They should add up to 100%.</span>' : "") + '</div>';
   }
   function pFeat() { return '<div class="cc-sec"><h3>Features</h3><p>Turn parts of the app on or off for everyone. "Only me" lets you test first.</p><div class="cc-grid">' + FEATS.map(function (f) { return '<div class="cc-row"><span><b>' + f[1] + '</b><em>' + f[2] + '</em></span>' + seg("feat." + f[0], [["on", "On"], ["me", "Only me"], ["off", "Off"]]) + '</div>'; }).join("") + '</div></div>'; }
   function pEco() {
@@ -37,6 +37,20 @@ window.AuraCC = (function () {
       '<div class="cc-row"><span><b>Pairs to find</b><em>3 to 10</em></span>' + num("eco.game.pairs", "sm", 1, 3, 10) + '</div>' +
       '<div class="cc-row"><span><b>Rewarded plays a day</b><em>0 to 5. After 3 the last % repeats.</em></span>' + num("eco.game.plays", "sm", 1, 0, 5) + '</div></div>' +
       chk("eco.game.hint", "Peek button (show every card once, costs 5 s)") + chk("eco.game.easy", "Easy mode (see all cards for 3 s, wrong pairs stay up longer)") + '</div>' +
+      '<div class="cc-sec"><h3>Type Sprint</h3><p>Typing race. Score = words per minute x accuracy squared x the twist bonus. A run that reaches the "score for top reward" pays the top reward.</p><div class="cc-grid">' +
+      '<div class="cc-row"><span><b>Top reward</b><em>Aura</em></span>' + num("eco.sprint.max", "", 100, 0, 20000) + '</div>' +
+      '<div class="cc-row wide"><span><b>Runs 1, 2, 3</b><em>0 to 1 (1 = 100%)</em></span><span style="flex-direction:row;gap:6px">' + [0, 1, 2].map(function (i) { return num("eco.sprint.mult." + i, "sm", "0.1", 0, 1); }).join("") + '</span></div>' +
+      '<div class="cc-row"><span><b>Rewarded runs a day</b><em>0 to 5</em></span>' + num("eco.sprint.plays", "sm", 1, 0, 5) + '</div>' +
+      '<div class="cc-row"><span><b>Run length</b><em>seconds, 15 to 90</em></span>' + num("eco.sprint.secs", "sm", 5, 15, 90) + '</div>' +
+      '<div class="cc-row"><span><b>Score for top reward</b><em>about WPM at 100%</em></span>' + num("eco.sprint.top", "sm", 5, 30, 200) + '</div>' +
+      '<div class="cc-row"><span><b>Speed limit</b><em>WPM above this pays 0</em></span>' + num("eco.sprint.cap", "sm", 10, 120, 300) + '</div>' +
+      '<div class="cc-row"><span><b>Clean run chance</b><em>% of runs with no twist</em></span>' + num("eco.sprint.clean", "sm", 5, 0, 100) + '</div></div>' +
+      '<p class="cc-sub">Twists that can roll:</p><div class="cc-chks">' + [["surge", "Surge (clean words add time)"], ["blackout", "Blackout (only the next word shows)"], ["combo", "Combo (multiplier up to x5)"], ["numbers", "Task IDs (numbers mixed in)"], ["gold", "Gold rush (gold words x3)"], ["sudden", "Sudden (typo costs 1 s)"]].map(function (t) { return chk("eco.sprint.tw." + t[0], t[1]); }).join("") + '</div></div>' +
+      '<div class="cc-sec"><h3>Daily Word</h3><p>Same word for the whole team each day. Reward by how many guesses it took; a daily streak adds a bonus.</p><div class="cc-grid">' +
+      '<div class="cc-row wide"><span><b>Reward by guesses 1-6</b><em>Aura</em></span><span style="flex-direction:row;gap:6px;flex-wrap:wrap">' + [0, 1, 2, 3, 4, 5].map(function (i) { return num("eco.word.pay." + i, "sm", 100, 0, 50000); }).join("") + '</span></div>' +
+      '<div class="cc-row"><span><b>Streak bonus</b><em>% per day in a row</em></span>' + num("eco.word.step", "sm", 5, 0, 50) + '</div>' +
+      '<div class="cc-row"><span><b>Streak bonus max</b><em>%</em></span>' + num("eco.word.smax", "sm", 5, 0, 200) + '</div></div>' +
+      '<p class="cc-sub">Daily twists that can roll (the same for everyone each day):</p><div class="cc-chks">' + [["plain", "Classic"], ["start", "Head start (first letter shown, pays x0.8)"], ["hard", "Hard mode (pays x1.25)"], ["five", "Five tries (pays x1.3)"]].map(function (t) { return chk("eco.word.tw." + t[0], t[1]); }).join("") + '</div></div>' +
       '<div class="cc-sec"><h3>Achievement rewards</h3><p>Aura paid once per badge. Empty = the default.</p><div class="cc-grid">' + ACH.map(function (a) { var v = (dr.eco.ach || {})[a[0]]; return '<div class="cc-row"><span><b>' + a[1] + '</b><em>Default ' + n(a[2]) + '</em></span><input class="cc-num" type="number" step="1000" min="0" data-num="eco.ach.' + a[0] + '" value="' + (v == null ? "" : esc2(v)) + '" placeholder="' + a[2] + '"></div>'; }).join("") + '</div></div>';
   }
   // v5.40 Team tab: team goal + chest, milestones, thank-you cards, good-drop alerts, photo safety and the review queue
@@ -140,7 +154,7 @@ window.AuraCC = (function () {
     busy = true; bar();
     try {
       var now = Date.now(), old = AuraApp.raw(), me = String(state.user.email).toLowerCase(), clean = JSON.parse(JSON.stringify(dr));
-      clean.eco.odds = clean.eco.odds.map(Number); clean.eco.paid = clean.eco.paid.map(Number); clean.eco.gameMult = clean.eco.gameMult.map(Number);
+      clean.eco.odds = clean.eco.odds.map(Number); clean.eco.paid = clean.eco.paid.map(Number); clean.eco.gameMult = clean.eco.gameMult.map(Number); if (clean.eco.sprint) { clean.eco.sprint.mult = (clean.eco.sprint.mult || []).map(Number); ["max", "plays", "secs", "top", "cap", "clean"].forEach(function (k) { if (clean.eco.sprint[k] !== undefined) clean.eco.sprint[k] = Number(clean.eco.sprint[k]) || 0; }); } if (clean.eco.word) { clean.eco.word.pay = (clean.eco.word.pay || []).map(Number); clean.eco.word.step = Number(clean.eco.word.step) || 0; clean.eco.word.smax = Number(clean.eco.word.smax) || 0; }
       Object.keys(clean.eco.ach || {}).forEach(function (k) { if (clean.eco.ach[k] === "" || clean.eco.ach[k] == null || !isFinite(clean.eco.ach[k])) delete clean.eco.ach[k]; else clean.eco.ach[k] = Number(clean.eco.ach[k]); });
       if (clean.team) { ["goal", "chest", "thx", "thxMax", "chain"].forEach(function (k) { if (clean.team[k] !== undefined) clean.team[k] = Number(clean.team[k]) || 0; }); clean.team.ms = (clean.team.ms || []).map(function (m) { return { at: Number(m.at) || 0, aura: Number(m.aura) || 0, label: String(m.label || "").slice(0, 40) }; }).filter(function (m) { return m.at > 0; }); }
       clean.at = now; clean.by = me;
