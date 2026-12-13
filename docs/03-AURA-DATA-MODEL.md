@@ -1,4 +1,4 @@
-# Aura data model (v5.40)
+# Aura data model (v5.50)
 
 ## Where data lives
 1. **localStorage** (per PC): settings, queue, caches. Keys start with `sc3tf.` (old) or `aura.` (new).
@@ -6,7 +6,15 @@
 3. **Firestore** (shared): users, chat, feed, shop config, spins, team settings.
 4. **Google Drive** (per user, folder `AURA-Backup`): `sc3_backup.json` (queue + log + templates + config), `sc3_backup.prev.json`. Quick Save/Restore merge = union of local + remote (keeps tasks safe across PCs). Removed queue tasks are kept out by tombstones (`sc3tf.qtomb.v1`, 45 days, saved to Drive as `queueTomb`; `mergeDrafts` filters by them). "Clear saved queue" (+ menu) uploads an empty queue.
 
-The queue is NOT in Firestore. The work log is local + Drive. Firestore only keeps totals/mirrors.
+The queue is NOT in Firestore. Since v5.50 it lives in **Firebase Realtime Database** (same project, free Spark plan), together with the last 60 days of the work log. Each PC keeps a local copy (localStorage queue, IndexedDB log) and Drive keeps a backup.
+
+### Realtime Database (v5.50, rules in `database.rules.json`)
+| Path | What |
+|---|---|
+| `u/{uid}/q/t/{taskId}` | One queue task (draft fields + `o` = position). View-only fields (`collapsed`, `copyOpen`, `commentOpen`) stay on the PC |
+| `u/{uid}/q/del/{taskId}` | Removal time. Pruned after 3 days |
+| `u/{uid}/l/{yyyy-mm-dd}/{entryId}` | Work log entries, last 60 days. Older days are removed from the cloud (the PC keeps its full log) |
+Only the signed-in owner (verified company email or the admin Gmail) can read or write their own `u/{uid}`. Per-PC merge bases: `aura.sync.qb.{uid}` (queue), `aura.sync.lb.{uid}` + `aura.sync.ld.{uid}` (log hashes, days).
 
 Logging path: `persistLog(only)` -> `window.__logWrite`; `markLogged` persists drafts only after it resolves. Each logged task makes 3 Firestore writes on purpose (do not batch). `persistDrafts` is not debounced on purpose. Queue: new tasks `state.queue.unshift`; `recalcTimes` runs top to bottom (never reverse it).
 
@@ -79,6 +87,7 @@ Limits:
 | `aura.seen.items` | "New" tags |
 | `aura.rm` | Reason Match plays today |
 | `aura.app.v1` | Cached `config/app` |
+| `aura.sync.qb.{uid}`, `aura.sync.lb.{uid}`, `aura.sync.ld.{uid}` | v5.50 cloud sync bases: the last version this PC knows the cloud had. Do not edit |
 | `aura.look.own` | User picked their own look (team look won't override unless locked) |
 | `aura.prefs.at` | Last prefs sync time |
 | `aura.ai.key`, `aura.ai.model` | Gemini key for the appraiser (this browser only, never Firestore) |
@@ -86,7 +95,7 @@ Limits:
 ## `config/app` shape (Control Center)
 ```json
 {
-  "feat": {"shop":"on","spin":"on","game":"on","ach":"on","load":"on","chat":"on","bgmatch":"on","comet":"on"},
+  "feat": {"shop":"on","spin":"on","game":"on","ach":"on","load":"on","chat":"on","bgmatch":"on","comet":"on","cloudq":"on"},
   "eco": {"odds":[60,25,10,4,0.9,0.1],"paid":[25000,40000,60000],"perTasks":15,"maxFree":4,"pityL":60,"pityM":300,"gameMax":3000,"gameMult":[1,0.6,0.3],"game":{"secs":60,"pairs":6,"plays":3,"hint":false,"easy":false},"spinView":"wheel","ach":{}},
   "team": {"goal":600,"chest":100000,"ms":[{"at":300,"aura":5000,"label":"Bonus for everyone"},{"at":450,"aura":10000,"label":"Shooting stars"}],"thx":2000,"thxMax":3,"chain":10,"alerts":["leg","myt"],"photo":"scan","hold":false},
   "look": {"theme":"","style":"","palette":"","accent":"","lock":false},

@@ -16,6 +16,7 @@ The **source** is split into small files under `src/`. The **build** stitches th
 
 ## Deploy
 1. If data or permissions changed: publish `firestore.rules` in Firebase console > Firestore > Rules **first**.
+   For Realtime Database rules: Firebase console > Realtime Database > Rules, paste `database.rules.json`, Publish.
 2. `npm run release`, then drag the `dist/` folder onto Netlify > Deploys (or let Netlify build from GitHub, see below).
 3. Admin > Control Center > App health > "Reload everyone now".
 

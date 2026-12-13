@@ -180,7 +180,7 @@
         }
       }
       tombMerge(remoteData.queueTomb);
-      if (!queuePurgeMode && Array.isArray(remoteData.drafts)) {
+      if (!queuePurgeMode && !(window.AuraSync && AuraSync.owns()) && Array.isArray(remoteData.drafts)) {
         const q = mergeDrafts(state.queue, remoteData.drafts, state.logEntries);
         if (q.length !== state.queue.length || q.some(function (t, i) { return state.queue[i] !== t; })) {
           state.queue = q;

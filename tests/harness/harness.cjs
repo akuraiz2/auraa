@@ -13,6 +13,27 @@ const zlib = require('zlib');
 const { chromium } = require('playwright');
 
 const FAKE = fs.readFileSync(path.join(__dirname, 'fake-firebase.js'), 'utf8');
+const FAKE_RTDB = fs.readFileSync(path.join(__dirname, 'fake-rtdb.js'), 'utf8');
+// Shared Realtime Database for every page in this test process (two contexts = two PCs).
+const RT = { root: {}, pages: new Set() };
+function rtGet(p) { let n = RT.root; for (const k of p.split('/').filter(Boolean)) { if (!n || typeof n !== 'object') return null; n = n[k]; } return n === undefined ? null : n; }
+function rtSet(p, v) {
+  const ks = p.split('/').filter(Boolean); if (!ks.length) { RT.root = v || {}; return; }
+  let n = RT.root; for (let i = 0; i < ks.length - 1; i++) { if (!n[ks[i]] || typeof n[ks[i]] !== 'object') n[ks[i]] = {}; n = n[ks[i]]; }
+  if (v === null || v === undefined) delete n[ks[ks.length - 1]]; else n[ks[ks.length - 1]] = JSON.parse(JSON.stringify(v));
+  rtPrune(RT.root);
+}
+function rtPrune(n) { if (!n || typeof n !== 'object') return; Object.keys(n).forEach(function (k) { rtPrune(n[k]); if (n[k] && typeof n[k] === 'object' && !Object.keys(n[k]).length) delete n[k]; }); }
+function rtOp(raw) {
+  const o = JSON.parse(raw), base = String(o.p || '').split('/').filter(Boolean).join('/');
+  if (o.t === 'get') return JSON.stringify(rtGet(base));
+  const changed = [];
+  if (o.t === 'set') { rtSet(base, o.v); changed.push(base); }
+  if (o.t === 'update') Object.keys(o.v || {}).forEach(function (k) { const full = (base ? base + '/' : '') + k.split('/').filter(Boolean).join('/'); rtSet(full, o.v[k]); changed.push(full); });
+  RT.writes = (RT.writes || 0) + changed.length;
+  setTimeout(function () { RT.pages.forEach(function (pg) { pg.evaluate(function (c) { if (window.__rtdbChanged) window.__rtdbChanged(c); }, changed).catch(function () { }); }); }, 5);
+  return JSON.stringify(true);
+}
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
 
 const ME = 'smoke.tester@digitaldividedata.com';
@@ -128,20 +149,17 @@ function seedScript(o) {
   };
 }
 
-async function launch(opts) {
-  opts = opts || {};
-  const DIR = path.resolve(opts.dir || require('path').join(__dirname,'../../dist'));
-  const srv = await staticServer(DIR), base = srv.url;
-  const browser = await chromium.launch();
+async function openPage(browser, base, opts) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: opts.viewport || { width: 1440, height: 900 }, deviceScaleFactor: 1, permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', function (e) { const l = String(e.stack || '').split('\n').slice(0, 3).join(' | ').replace(/http:\/\/127\.0\.0\.1:\d+\//g, ''); errors.push('pageerror: ' + e.message + ' @ ' + l); });
   page.on('dialog', function (d) { try { d.accept(); } catch (e) { } });
   page.on('console', function (m) { if (m.type() === 'error') errors.push('console.error: ' + m.text().slice(0, 300)); });
+  await page.exposeFunction('__rtdbOp', rtOp); RT.pages.add(page); page.on('close', function () { RT.pages.delete(page); });
   await page.route(/https:\/\/fonts\.googleapis\.com\//, function (r) { r.fulfill({ status: 200, contentType: 'text/css', body: '' }); });
   await page.route(/https:\/\/fonts\.gstatic\.com\//, function (r) { r.fulfill({ status: 200, contentType: 'font/woff2', body: '' }); });
-  await page.route(/https:\/\/www\.gstatic\.com\/firebasejs\/10\.8\.0\/firebase-.*-compat\.js/, function (r) { r.fulfill({ status: 200, contentType: 'text/javascript', body: r.request().url().indexOf('firebase-app-compat') > 0 ? FAKE : '' }); });
+  await page.route(/https:\/\/www\.gstatic\.com\/firebasejs\/10\.8\.0\/firebase-.*-compat\.js/, function (r) { const u = r.request().url(); r.fulfill({ status: 200, contentType: 'text/javascript', body: u.indexOf('firebase-app-compat') > 0 ? FAKE : u.indexOf('firebase-database-compat') > 0 ? FAKE_RTDB : '' }); });
   page.on('response', function (r) { if (r.status() >= 400) errors.push('http ' + r.status() + ' ' + r.url()); });
   await page.route('https://accounts.google.com/gsi/client', function (r) { r.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.google={accounts:{id:{initialize(){},renderButton(){},disableAutoSelect(){},prompt(){}},oauth2:{initTokenClient(){return{request(){}}}}}};' }); });
   const user = Object.assign({ me: ME, name: 'Smoke Tester', firstName: 'Smoke', meObj: {}, p: P }, opts.user || {});
@@ -163,8 +181,19 @@ async function launch(opts) {
   await page.goto(base + '/', { waitUntil: 'load' });
   await page.waitForSelector('#chat-fab:not([hidden])', { timeout: 20000 });
   await page.waitForTimeout(1200);
+  return { ctx: ctx, page: page, errors: errors };
+}
+
+async function launch(opts) {
+  opts = opts || {};
+  const DIR = path.resolve(opts.dir || require('path').join(__dirname,'../../dist'));
+  const srv = await staticServer(DIR), base = srv.url;
+  const browser = await chromium.launch();
+  const first = await openPage(browser, base, opts);
   return {
-    base: base, browser: browser, ctx: ctx, page: page, errors: errors, dir: DIR,
+    base: base, browser: browser, ctx: first.ctx, page: first.page, errors: first.errors, dir: DIR, rtdb: RT,
+    // a second PC: new browser profile (own localStorage), same Google account, same Realtime Database
+    peer: async function (o) { return openPage(browser, base, Object.assign({}, opts, o || {})); },
     close: async function () { await browser.close(); await new Promise(function (r) { srv.server.close(r); }); }
   };
 }

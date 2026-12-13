@@ -1,0 +1,30 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "u": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && (auth.token.email.matches(/.*@digitaldividedata[.]com$/) || auth.token.email === 'reaksaheng555@gmail.com')",
+        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && (auth.token.email.matches(/.*@digitaldividedata[.]com$/) || auth.token.email === 'reaksaheng555@gmail.com')",
+        "q": {
+          "t": {
+            "$task": {
+              ".validate": "newData.hasChild('id') && newData.child('id').isString() && newData.child('id').val().length < 80"
+            }
+          },
+          "del": {
+            "$task": { ".validate": "newData.isNumber()" }
+          },
+          "$other": { ".validate": false }
+        },
+        "l": {
+          "$day": {
+            ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+            "$entry": { ".validate": "newData.hasChild('entryId')" }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

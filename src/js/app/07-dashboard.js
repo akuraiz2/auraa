@@ -935,6 +935,7 @@
     // Header pill mirrors Drive state: Synced / Saving / Paused / Failed
     let syncPillText = "";
     function syncPill(kind, text) {
+      if (window.AuraSync && AuraSync.owns() && kind !== "") return; // v5.50: the pill shows cloud sync; Drive status stays in Settings
       syncPillText = text || "";
       const pill = document.getElementById("storage-status");
       const t = document.getElementById("storage-status-text");
