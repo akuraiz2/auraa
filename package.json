@@ -1,0 +1,15 @@
+{
+  "name": "aura",
+  "version": "5.40.0",
+  "private": true,
+  "description": "Aura: task capture, team feed and rewards for the labeling team. Source is split into files; the build makes one index.html.",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "node tools/build.mjs && node tools/check.mjs",
+    "dev": "node tools/serve.mjs",
+    "test": "node tools/build.mjs && node tests/run.mjs",
+    "release": "node tools/build.mjs && node tools/check.mjs && node tests/run.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

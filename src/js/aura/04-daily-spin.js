@@ -1,0 +1,155 @@
+      // ===== v3.98 Daily Spin (unlocked by work, capped per day) + Comet Trail =====
+      const COMET = "x_comet";
+      const W_TIERS = [["com", "Common", 60], ["unc", "Uncommon", 25], ["rar", "Rare", 10], ["epi", "Epic", 4], ["leg", "Legendary", 0.9], ["myt", "Mythic", 0.1]];
+      const W_SEG = ["com", "unc", "com", "rar", "com", "unc", "epi", "com", "unc", "leg", "com", "myt"];
+      const W_LBL = { com: "Aura", unc: "Aura+", rar: "Rare", epi: "Epic", leg: "Legend", myt: "Mythic" };
+      const W_PAID = [25000, 40000, 60000]; let W_PITY_L = 60, W_PITY_M = 300, W_PER = 15, W_MAXF = 4;
+      // v5.10 the Control Center can change every number below (config/app.eco); same defaults when it is empty
+      function ecoSync() {
+        const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null; if (!E) return;
+        (E.odds || []).forEach(function (o, i) { if (W_TIERS[i] && isFinite(o)) W_TIERS[i][2] = Number(o); });
+        (E.paid || []).forEach(function (x, i) { if (i < 3 && isFinite(x)) W_PAID[i] = Number(x); });
+        W_PITY_L = E.pityL || 60; W_PITY_M = E.pityM || 300; W_PER = E.perTasks || 15; W_MAXF = E.maxFree || 4;
+        (E.gameMult || []).forEach(function (x, i) { if (i < 3 && isFinite(x)) RM_MULT[i] = Number(x); });
+        RM_MAX = E.gameMax || 3000;
+        const G = E.game || {}, cl = function (v, a, b, d) { v = Math.round(Number(v)); return isFinite(v) && v >= a ? Math.min(b, v) : d; };
+        let busy = false; try { busy = !!(rm && !rm.over); } catch (e) { }
+        if (!busy) { RM_MS = cl(G.secs, 20, 180, 60) * 1000; RM_N = cl(G.pairs, 3, 10, 6); }
+        RM_PLAYS = cl(G.plays, 0, 5, 3); RM_HINT = !!G.hint; RM_EASY = !!G.easy;
+      }
+      let wS = null, wSpin = false, wRot = 0, wLast = null, wLoad = false, wJust = false;
+      function wDay() { return tzDateKey(Date.now()); }
+      function wTasksToday() { const k = wDay(); return (state.logEntries || []).filter(function (e) { return e && e.syncStatus !== "Voided" && tzDateKey(Date.parse(e.loggedAtISO || e.startISO) || 0) === k; }).length; }
+      function wNorm(x) { x = x || {}; const today = wDay(); const o = { day: x.day || today, used: +x.used || 0, paid: +x.paid || 0, pL: +x.pL || 0, pM: +x.pM || 0, total: +x.total || 0, hist: Array.isArray(x.hist) ? x.hist.slice(0, 12) : [] }; if (o.day !== today) { o.day = today; o.used = 0; o.paid = 0; } return o; }
+      function wAvail(x) { ecoSync(); const v = wNorm(x || wS), n = wTasksToday(), earned = n > 0 ? 1 + Math.min(W_MAXF - 1, Math.floor(n / W_PER)) : 0; return { tasks: n, earned: earned, free: Math.max(0, earned - v.used), paidUsed: v.paid, nextPrice: v.paid < W_PAID.length ? W_PAID[v.paid] : 0, toBonus: n > 0 && earned < W_MAXF ? W_PER - (n % W_PER) : 0, v: v }; }
+      function wLoadState() {
+        const m = meE(); if (!m || typeof db === "undefined" || wLoad) return; wLoad = true;
+        db.collection("spins").doc(m).get().then(function (d) { wS = wNorm(d.exists ? d.data() : null); }).catch(function () { wS = wNorm(null); }).then(function () { wLoad = false; if (window.__invDraw) window.__invDraw(); });
+      }
+      function wPool(owned, min, max, slots) { return ITEMS.filter(function (x) { return x.id !== "hanko" && x.slot !== "cursor" && owned.indexOf(x.id) < 0 && offList().indexOf(x.id) < 0 && (Number(x.price) || 0) > min && (Number(x.price) || 0) <= max && (!slots || slots.indexOf(x.slot) >= 0); }); }
+      function wPick(a) { return a[Math.floor(Math.random() * a.length)]; }
+      function wPts(lo, hi) { return Math.round((lo + Math.random() * (hi - lo)) / 500) * 500; }
+      function wRoll(v, owned) {
+        let tier, r = Math.random() * 100, acc = 0;
+        if (v.pM + 1 >= W_PITY_M) tier = "myt"; else if (v.pL + 1 >= W_PITY_L) tier = "leg";
+        else for (let i = 0; i < W_TIERS.length; i++) { acc += W_TIERS[i][2]; if (r < acc) { tier = W_TIERS[i][0]; break; } }
+        tier = tier || "com";
+        let item = null, pts = 0;
+        if (tier === "com") pts = wPts(2000, 8000);
+        else if (tier === "unc") { const c = wPool(owned, 0, 120000, ["nm", "bd", "tt", "bub"]); if (c.length && Math.random() < 0.3) item = wPick(c); else pts = wPts(10000, 25000); }
+        else if (tier === "rar") pts = wPts(40000, 80000);
+        else if (tier === "epi") { const c = wPool(owned, 120000, 300000, ["ring", "deco"]); if (c.length && Math.random() < 0.5) item = wPick(c); else pts = 150000; }
+        else if (tier === "leg") { const c = wPool(owned, 300000, 750000, ["ring"]).concat(wPool(owned, 300000, 900000, ["pg", "deco"])); if (c.length) item = wPick(c); else pts = 500000; }
+        else { const fm = MYTH_ID.filter(function (id) { return owned.indexOf(id) < 0; }); if (fm.length) { const id = wPick(fm); item = { id: id, name: mythName(id), price: 0, slot: "cursor" }; } else pts = 1000000; }
+        return { tier: tier, item: item, pts: pts };
+      }
+      function wSpinNow(paid) {
+        const m = meE(); if (!m || typeof db === "undefined" || wSpin) return;
+        const a = wAvail();
+        if (!paid && a.free <= 0) { toast(a.tasks ? "No free spins left today." : "Log your first task to unlock today's spin.", "info", 3000); return; }
+        if (paid && (!a.nextPrice || balance() < a.nextPrice)) { toast(a.nextPrice ? "You need " + fmt(a.nextPrice - balance()) + " more aura." : "No more spins today. Come back tomorrow.", "info", 3000); return; }
+        wSpin = true; wLast = null;
+        const uref = db.collection("users").doc(m), sref = db.collection("spins").doc(m);
+        db.runTransaction(function (tx) {
+          return Promise.all([tx.get(uref), tx.get(sref)]).then(function (gs) {
+            const d = gs[0].exists ? gs[0].data() : {}, v = wNorm(gs[1].exists ? gs[1].data() : null), av = wAvail(v);
+            const total = Number(d.aura) || 0, spent = Number(d.auraSpent) || 0, owned = Array.isArray(d.auraOwned) ? d.auraOwned.slice() : [];
+            const cost = paid ? (v.paid < W_PAID.length ? W_PAID[v.paid] : -1) : 0;
+            if ((!paid && av.free <= 0) || cost < 0 || total - spent < cost) return { ok: false };
+            const res = wRoll(v, owned), upd = {};
+            if (res.pts) upd.aura = total + res.pts;
+            if (cost) upd.auraSpent = spent + cost;
+            if (res.item) { owned.push(res.item.id); upd.auraOwned = owned; const pd = Object.assign({}, d.auraPaid || {}); pd[res.item.id] = Math.round((Number(res.item.price) || 0) * 0.8); upd.auraPaid = pd; }
+            const nv = Object.assign({}, v, { total: v.total + 1, pL: res.tier === "leg" || res.tier === "myt" ? 0 : v.pL + 1, pM: res.tier === "myt" ? 0 : v.pM + 1 });
+            if (paid) nv.paid = v.paid + 1; else nv.used = v.used + 1;
+            nv.hist = [{ at: Date.now(), t: res.tier, x: res.item ? res.item.name : fmt(res.pts) + " aura" }].concat(v.hist).slice(0, 12);
+            if (Object.keys(upd).length) tx.set(uref, upd, { merge: true });
+            tx.set(sref, nv);
+            return { ok: true, res: res, nv: nv, upd: upd };
+          });
+        }).then(function (r) {
+          if (!r || !r.ok) { wSpin = false; toast("That spin is not available. Try again.", "warn", 3000); if (window.__invDraw) window.__invDraw(); return; }
+          wS = r.nv; if (r.upd.aura != null) st.total = r.upd.aura; if (r.upd.auraSpent != null) st.spent = r.upd.auraSpent; if (r.upd.auraOwned) st.owned = r.upd.auraOwned; saveSt(); syncSelf();
+          wLast = r.res; wAnimate(r.res.tier);
+        }).catch(function (e) { console.warn("spin", e); wSpin = false; toast("Could not spin. Check your connection.", "error", 3000); if (window.__invDraw) window.__invDraw(); });
+      }
+      function wAnimate(tier) {
+        const disc = document.querySelector(".wh-disc"), idx = W_SEG.map(function (t, i) { return t === tier ? i : -1; }).filter(function (i) { return i >= 0; });
+        const i = wPick(idx), target = (360 - (i * 30 + 15) + 360) % 360, cur = ((wRot % 360) + 360) % 360, jit = Math.random() * 16 - 8;
+        wRot += 360 * 6 + ((target - cur + 360) % 360) + jit;
+        const calmNow = calm();
+        const fxB = window.AuraFX ? AuraFX.snap() : null; const done = function () { wSpin = false; wJust = !calmNow; if (window.__invDraw) window.__invDraw(); try { if (window.AuraFX && wLast) { AuraFX.roll(fxB); const tr = wLast.tier, lb = (W_TIERS.filter(function (x) { return x[0] === tr; })[0] || ["", ""])[1]; if (tr === "epi" || tr === "leg" || tr === "myt") AuraFX.reveal({ tier: tr, label: lb, name: wLast.item ? wLast.item.name : "+" + fmt(wLast.pts) + " aura", sub: wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "Mythic cursor. Move and click to see it." : "Added to your items. Equip it in the shop.") : "Added to your balance.", icon: wLast.item ? ({ x_comet: "comet", x_glitch: "glitch", x_void: "void" }[wLast.item.id] || "item") : "pts", kind: wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "Cursor" : ({ ring: "Ring", deco: "Navbar", pg: "Background", bub: "Bubble", nm: "Name", bd: "Badge", tt: "Title" }[wLast.item.slot] || "Item")) : "Aura", act: wLast.item && MYTH_ID.indexOf(wLast.item.id) >= 0 ? { label: "Turn it on", fn: (function (id) { return function () { curUse(id); }; })(wLast.item.id) } : null }); else if (tr === "rar" || tr === "unc") AuraFX.burst(document.querySelector(".wh-res"), tr === "rar" ? 22 : 12, tr === "rar" ? "rar" : "goal"); } } catch (_) {} if (wLast && wLast.item && (wLast.tier === "epi" || wLast.tier === "leg" || wLast.tier === "myt") && window.AuraTeam) try { AuraTeam.moment("drop", { tier: wLast.tier, item: wLast.item.name, iid: wLast.item.id }); } catch (e) { } if (wLast && (wLast.tier === "leg" || wLast.tier === "myt")) try { AuraNotify.local("shop", "You won " + (wLast.item ? wLast.item.name : fmt(wLast.pts) + " aura") + " from the daily spin."); } catch (e) { } };
+        if (spinView() === "reel" && !calmNow) { reelGo(done); return; }
+        if (!disc || calmNow) { done(); return; }
+        const ow = document.querySelector(".wn-win"); if (ow) ow.remove();
+        disc.classList.add("go"); disc.style.transform = "rotate(" + wRot + "deg)"; try { const wh = disc.closest(".wh"); if (wh) wh.classList.add("spinning"); } catch (_) {}
+        let fired = false; const fin = function () { if (fired) return; fired = true; done(); };
+        disc.addEventListener("transitionend", fin, { once: true }); setTimeout(fin, 5200);
+      }
+      // v5.40 neon ring wheel (A) + prize reel (C). Pick with the Wheel / Reel switch; admin sets the default (config/app.eco.spinView).
+      const W_TC = { com: "#8f95ad", unc: "#2dd4bf", rar: "#4fa8ff", epi: "#b07cff", leg: "#f5b942", myt: "#ff6bd6" };
+      let wReel = null, wReelX = 0, wReelOn = false;
+      function spinView() { let v = ""; try { v = localStorage.getItem("aura.spinview") || ""; } catch (e) { } if (v !== "wheel" && v !== "reel") { const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null; v = E && E.spinView === "reel" ? "reel" : "wheel"; } return v; }
+      function wheelSvg() {
+        const P = function (a, r) { return (r * Math.cos(a)).toFixed(2) + " " + (r * Math.sin(a)).toFixed(2); };
+        let g = "";
+        W_SEG.forEach(function (t, i) {
+          const a0 = (i * 30 - 90 + 1.4) * Math.PI / 180, a1 = ((i + 1) * 30 - 90 - 1.4) * Math.PI / 180, R = 96, r = 30;
+          const fill = t === "myt" ? "rgba(255,107,214,.2)" : t === "leg" ? "rgba(245,185,66,.17)" : t === "epi" ? "rgba(176,124,255,.13)" : "rgba(255,255,255,.035)";
+          g += '<path d="M' + P(a0, r) + 'L' + P(a0, R) + 'A' + R + ' ' + R + ' 0 0 1 ' + P(a1, R) + 'L' + P(a1, r) + 'A' + r + ' ' + r + ' 0 0 0 ' + P(a0, r) + 'Z" fill="' + fill + '" stroke="' + W_TC[t] + '" stroke-opacity=".75" stroke-width=".7"/>' +
+            '<path d="M' + P(a0 + .03, 91) + 'A91 91 0 0 1 ' + P(a1 - .03, 91) + '" fill="none" stroke="' + W_TC[t] + '" stroke-width="2.6" stroke-linecap="round" filter="url(#wnGl)"/>' +
+            '<text transform="rotate(' + (i * 30 + 15) + ') translate(0 -63) rotate(90)" text-anchor="middle" dominant-baseline="middle" fill="' + W_TC[t] + '">' + W_LBL[t].toUpperCase() + '</text>';
+        });
+        return '<svg viewBox="-100 -100 200 200" aria-hidden="true"><defs><filter id="wnGl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' + g + '<circle r="29" fill="none" stroke="rgba(255,255,255,.12)"/></svg>';
+      }
+      function neonHTML(a) {
+        let tk = ""; for (let k = 0; k < 72; k++) { const an = k * 5 * Math.PI / 180, r1 = 101, r2 = k % 6 ? 104 : 108; tk += '<line x1="' + (r1 * Math.sin(an)).toFixed(1) + '" y1="' + (-r1 * Math.cos(an)).toFixed(1) + '" x2="' + (r2 * Math.sin(an)).toFixed(1) + '" y2="' + (-r2 * Math.cos(an)).toFixed(1) + '" stroke-opacity="' + (k % 6 ? .3 : .85) + '"/>'; }
+        const win = wJust && wLast ? '<svg class="wn-win on" viewBox="-100 -100 200 200" aria-hidden="true" style="--tc:' + W_TC[wLast.tier] + '"><path d="M0 -30 L-25 -93 A96 96 0 0 1 25 -93 Z"/></svg>' : "";
+        return '<div class="wn-bg"></div><svg class="wn-static" viewBox="-112 -112 224 224" aria-hidden="true">' + tk + '<circle class="wn-orbit" r="110"/><circle class="wn-orbit2" r="98.5"/></svg>' +
+          '<div class="wh-disc wn-disc" style="transform:rotate(' + wRot + 'deg)">' + wheelSvg() + '</div>' + win +
+          '<div class="wn-hub"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 90,27 90,73 50,96 10,73 10,27"/></svg><b>SPIN</b><span>' + (a.free > 0 ? a.free + " FREE" : a.nextPrice ? compact(a.nextPrice) : "DONE") + '</span></div>' +
+          '<div class="wn-ptr"><svg viewBox="0 0 40 50" aria-hidden="true"><path d="M20 48 2 6 20 16 38 6Z" fill="var(--accent)"/><path d="M20 38 10 12 20 18 30 12Z" fill="#fff"/></svg></div>';
+      }
+      function reelName(t) {
+        if (t === "myt") return mythName(wPick(MYTH_ID));
+        const pools = { unc: [0, 120000], epi: [120000, 300000], leg: [300000, 900000] };
+        if (pools[t] && Math.random() < .6) { const c = ITEMS.filter(function (x) { const p = Number(x.price) || 0; return x.id !== "hanko" && p > pools[t][0] && p <= pools[t][1]; }); if (c.length) return wPick(c).name; }
+        const amt = { com: [2000, 8000], unc: [10000, 25000], rar: [40000, 80000], epi: [150000, 150000], leg: [500000, 500000] }[t];
+        return "+" + fmt(wPts(amt[0], amt[1]));
+      }
+      function reelFill(n) { const out = []; for (let i = 0; i < n; i++) { const r = Math.random() * 100, t = r < 50 ? "com" : r < 74 ? "unc" : r < 87 ? "rar" : r < 94 ? "epi" : r < 98 ? "leg" : "myt"; out.push([t, reelName(t)]); } return out; }
+      function reelCard(c) { return '<div class="wr-card t-' + c[0] + '"><i class="wr-orb"></i><span>' + (W_TIERS.filter(function (x) { return x[0] === c[0]; })[0] || ["", ""])[1] + '</span><b>' + esc(c[1]) + '</b></div>'; }
+      function reelHTML() {
+        if (!wReel) wReel = reelFill(14);
+        return '<div class="wr"><div class="wr-strip' + (wReelOn ? " go" : "") + '" style="transform:translateX(' + wReelX + 'px)">' + wReel.map(reelCard).join("") + '</div><i class="wr-mark"></i><i class="wr-cap"></i><i class="wr-cap b"></i>' + (wJust && wLast ? '<div class="wr-hit on t-' + wLast.tier + '"></div>' : "") + '</div>';
+      }
+      function reelGo(done) {
+        const strip = document.querySelector(".wr-strip"), box = document.querySelector(".wr"); if (!strip || !box || !wLast) { done(); return; }
+        const oh = box.querySelector(".wr-hit"); if (oh) oh.remove();
+        const N = 34; wReel = reelFill(N).concat([[wLast.tier, wLast.item ? wLast.item.name : "+" + fmt(wLast.pts)]]).concat(reelFill(5));
+        strip.classList.remove("go"); strip.style.transform = "translateX(0px)"; strip.innerHTML = wReel.map(reelCard).join(""); void strip.offsetWidth;
+        wReelX = Math.round(box.clientWidth / 2 - (N * 162 + 75) + (Math.random() * 90 - 45)); wReelOn = true;
+        strip.classList.add("go"); strip.style.transform = "translateX(" + wReelX + "px)";
+        const wh = box.closest(".wh"); if (wh) wh.classList.add("spinning");
+        let fired = false; const fin = function () { if (fired) return; fired = true; wReelOn = false; done(); };
+        strip.addEventListener("transitionend", fin, { once: true }); setTimeout(fin, 5700);
+      }
+      function wheelHTML(spi) {
+        if (!wS && !wLoad) wLoadState();
+        const a = wAvail(), v = a.v, ownC = (st.owned || []).indexOf(COMET) >= 0, trailOn = cometOn();
+        const res = wLast && !wSpin ? '<div class="wh-res t-' + wLast.tier + '"><span class="sp-eyebrow">' + (W_TIERS.filter(function (x) { return x[0] === wLast.tier; })[0] || ["", ""])[1] + '</span><b>' + (wLast.item ? esc(wLast.item.name) : "+" + fmt(wLast.pts) + " aura") + '</b><span>' + (wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "A mythic cursor is yours." : "Added to your items. Equip it in the shop.") : "Added to your balance.") + '</span></div>' : "";
+        const btn = a.free > 0 ? '<button type="button" class="sp-btn pri wh-go" data-spin="free"' + (wSpin ? " disabled" : "") + '>Spin now<span>' + a.free + ' free</span></button>'
+          : a.nextPrice ? '<button type="button" class="sp-btn wh-go" data-spin="paid"' + (wSpin || balance() < a.nextPrice ? " disabled" : "") + '>Spin for ' + compact(a.nextPrice) + '</button>' : '<button type="button" class="sp-btn wh-go" disabled>Done for today</button>';
+        const why = !a.tasks ? "Log your first task today to unlock a free spin." : a.free > 0 ? "Free spins today: " + a.free + "." : a.toBonus ? "Log " + a.toBonus + " more tasks for a bonus spin." : "All free spins used. Back tomorrow.";
+        const view = spinView(), isReel = view === "reel", stage = isReel ? reelHTML() : neonHTML(a); wJust = false;
+        return '<div class="wh wn' + (isReel ? " is-reel" : "") + '"><div class="wh-stage">' + stage + '</div>' +
+          '<div class="wh-side"><div class="wn-top"><span class="sp-eyebrow">Daily spin</span><div class="wn-mode" role="group" aria-label="Spin style">' + [["wheel", "Wheel"], ["reel", "Reel"]].map(function (m) { return '<button type="button" data-wmode="' + m[0] + '" class="' + (view === m[0] ? "on" : "") + '" aria-pressed="' + (view === m[0]) + '">' + m[1] + '</button>'; }).join("") + '</div></div><h2>Spin for aura and rare looks</h2><p class="wh-why">' + why + '</p>' + btn + res +
+          '<div class="wh-stats"><div><span>Tasks today</span><b>' + a.tasks + '</b></div><div><span>Spins earned</span><b>' + a.earned + ' / ' + W_MAXF + '</b></div><div><span>Paid spins</span><b>' + v.paid + ' / 3</b></div></div>' +
+          '<div class="wh-pity"><div><span>Legendary guaranteed in</span><b>' + Math.max(1, W_PITY_L - v.pL) + ' spins</b></div><span class="sp-track"><i style="width:' + Math.round(v.pL / W_PITY_L * 100) + '%"></i></span>' +
+          '<div><span>Mythic guaranteed in</span><b>' + Math.max(1, W_PITY_M - v.pM) + ' spins</b></div><span class="sp-track myt"><i style="width:' + Math.round(v.pM / W_PITY_M * 100) + '%"></i></span></div>' +
+          '<div class="wh-myths"><span class="sp-eyebrow">Mythic cursors · only from the spin</span>' + MYTHS.map(function (m) { const own = owns(m[0]), on = own && cometOn() && curActive() === m[0]; return '<div class="wm-row"><span class="wm-pv k-' + m[0] + '"></span><div><b>' + m[1] + '</b><span>' + m[2] + '</span></div><span class="wh-cact">' + (own ? '<button type="button" class="sp-btn' + (on ? " pri" : "") + '" data-cur="' + (on ? "" : m[0]) + '">' + (on ? "On" : "Use") + '</button>' : '<button type="button" class="sp-btn" data-comet-try="' + m[0] + '">Try 15 s</button><span class="sp-tier wh-unb">Unbuyable</span>') + '</span></div>'; }).join("") + '</div>' +
+          '</div></div>' +
+          '<div class="wh-rates"><h3>Drop rates</h3><div class="wh-rgrid">' + W_TIERS.map(function (t) { return '<div class="t-' + t[0] + '"><i></i><b>' + t[1] + '</b><span>' + t[2] + '%</span><em>' + ({ com: "2K to 8K aura", unc: "10K to 25K aura or a small look", rar: "40K to 80K aura", epi: "150K aura or a ring or navbar", leg: "A rare ring, navbar or background", myt: "A mythic cursor you don't own" })[t[0]] + '</em></div>'; }).join("") + '</div>' +
+          '<p class="sp-foot-note">Items you already own are never drawn. Free spins: 1 after your first task, +1 for every ' + W_PER + ' tasks (max ' + W_MAXF + ' a day). Paid spins: ' + W_PAID.map(compact).join(', ') + ', reset daily.</p>' +
+          (v.hist.length ? '<div class="wh-hist"><h3>Your last spins</h3>' + v.hist.slice(0, 6).map(function (h) { return '<div class="t-' + h.t + '"><i></i><span>' + esc(h.x) + '</span><em>' + new Date(h.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + '</em></div>'; }).join("") + '</div>' : "") + '</div>';
+      }

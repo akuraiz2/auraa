@@ -1,0 +1,64 @@
+      <!-- PROFILE -->
+      <div class="settings-panel active" data-settings-panel="profile">
+        <div class="settings-group">
+          <h3>
+            Your email
+            <span style="
+                  color: var(--accent);
+                  text-transform: none;
+                  letter-spacing: 0;
+                ">(recommended)</span>
+          </h3>
+          <label class="field-label" for="cfg-email">Shown in the copy-assist panel</label>
+          <input class="text-input" id="cfg-email" type="email" autocomplete="off" placeholder="you@example.com" />
+          <p class="settings-note">Saves automatically as you type.</p>
+        </div>
+        <div class="settings-group">
+          <h3>Task type</h3>
+          <label class="field-label" for="cfg-tasktype">Constant written into every copy block</label>
+          <input class="text-input" id="cfg-tasktype" type="text" autocomplete="off" />
+        </div>
+        <div class="settings-group">
+          <h3>Objects limit</h3>
+          <label class="field-label" for="cfg-maxobj">Maximum # of Objects accepted</label>
+          <input class="text-input" id="cfg-maxobj" type="text" inputmode="numeric" autocomplete="off" />
+        </div>
+        <div class="settings-group">
+          <h3>Task interval</h3>
+          <label class="field-label" for="cfg-interval">Minutes each task takes</label>
+          <input class="text-input" id="cfg-interval" type="number" min="1" max="120" step="1" autocomplete="off" />
+          <p class="settings-note">
+            Default 8 minutes. Change this if your tasks take longer or
+            shorter.
+          </p>
+        </div>
+        <div class="settings-group">
+          <h3>Daily Shift Goal</h3>
+          <label class="field-label" for="cfg-goal">Target tasks per day</label>
+          <input class="text-input" id="cfg-goal" type="number" min="1" max="999" step="1" autocomplete="off" />
+          <p class="settings-note">
+            Setting this powers the gamification bar on the Capture screen.
+          </p>
+        </div>
+        <div class="settings-group">
+          <h3>Aura Scanner</h3>
+          <label class="check-inline" style="padding:0;">
+            <input type="checkbox" id="cfg-scan-auto" />
+            <span>Add tasks sent from the Scanner automatically</span>
+          </label>
+          <p class="settings-note">
+            Press Send to Aura in the Scanner, then switch back here and the task is added. Failed shifts are set to Skipped with the reason and comment. Repeats are marked with an amber border.
+          </p>
+        </div>
+        <div class="settings-group">
+          <h3>Intro</h3>
+          <p class="settings-note">Open the guide or replay the welcome.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary tiny" data-guide="open" type="button">Open guide</button><button class="btn tiny" data-splash="back" type="button">Replay</button><button class="btn tiny" data-splash="new" type="button">Replay as new user</button></div>
+        </div>
+        <div class="settings-group">
+          <h3>Quick tour</h3>
+          <p class="settings-note">A 30-second walk through the main parts of Aura.</p>
+          <div><button class="btn primary tiny" id="replay-tour" type="button">Take the tour</button></div>
+        </div>
+      </div>
+

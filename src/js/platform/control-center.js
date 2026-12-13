@@ -1,0 +1,206 @@
+/* =====================================================================
+   v5.10 Control Center (Admin > Control Center). Edit -> Preview -> Publish -> History.
+   ===================================================================== */
+window.AuraCC = (function () {
+  var tab = "feat", dr = null, base = "", dirty = false, users = null, uq = "", uOpen = "", hist = null, busy = false, rq = null;
+  var $ = function (i) { return document.getElementById(i); };
+  function esc2(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function n(v) { return Number(v || 0).toLocaleString("en-US"); }
+  function admin() { return window.AuraApp && AuraApp.admin(); }
+  function load() { dr = AuraApp.raw(); base = JSON.stringify(dr); dirty = false; }
+  function setP(path, v) { var k = path.split("."), o = dr; for (var i = 0; i < k.length - 1; i++) { if (o[k[i]] == null) o[k[i]] = /^\d+$/.test(k[i + 1]) ? [] : {}; o = o[k[i]]; } o[k[k.length - 1]] = v; dirty = JSON.stringify(dr) !== base; bar(); }
+  function getP(path) { return path.split(".").reduce(function (o, k) { return o == null ? undefined : o[k]; }, dr); }
+  var FEATS = [["shop", "Shop", "The whole Shop page and button."], ["spin", "Daily spin", "Free and paid spins."], ["game", "Reason match", "The memory game with skip reasons."], ["ach", "Achievements", "Badges, streak and weekly recap."], ["load", "Loadouts", "Saved looks."], ["chat", "Team chat", "The chat button and panel."], ["bgmatch", "Background colour match", "Accent follows the page background."], ["comet", "Mythic cursors", "Cursors won from the spin."]];
+  var TIERS = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"], TAVG = [5000, 15000, 60000, 150000, 500000, 1000000];
+  var ACH = [["first", "First task", 1000], ["goal1", "Goal reached", 5000], ["t100", "Hundred club", 10000], ["clean1", "Clean day", 8000], ["s7", "One week strong", 20000], ["t500", "Five hundred", 40000], ["clean5", "Careful hands", 30000], ["own10", "Collector", 15000], ["s30", "Unbreakable", 80000], ["t1000", "Thousand", 100000], ["myth", "Mythic luck", 50000]];
+  function seg(path, opts) { var v = getP(path); return '<span class="cc-seg" role="group">' + opts.map(function (o) { return '<button type="button" class="' + (v === o[0] ? "on" : "") + (o[0] === "off" ? " off" : "") + '" data-set="' + path + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + '</button>'; }).join("") + '</span>'; }
+  function num(path, cls, step, min, max) { return '<input class="cc-num ' + (cls || "") + '" type="number" data-num="' + path + '" value="' + esc2(getP(path)) + '"' + (step ? ' step="' + step + '"' : "") + (min != null ? ' min="' + min + '"' : "") + (max != null ? ' max="' + max + '"' : "") + '>'; }
+  function chk(path, label) { return '<label class="cx-chk"><input type="checkbox" data-chk="' + path + '"' + (getP(path) ? " checked" : "") + '> <span><b>' + label + '</b></span></label>'; }
+  function estimate() {
+    var E = dr.eco, sumO = E.odds.reduce(function (a, b) { return a + Number(b || 0); }, 0), per = 0;
+    E.odds.forEach(function (o, i) { per += Number(o || 0) / 100 * TAVG[i]; });
+    var spins = Math.min(E.maxFree, 1 + Math.floor(30 / Math.max(1, E.perTasks))), game = E.gameMax * (E.gameMult || []).reduce(function (a, b) { return a + Number(b || 0); }, 0) * .7;
+    return '<div class="cc-est">Each spin pays about <b>' + n(Math.round(per)) + '</b> aura. A player with 30 tasks a day gets ' + spins + ' free spins, about <b>' + n(Math.round(per * spins + game)) + '</b> aura a day from spins and the game.' + (Math.abs(sumO - 100) > .01 ? '<br><span class="cc-warn">The odds add up to ' + sumO.toFixed(1) + '%. They should add up to 100%.</span>' : "") + '</div>';
+  }
+  function pFeat() { return '<div class="cc-sec"><h3>Features</h3><p>Turn parts of the app on or off for everyone. "Only me" lets you test first.</p><div class="cc-grid">' + FEATS.map(function (f) { return '<div class="cc-row"><span><b>' + f[1] + '</b><em>' + f[2] + '</em></span>' + seg("feat." + f[0], [["on", "On"], ["me", "Only me"], ["off", "Off"]]) + '</div>'; }).join("") + '</div></div>'; }
+  function pEco() {
+    return '<div class="cc-sec"><h3>Daily spin</h3><p>Chance of each rarity, in percent. Pity guarantees a Legendary or Mythic after that many spins.</p><div class="cc-grid">' +
+      TIERS.map(function (t, i) { return '<div class="cc-row"><span><b>' + t + '</b><em>Chance %</em></span>' + num("eco.odds." + i, "sm", "0.1", 0, 100) + '</div>'; }).join("") +
+      '<div class="cc-row wide"><span><b>Paid spin 1, 2, 3</b><em>Aura each</em></span><span style="flex-direction:row;gap:6px">' + [0, 1, 2].map(function (i) { return num("eco.paid." + i, "sm", 1000, 0); }).join("") + '</span></div>' +
+      '<div class="cc-row"><span><b>Tasks per bonus spin</b></span>' + num("eco.perTasks", "sm", 1, 1, 100) + '</div>' +
+      '<div class="cc-row"><span><b>Free spins a day (max)</b></span>' + num("eco.maxFree", "sm", 1, 1, 10) + '</div>' +
+      '<div class="cc-row"><span><b>Legendary pity</b><em>spins</em></span>' + num("eco.pityL", "sm", 1, 10, 500) + '</div>' +
+      '<div class="cc-row"><span><b>Mythic pity</b><em>spins</em></span>' + num("eco.pityM", "sm", 1, 50, 2000) + '</div>' +
+      '<div class="cc-row"><span><b>Spin look</b><em>Default for everyone. People can switch.</em></span>' + seg("eco.spinView", [["wheel", "Wheel"], ["reel", "Reel"]]) + '</div></div>' + estimate() + '</div>' +
+      '<div class="cc-sec"><h3>Reason match</h3><p>Best possible reward, and how much of it the 1st, 2nd and 3rd play of the day pays.</p><div class="cc-grid"><div class="cc-row"><span><b>Top reward</b><em>Aura</em></span>' + num("eco.gameMax", "", 100, 0, 50000) + '</div><div class="cc-row wide"><span><b>Plays 1, 2, 3</b><em>0 to 1 (1 = 100%)</em></span><span style="flex-direction:row;gap:6px">' + [0, 1, 2].map(function (i) { return num("eco.gameMult." + i, "sm", "0.1", 0, 1); }).join("") + '</span></div>' +
+      '<div class="cc-row"><span><b>Time limit</b><em>seconds, 20 to 180</em></span>' + num("eco.game.secs", "sm", 5, 20, 180) + '</div>' +
+      '<div class="cc-row"><span><b>Pairs to find</b><em>3 to 10</em></span>' + num("eco.game.pairs", "sm", 1, 3, 10) + '</div>' +
+      '<div class="cc-row"><span><b>Rewarded plays a day</b><em>0 to 5. After 3 the last % repeats.</em></span>' + num("eco.game.plays", "sm", 1, 0, 5) + '</div></div>' +
+      chk("eco.game.hint", "Peek button (show every card once, costs 5 s)") + chk("eco.game.easy", "Easy mode (see all cards for 3 s, wrong pairs stay up longer)") + '</div>' +
+      '<div class="cc-sec"><h3>Achievement rewards</h3><p>Aura paid once per badge. Empty = the default.</p><div class="cc-grid">' + ACH.map(function (a) { var v = (dr.eco.ach || {})[a[0]]; return '<div class="cc-row"><span><b>' + a[1] + '</b><em>Default ' + n(a[2]) + '</em></span><input class="cc-num" type="number" step="1000" min="0" data-num="eco.ach.' + a[0] + '" value="' + (v == null ? "" : esc2(v)) + '" placeholder="' + a[2] + '"></div>'; }).join("") + '</div></div>';
+  }
+  // v5.40 Team tab: team goal + chest, milestones, thank-you cards, good-drop alerts, photo safety and the review queue
+  function pTeam() {
+    var T = dr.team || (dr.team = AuraApp.defaults().team), ms = T.ms || (T.ms = []), al = T.alerts || [];
+    var stars = 0; try { stars = window.AuraTeam ? AuraTeam.stars() : 0; } catch (e) { }
+    return '<div class="cc-sec"><h3>Team goal</h3><p>Every task anyone logs lights a star. When the team reaches the goal, the moon is full and each person collects the chest once that day. Today: ' + n(stars) + ' stars.</p><div class="cc-grid">' +
+      '<div class="cc-row"><span><b>Stars for a full moon</b><em>tasks, whole team, per day</em></span>' + num("team.goal", "sm", 10, 10, 20000) + '</div>' +
+      '<div class="cc-row"><span><b>Chest</b><em>Aura each person gets</em></span>' + num("team.chest", "", 1000, 0, 1000000) + '</div></div>' +
+      '<h3 style="margin-top:14px">Milestones</h3><p>Smaller rewards on the way, up to 4. Each person collects them once a day.</p><div class="cc-grid">' +
+      ms.map(function (m, i) { return '<div class="cc-row wide"><span style="flex-direction:row;gap:6px;align-items:center"><em>At</em>' + num("team.ms." + i + ".at", "sm", 10, 1, 20000) + '<em>stars, give</em>' + num("team.ms." + i + ".aura", "sm", 500, 0, 1000000) + '<em>Aura</em></span><span style="flex-direction:row;gap:6px"><input class="cc-txt" style="width:200px" maxlength="40" data-txt="team.ms.' + i + '.label" value="' + esc2(m.label || "") + '" placeholder="Label"><button type="button" class="cc-btn" data-cc="msdel" data-i="' + i + '">Remove</button></span></div>'; }).join("") +
+      (ms.length < 4 ? '<div class="cc-row"><button type="button" class="cc-btn" data-cc="msadd">Add a milestone</button></div>' : "") + '</div><button type="button" class="cc-btn" data-cc="chestpv" style="margin-top:10px">Preview the chest</button></div>' +
+      '<div class="cc-sec"><h3>Thank-you cards</h3><p>People thank each other with a short card. The person thanked gets the Aura when they open Aura.</p><div class="cc-grid">' +
+      '<div class="cc-row"><span><b>Aura per card</b></span>' + num("team.thx", "sm", 500, 0, 100000) + '</div>' +
+      '<div class="cc-row"><span><b>Cards each person can send a day</b></span>' + num("team.thxMax", "sm", 1, 1, 10) + '</div>' +
+      '<div class="cc-row"><span><b>Kindness chain</b><em>cards in a day for a sticker</em></span>' + num("team.chain", "sm", 1, 3, 30) + '</div></div></div>' +
+      '<div class="cc-sec"><h3>Good-drop alerts</h3><p>Which spin drops pop up for the team. People can turn these off in Settings.</p><div class="cc-act">' +
+      [["epi", "Epic"], ["leg", "Legendary"], ["myt", "Mythic"]].map(function (t) { var on = al.indexOf(t[0]) >= 0; return '<button type="button" class="cc-btn' + (on ? " on" : "") + '" data-cc="alert" data-v="' + t[0] + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + t[1] + '</button>'; }).join("") + '</div></div>' +
+      '<div class="cc-sec"><h3>Photo safety</h3><p>Team Feed photos are checked on the person\'s own PC before posting (free, no upload). Clear problems are blocked. Unsure photos wait for you below. One report hides a post right away.</p><div class="cc-grid"><div class="cc-row"><span><b>Photo check</b></span>' + seg("team.photo", [["scan", "Check with AI"], ["off", "No check"]]) + '</div></div>' + chk("team.hold", "Hold every photo until an admin approves it") + '</div>' +
+      '<div class="cc-sec"><h3>Review queue</h3>' + queue() + '</div>';
+  }
+  function queue() {
+    if (!rq) { loadQueue(); return '<p>Loading…</p>'; }
+    if (!rq.length) return '<p>Nothing waiting. Good.</p>';
+    return '<div class="cc-grid">' + rq.map(function (q) { return '<div class="cc-row wide"><span style="flex-direction:row;gap:10px;align-items:center">' + (q.im && q.im.t ? '<img src="' + esc2(q.im.t) + '" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px">' : "") + '<span style="display:flex;flex-direction:column;gap:2px"><b>' + esc2(q.name || q.email) + '</b><em>' + (q.hid ? "Reported" + (q.nrep ? " " + q.nrep + "×" : "") : "Waiting for review") + ' · ' + esc2(String(q.text || "").slice(0, 80)) + '</em></span></span><span style="flex-direction:row;gap:6px"><button type="button" class="cc-btn" data-cc="qok" data-id="' + esc2(q.id) + '">Show</button><button type="button" class="cc-btn bad" data-cc="qdel" data-id="' + esc2(q.id) + '">Delete</button></span></div>'; }).join("") + '</div>';
+  }
+  function loadQueue() {
+    Promise.all([db.collection("board").orderBy("createdAt", "desc").limit(150).get(), db.collection("reports").get().catch(function () { return { forEach: function () { } }; })]).then(function (r) {
+      var cnt = {}; r[1].forEach(function (d) { var x = d.data() || {}; cnt[x.post] = (cnt[x.post] || 0) + 1; });
+      var out = []; r[0].forEach(function (d) { var x = d.data() || {}; if (x.held || x.hid) { x.id = d.id; x.nrep = cnt[d.id] || 0; out.push(x); } }); rq = out; if (tab === "team") render();
+    }).catch(function () { rq = []; if (tab === "team") render(); });
+  }
+  function pLook() {
+    var pals = [].slice.call(document.querySelectorAll(".palette-tile[data-palette]")).map(function (t) { return [t.getAttribute("data-palette"), (t.getAttribute("aria-label") || t.getAttribute("data-palette")).replace(/ palette$/i, "")]; });
+    var sel = function (path, opts) { var v = getP(path) || ""; return '<select class="cc-txt" style="width:auto;min-width:180px" data-sel="' + path + '">' + opts.map(function (o) { return '<option value="' + esc2(o[0]) + '"' + (v === o[0] ? " selected" : "") + '>' + esc2(o[1]) + '</option>'; }).join("") + '</select>'; };
+    return '<div class="cc-sec"><h3>Team look</h3><p>The look everyone starts with. Without "Lock", people can still pick their own.</p><div class="cc-grid">' +
+      '<div class="cc-row"><span><b>Mode</b></span>' + sel("look.theme", [["", "Their choice"], ["dark", "Dark"], ["light", "Light"]]) + '</div>' +
+      '<div class="cc-row"><span><b>Style</b></span>' + sel("look.style", [["", "Their choice"], ["classic", "Classic"], ["hud", "HUD"]]) + '</div>' +
+      '<div class="cc-row"><span><b>Palette</b></span>' + sel("look.palette", [["", "Their choice"]].concat(pals)) + '</div>' +
+      '<div class="cc-row"><span><b>Accent colour</b><em>' + (dr.look.accent ? esc2(dr.look.accent) : "Not set") + '</em></span><span style="flex-direction:row;gap:6px"><input type="color" data-col="look.accent" value="' + esc2(dr.look.accent || "#e0a23a") + '" style="width:44px;height:32px;border:1px solid var(--glass-line);background:transparent"><button type="button" class="cc-btn" data-set="look.accent" data-v="">Clear</button></span></div></div>' +
+      chk("look.lock", "Lock the look (people cannot change it)") + '</div>';
+  }
+  function pContent() {
+    return '<div class="cc-sec"><h3>Skip reasons</h3><p>One per line, in the order people see them. Empty = the built-in list.</p><textarea class="cc-txt" data-lines="content.reasons" spellcheck="false">' + esc2((dr.content.reasons && dr.content.reasons.length ? dr.content.reasons : (typeof SKIP_REASONS !== "undefined" ? SKIP_REASONS : [])).join("\n")) + '</textarea></div>' +
+      '<div class="cc-sec"><h3>Work defaults</h3><div class="cc-grid"><div class="cc-row"><span><b>Daily goal</b><em>tasks</em></span>' + num("content.goal", "sm", 1, 1, 999) + '</div><div class="cc-row"><span><b>Task interval</b><em>minutes</em></span>' + num("content.interval", "sm", 1, 1, 120) + '</div></div>' + chk("content.lock", "Use these for everyone (overrides their own goal and interval)") + '</div>';
+  }
+  function pHealth() {
+    var H = dr.health;
+    return '<div class="cc-sec"><h3>Team banner</h3><p>A short message at the top of everyone\'s screen.</p><input class="cc-txt" maxlength="140" data-txt="health.banner.text" value="' + esc2(H.banner.text) + '" placeholder="Example: Shift starts at 8:00. Remember to log every task."><div class="cc-act">' + seg("health.banner.kind", [["info", "Info"], ["warn", "Warning"], ["success", "Good news"]]) + chk("health.banner.on", "Show the banner") + '</div></div>' +
+      '<div class="cc-sec"><h3>Maintenance mode</h3><p>Everyone except admins sees this message instead of the app.</p><input class="cc-txt" maxlength="160" data-txt="health.maint.msg" value="' + esc2(H.maint.msg) + '"><div class="cc-act">' + chk("health.maint.on", "Turn maintenance mode on") + '</div></div>' +
+      '<div class="cc-sec"><h3>Reload everyone</h3><p>Every open Aura reloads within about 10 seconds, so all PCs run the newest version. People who are typing get a little more time.</p><div class="cc-act"><button type="button" class="cc-btn bad" data-cc="reload">Reload everyone now</button><span class="cc-chip">' + (AuraApp.raw().health.reloadAt ? "Last: " + new Date(AuraApp.raw().health.reloadAt).toLocaleString() : "Never used") + '</span></div></div>';
+  }
+  function pPeople() {
+    if (!users) { loadUsers(); return '<div class="cc-sec"><p>Loading people…</p></div>'; }
+    var q = uq.toLowerCase(), list = users.filter(function (u) { return !q || (u.id + " " + (u.name || "")).toLowerCase().indexOf(q) >= 0; });
+    var items = window.AuraShop && AuraShop.items ? AuraShop.items() : [];
+    return '<div class="cc-sec"><h3>People</h3><p>' + users.length + ' players. Click a row for actions. Every change is sent to that person as a notice.</p><input class="cc-txt" id="cc-uq" placeholder="Search name or email" value="' + esc2(uq) + '" style="margin-bottom:10px"><table class="cc-tbl"><thead><tr><th>Player</th><th class="num">Balance</th><th class="num">Earned</th><th class="num">Items</th><th class="num">Badges</th><th>Chat</th></tr></thead><tbody>' +
+      list.slice(0, 200).map(function (u) {
+        var row = '<tr class="' + (uOpen === u.id ? "open" : "") + '" data-urow="' + esc2(u.id) + '" style="cursor:pointer"><td><b>' + esc2(u.name || u.id.split("@")[0]) + '</b><br><span style="color:var(--muted);font-size:11.5px">' + esc2(u.id) + '</span></td><td class="num">' + n(u.aura - u.spent) + '</td><td class="num">' + n(u.aura) + '</td><td class="num">' + u.items + '</td><td class="num">' + u.ach + '</td><td>' + (u.muted ? '<span class="cc-chip y">Muted</span>' : '<span class="cc-chip">OK</span>') + '</td></tr>';
+        if (uOpen === u.id) row += '<tr class="open"><td colspan="6"><div class="cc-act"><input class="cc-num" id="cc-amt" type="number" step="1000" placeholder="+50000 or -20000"><input class="cc-txt" id="cc-why" maxlength="80" placeholder="Reason they will see" style="width:260px"><button type="button" class="cc-btn go" data-cc="aura">Change Aura</button></div><div class="cc-act"><select class="cc-txt" id="cc-item" style="width:260px"><option value="">Give an item…</option>' + items.filter(function (it) { return u.owned.indexOf(it.id) < 0; }).map(function (it) { return '<option value="' + esc2(it.id) + '">' + esc2(it.name) + " (" + esc2(it.slot) + ")</option>"; }).join("") + '</select><button type="button" class="cc-btn" data-cc="item">Give item</button><button type="button" class="cc-btn" data-cc="spin">Reset today\'s spins</button><button type="button" class="cc-btn ' + (u.muted ? "" : "bad") + '" data-cc="mute">' + (u.muted ? "Unmute in chat" : "Mute in chat") + '</button></div></td></tr>';
+        return row;
+      }).join("") + '</tbody></table></div>';
+  }
+  function pHist() {
+    if (!hist) { loadHist(); return '<div class="cc-sec"><p>Loading history…</p></div>'; }
+    return '<div class="cc-sec"><h3>History</h3><p>Every publish is saved here. Bring back any earlier version with one click.</p><div class="cc-hist">' + (hist.length ? hist.map(function (h) { return '<div><b>' + new Date(h.at).toLocaleString() + '</b><span>' + esc2(h.note || "Published") + ' · ' + esc2(h.by || "") + '</span><button type="button" class="cc-btn" data-cc="restore" data-id="' + esc2(h.id) + '">Bring back</button></div>'; }).join("") : '<p class="nh-muted">Nothing published yet.</p>') + '</div></div>';
+  }
+  function bar() {
+    var b = $("cc-bar"); if (!b) return;
+    var pv = AuraApp.previewing();
+    b.innerHTML = '<span class="cc-st">' + (dirty ? "<b>Unpublished changes.</b> Preview them on your screen, then publish." : "Everything is published.") + (pv ? " · <b>Preview is on</b> (only you)." : "") + '</span>' +
+      '<button type="button" class="cc-btn" data-cc="discard"' + (dirty ? "" : " disabled") + '>Discard</button>' +
+      '<button type="button" class="cc-btn" data-cc="preview"' + (dirty || pv ? "" : " disabled") + '>' + (pv ? "Stop preview" : "Preview on my screen") + '</button>' +
+      '<button type="button" class="cc-btn go" data-cc="publish"' + (dirty && !busy ? "" : " disabled") + '>Publish to everyone</button>';
+  }
+  function render() {
+    var r = $("cc-root"); if (!r || !admin()) return; if (!dr) load();
+    var T = [["feat", "Features"], ["eco", "Economy"], ["team", "Team"], ["look", "Team look"], ["content", "Content"], ["people", "People"], ["health", "App health"], ["hist", "History"]];
+    var body = tab === "feat" ? pFeat() : tab === "eco" ? pEco() : tab === "team" ? pTeam() : tab === "look" ? pLook() : tab === "content" ? pContent() : tab === "people" ? pPeople() : tab === "health" ? pHealth() : pHist();
+    var y = window.scrollY;
+    r.innerHTML = '<div class="cc"><div class="cc-tabs" role="tablist">' + T.map(function (t) { return '<button type="button" role="tab" class="cc-tab' + (tab === t[0] ? " on" : "") + '" data-cct="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join("") + '</div><div class="cc-bar" id="cc-bar"></div>' + body + '</div>';
+    bar(); window.scrollTo(0, y);
+  }
+  function loadUsers() {
+    db.collection("users").get().then(function (s) {
+      var out = []; s.forEach(function (d) { var x = d.data() || {}; out.push({ id: d.id, name: x.displayName || x.name || "", aura: Number(x.aura) || 0, spent: Number(x.auraSpent) || 0, items: (x.auraOwned || []).length, owned: x.auraOwned || [], ach: (x.auraAch || []).length, muted: !!x.chatMuted }); });
+      users = out.sort(function (a, b) { return (b.aura - b.spent) - (a.aura - a.spent); }); render();
+    }).catch(function (e) { users = []; toast("Could not load people: " + (e && e.message || e), "error", 4000); render(); });
+  }
+  function loadHist() {
+    db.collection("config").where("kind", "==", "apphist").get().then(function (s) {
+      var out = []; s.forEach(function (d) { var x = d.data() || {}; out.push({ id: d.id, at: x.at || 0, by: x.by || "", note: x.note || "", data: x.data }); });
+      hist = out.sort(function (a, b) { return b.at - a.at; }).slice(0, 30); render();
+    }).catch(function () { hist = []; render(); });
+  }
+  function summary(a, b) {
+    var out = []; ["feat", "eco", "team", "look", "content", "health"].forEach(function (k) { if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push({ feat: "features", eco: "economy", team: "team", look: "team look", content: "content", health: "app health" }[k]); });
+    return out.length ? "Changed " + out.join(", ") : "No change";
+  }
+  async function publish(note) {
+    busy = true; bar();
+    try {
+      var now = Date.now(), old = AuraApp.raw(), me = String(state.user.email).toLowerCase(), clean = JSON.parse(JSON.stringify(dr));
+      clean.eco.odds = clean.eco.odds.map(Number); clean.eco.paid = clean.eco.paid.map(Number); clean.eco.gameMult = clean.eco.gameMult.map(Number);
+      Object.keys(clean.eco.ach || {}).forEach(function (k) { if (clean.eco.ach[k] === "" || clean.eco.ach[k] == null || !isFinite(clean.eco.ach[k])) delete clean.eco.ach[k]; else clean.eco.ach[k] = Number(clean.eco.ach[k]); });
+      if (clean.team) { ["goal", "chest", "thx", "thxMax", "chain"].forEach(function (k) { if (clean.team[k] !== undefined) clean.team[k] = Number(clean.team[k]) || 0; }); clean.team.ms = (clean.team.ms || []).map(function (m) { return { at: Number(m.at) || 0, aura: Number(m.aura) || 0, label: String(m.label || "").slice(0, 40) }; }).filter(function (m) { return m.at > 0; }); }
+      clean.at = now; clean.by = me;
+      var b = db.batch();
+      b.set(db.collection("config").doc("app"), clean);
+      b.set(db.collection("config").doc("apph_" + now), { kind: "apphist", at: now, by: me, note: note || summary(old, clean), data: clean });
+      await b.commit();
+      if (hist && hist.length >= 30) hist.slice(29).forEach(function (h) { db.collection("config").doc(h.id).delete().catch(function () { }); });
+      AuraApp.preview(null); hist = null; dr = null; load(); toast("Published to everyone.", "success", 2600);
+    } catch (e) { toast("Could not publish: " + (e && e.message || e), "error", 4500); }
+    busy = false; render();
+  }
+  async function personAct(what) {
+    var u = (users || []).filter(function (x) { return x.id === uOpen; })[0]; if (!u) return;
+    var ref = db.collection("users").doc(u.id), FV = firebase.firestore.FieldValue, say = function (t) { try { if (window.AuraNotify) AuraNotify.send(u.id, { type: "shop", text: t }); } catch (e) { } };
+    try {
+      if (what === "aura") {
+        var amt = Math.round(Number(($("cc-amt") || {}).value) || 0), why = String(($("cc-why") || {}).value || "").trim(); if (!amt) { toast("Type an amount first.", "info", 2000); return; }
+        await db.runTransaction(function (tx) { return tx.get(ref).then(function (d) { var x = d.data() || {}, a = Number(x.aura) || 0, sp = Number(x.auraSpent) || 0; if (amt > 0) tx.update(ref, { aura: a + amt }); else tx.update(ref, { auraSpent: Math.min(a, sp + (-amt)) }); }); });
+        say((amt > 0 ? "You got " + n(amt) + " Aura" : n(-amt) + " Aura was taken back") + (why ? ": " + why : ".")); toast("Done.", "success", 1600);
+      } else if (what === "item") {
+        var id = ($("cc-item") || {}).value; if (!id) { toast("Pick an item first.", "info", 2000); return; }
+        await ref.update({ auraOwned: FV.arrayUnion(id) }); var it = (AuraShop.items() || []).filter(function (x) { return x.id === id; })[0]; say("A gift for you: " + (it ? it.name : id) + ". Equip it in the Shop."); toast("Item given.", "success", 1600);
+      } else if (what === "spin") { await db.collection("spins").doc(u.id).delete(); say("Your spins for today were reset."); toast("Spins reset.", "success", 1600); }
+      else if (what === "mute") { await ref.update({ chatMuted: !u.muted }); say(u.muted ? "You can chat again." : "Your team chat is paused by an admin."); toast(u.muted ? "Unmuted." : "Muted.", "success", 1600); }
+      users = null; render();
+    } catch (e) { toast("That did not work: " + (e && e.message || e) + ". Publish the newest rules.", "error", 5000); }
+  }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !admin()) return;
+    var nb = e.target.closest('[data-admin-tab="control"]'); if (nb) { setTimeout(render, 0); return; }
+    var root = $("cc-root"); if (!root || !root.contains(e.target)) return;
+    var t = e.target.closest("[data-cct]"); if (t) { tab = t.getAttribute("data-cct"); render(); return; }
+    var sb = e.target.closest("[data-set]"); if (sb) { setP(sb.getAttribute("data-set"), sb.getAttribute("data-v")); render(); return; }
+    var ur = e.target.closest("[data-urow]"); if (ur) { var id = ur.getAttribute("data-urow"); uOpen = uOpen === id ? "" : id; render(); return; }
+    var c = e.target.closest("[data-cc]"); if (!c) return; var w = c.getAttribute("data-cc");
+    if (w === "discard") { AuraApp.preview(null); load(); render(); }
+    else if (w === "msadd") { var ms = (dr.team.ms || []).slice(); ms.push({ at: Math.round((Number(dr.team.goal) || 600) / 2), aura: 5000, label: "Bonus for everyone" }); setP("team.ms", ms); render(); }
+    else if (w === "msdel") { var ms2 = (dr.team.ms || []).slice(); ms2.splice(Number(c.getAttribute("data-i")), 1); setP("team.ms", ms2); render(); }
+    else if (w === "alert") { var a = (dr.team.alerts || []).slice(), v = c.getAttribute("data-v"), ix = a.indexOf(v); if (ix >= 0) a.splice(ix, 1); else a.push(v); setP("team.alerts", a); render(); }
+    else if (w === "chestpv") { if (window.__tgChest) window.__tgChest(); }
+    else if (w === "qok" || w === "qdel") { var qid = c.getAttribute("data-id"), ref = db.collection("board").doc(qid); (w === "qok" ? ref.update({ held: false, hid: false }) : ref.delete()).then(function () { rq = (rq || []).filter(function (x) { return x.id !== qid; }); render(); toast(w === "qok" ? "Shown to everyone." : "Deleted.", "success", 1600); }).catch(function (e) { toast("That did not work: " + (e && e.message || e), "error", 4000); }); }
+    else if (w === "preview") { AuraApp.preview(AuraApp.previewing() ? null : dr); render(); }
+    else if (w === "publish") { AuraConfirm({ title: "Publish to everyone?", message: summary(AuraApp.raw(), dr) + ". Every open Aura updates within a few seconds.", confirmLabel: "Publish" }).then(function (y) { if (y) publish(); }); }
+    else if (w === "reload") { AuraConfirm({ title: "Reload everyone now?", message: "Every open Aura reloads in about 10 seconds. Unsaved typing gets extra time.", confirmLabel: "Reload everyone", danger: true }).then(function (y) { if (!y) return; var now = Date.now(); db.collection("config").doc("app").set({ health: { reloadAt: now, reloadBy: String(state.user.email).toLowerCase() } }, { merge: true }).then(function () { toast("Everyone will reload in about 10 seconds.", "success", 3000); dr && (dr.health.reloadAt = now); }).catch(function (er) { toast("Could not send: " + (er && er.message || er), "error", 4000); }); }); }
+    else if (w === "restore") { var h = (hist || []).filter(function (x) { return x.id === c.getAttribute("data-id"); })[0]; if (!h || !h.data) return; AuraConfirm({ title: "Bring back this version?", message: "From " + new Date(h.at).toLocaleString() + ". You can preview it, then publish.", confirmLabel: "Load it" }).then(function (y) { if (!y) return; dr = JSON.parse(JSON.stringify(h.data)); dirty = true; tab = "feat"; render(); toast("Loaded. Preview it, then publish.", "info", 3000); }); }
+    else personAct(w);
+  });
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t || !admin() || !$("cc-root") || !$("cc-root").contains(t)) return;
+    if (t.id === "cc-uq") { uq = t.value; clearTimeout(t._t); t._t = setTimeout(function () { render(); var q = $("cc-uq"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 300); return; }
+    var p = t.getAttribute("data-num"); if (p) { setP(p, t.value === "" ? "" : Number(t.value)); if (tab === "eco") { var est = document.querySelector("#cc-root .cc-est"); if (est) est.outerHTML = estimate(); } return; }
+    p = t.getAttribute("data-txt"); if (p) { setP(p, t.value); return; }
+    p = t.getAttribute("data-lines"); if (p) { setP(p, t.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 80)); return; }
+    p = t.getAttribute("data-col"); if (p) { setP(p, t.value); return; }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t || !admin() || !$("cc-root") || !$("cc-root").contains(t)) return;
+    var p = t.getAttribute("data-chk"); if (p) { setP(p, t.checked); return; }
+    p = t.getAttribute("data-sel"); if (p) { setP(p, t.value); render(); }
+  });
+  return { live: function () { if (!dirty && $("cc-root") && document.getElementById("admin-panel-control") && document.getElementById("admin-panel-control").classList.contains("active")) { load(); render(); } }, render: render };
+})();

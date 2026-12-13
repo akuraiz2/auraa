@@ -1,0 +1,20 @@
+const H=require('../harness/harness.cjs');
+(async()=>{
+ const h=await H.launch({dir:__dirname+'/../../dist',viewport:{width:1366,height:768}});const p=h.page;
+ await p.evaluate(()=>{document.querySelectorAll('.tour-ov,.qg').forEach(e=>e.remove());document.documentElement.setAttribute('data-theme','dark');document.getElementById('tab-shop').hidden=false;localStorage.setItem('aura.seen.items',JSON.stringify(['hanko']))});
+ await p.click('#tab-shop');await p.waitForTimeout(600);await p.click('[data-cat="chat"]');await p.waitForTimeout(300);
+ console.log('new tags',await p.evaluate(()=>document.querySelectorAll('.hc-new').length),'menu',await p.evaluate(()=>document.querySelector('[data-cat="chat"] i').textContent));
+ await p.click('.hc-card [data-wish]');await p.waitForTimeout(200);await p.click('[data-flt="wish"]');await p.waitForTimeout(200);
+ console.log('wish filter cards',await p.evaluate(()=>document.querySelectorAll('.hc-card').length));
+ await p.evaluate(()=>document.querySelectorAll('.toast,.toast-wrap').forEach(e=>e.remove()));
+ await p.screenshot({path:'wish.png'});
+ await p.click('[data-flt="all"]');await p.click('[data-cat="ring"]');await p.waitForTimeout(300);
+ const ringBefore=await p.evaluate(()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&'ring' in v&&Array.isArray(v.owned)}catch(e){return false}}))).ring);
+ await p.click('[data-pick="sumi"] .hc-name');await p.waitForTimeout(200);
+ const target=await p.evaluate(()=>document.querySelector('[data-pvlive]').getAttribute('data-pvlive'));
+ await p.click('[data-pvlive]');await p.waitForTimeout(2600);
+ console.log('on capture',await p.evaluate(()=>document.getElementById('view-capture').classList.contains('active')),'preview',target,'avatar afs',await p.evaluate(()=>[...document.querySelectorAll('img[data-af]')].map(i=>i.getAttribute('data-afs')).slice(0,2).join(',')));
+ await p.waitForTimeout(15500);
+ console.log('restored afs',await p.evaluate(()=>[...document.querySelectorAll('img[data-af]')].map(i=>i.getAttribute('data-afs')).slice(0,2).join(',')),'saved ring',ringBefore);
+ console.log('ERR',JSON.stringify(h.errors.filter(e=>!/qr.png|404/.test(e))));
+ await h.close();})();

@@ -1,0 +1,110 @@
+      <section class="view" id="view-guide" role="tabpanel" aria-labelledby="tab-guide">
+        <div class="nh-wrap tf-wrap">
+          <div class="nh-top">
+            <div class="nh-hd"><h2 class="nh-title">Team Feed</h2><p class="nh-lede">Updates and tips from the team.</p></div>
+            <div class="segmented nh-tabs" role="tablist" aria-label="Team Feed sections">
+              <button class="seg-btn" type="button" data-nh="board" aria-pressed="true">Feed</button>
+              <button class="seg-btn" type="button" data-nh="reasons" aria-pressed="false">Reason library</button>
+              <button class="seg-btn" type="button" data-nh="help" aria-pressed="false">Help</button>
+            </div>
+          </div>
+
+          <div class="nh-pane tf-pane" data-nh-pane="board">
+            <div class="tf-col">
+              <div class="tf-pins" id="tf-pins" hidden></div>
+              <div class="tf-comp glass">
+                <div class="nh-kinds tf-kinds" role="group" aria-label="Post as">
+                  <button class="nh-kind" type="button" data-kind="update" aria-pressed="true">Update</button>
+                  <button class="nh-kind" type="button" data-kind="question" aria-pressed="false">Question</button>
+                  <button class="nh-kind" type="button" data-kind="tip" aria-pressed="false">Tip</button>
+                </div>
+                <select id="nh-kind" class="select-input" aria-label="Post as" hidden><option value="update">Update</option><option value="question">Question</option><option value="tip">Tip</option></select>
+                <textarea id="nh-q" class="nh-ta" rows="2" maxlength="500" autocomplete="off" placeholder="Share an update with the team…"></textarea>
+                <div class="tf-prev" id="tf-prev" hidden></div>
+                <div class="tf-comp-bot">
+                  <button class="icon-btn" type="button" id="tf-att" aria-label="Attach a photo" title="Photo (add a caption above)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></button>
+                  <input type="file" id="tf-file" accept="image/*" hidden />
+                  <span class="nh-count" id="nh-count">0 / 500</span><span class="nh-sp"></span>
+                  <span class="nh-hint"><kbd>Enter</kbd> to post</span>
+                  <button class="btn primary" type="button" id="nh-ask-btn">Post</button>
+                </div>
+              </div>
+              <div class="nh-bar">
+                <div class="nh-filters" id="nh-filters">
+                  <button class="chip" data-f="all" aria-pressed="true">All <i>0</i></button>
+                  <button class="chip" data-f="update">Updates <i>0</i></button>
+                  <button class="chip" data-f="question">Questions <i>0</i></button>
+                  <button class="chip" data-f="tip">Tips <i>0</i></button>
+                </div>
+                <label class="nh-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="nh-search" type="search" placeholder="Search" autocomplete="off" aria-label="Search the feed" /></label>
+              </div>
+              <div id="nh-list" class="nh-list tf-list"></div>
+            </div>
+          </div>
+
+          <div class="nh-pane" data-nh-pane="reasons" hidden>
+            <div class="rl"><div class="rl-head"><div><h3 class="rl-title">Saved comments</h3><p class="rl-sub">Drag comments onto a reason. Capture reuses them.</p></div><label class="nh-search rl-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="rl-q" type="search" placeholder="Search comments" autocomplete="off" aria-label="Search comments" /></label><button type="button" class="rl-hot" data-rl="dedupe">Merge repeats</button></div><div class="rl-snack" id="rl-snack" role="status" hidden></div><div class="rl-top" id="nh-top-reasons"></div><div class="rl-groups" id="rl-groups"></div><div class="rl-layout"><aside class="rl-pool" id="rl-pool"></aside><div class="rl-grid" id="nh-all-reasons"></div></div></div>
+          </div>
+
+          <div class="nh-pane" data-nh-pane="help" hidden>
+            <div class="hp" id="hp-root"></div>
+            <div class="hp-two">
+              <div class="hp-card"><h3 class="hp-h">Tips</h3>
+                <div class="hp-tip"><b>Skip or submit?</b><span>Skip if the problem covers the whole segment. Submit if you can fix it.</span></div>
+                <div class="hp-tip"><b>Write a good comment</b><span>Say what, how big, where. Example: rolling over 15cm, the entire segment.</span></div>
+              </div>
+              <div class="hp-card hp-warn"><h3 class="hp-h">Protect your work</h3>
+                <div class="hp-tip"><span>Watch the Drive pill at the top. Keep it on <b>Synced</b>. Not saved? Press <b>Save to Drive</b>. Turn on auto-save in Settings.</span></div>
+              </div>
+            </div>
+            <div class="hp-card"><h3 class="hp-h">Shortcuts</h3>
+              <div class="hp-keys">
+                <div><span><kbd>Ctrl</kbd><kbd>K</kbd></span><em>Command palette</em></div>
+                <div><span><kbd>Alt</kbd><kbd>1</kbd></span><em>Capture</em></div>
+                <div><span><kbd>Alt</kbd><kbd>2</kbd></span><em>Dashboard</em></div>
+                <div><span><kbd>Alt</kbd><kbd>3</kbd></span><em>Team Feed</em></div>
+                <div><span><kbd>Alt</kbd><kbd>T</kbd></span><em>Light / dark</em></div>
+                <div><span><kbd>Alt</kbd><kbd>D</kbd></span><em>Density</em></div>
+                <div><span><kbd>Alt</kbd><kbd>L</kbd></span><em>Log the top task</em></div>
+              </div>
+            </div>
+          </div>
+          <button class="chat-fab" id="chat-fab" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Team chat" title="Team chat">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="chat-badge" id="chat-badge" hidden>0</span>
+        </button>
+        <aside class="chat-panel glass" id="chat-panel" aria-label="Team chat" hidden>
+          <div class="chat-grip" id="chat-grip" title="Drag to resize" aria-hidden="true"></div>
+          <div class="chat-head"><span class="chat-face" id="chat-face"></span><div class="chat-head-t"><strong>Team chat</strong><span class="nh-muted" id="chat-sub" title="Messages are kept 30 days. If you delete one, admins can still see it in a log for 90 days.">All Aura users</span></div>
+            <button class="icon-btn" id="chat-sbtn" type="button" aria-label="Search messages" title="Search messages"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+            <button class="icon-btn" id="chat-mbtn" type="button" aria-label="Photos and GIFs" title="Photos and GIFs"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></button>
+            <button class="icon-btn" id="chat-side-btn" type="button" aria-label="Show people and shared media" title="People and media" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+            <button class="icon-btn" id="chat-setb" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Chat settings" title="Chat settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+            <button class="icon-btn" id="chat-max" type="button" aria-pressed="false" aria-label="Maximize chat" title="Maximize chat (Esc to exit)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button>
+            <button class="icon-btn" id="chat-wide" type="button" aria-label="Wider chat" title="Wider chat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+            <button class="icon-btn" id="chat-mute" type="button" aria-label="Chat alerts" title="Chat alerts: on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+            <button class="icon-btn" id="chat-pin" type="button" aria-pressed="false" aria-label="Float chat" title="Float: drag the chat anywhere"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3z"/></svg></button>
+            <button class="icon-btn" id="chat-close" type="button" aria-label="Close chat" title="Close chat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="chat-set" id="chat-set" role="dialog" aria-label="Chat settings" hidden><div class="cst-h"><b>Chat settings</b></div><div class="cst-col"><div class="cst-row"><label for="cst-size">Text size</label><button type="button" class="nh-link" id="cst-reset">Reset</button></div><div class="cst-slide"><span class="cst-a">A</span><input type="range" id="cst-size" min="85" max="135" step="5" value="100"/><span class="cst-A">A</span></div><div class="cst-prev" id="cst-prev">This is how messages will look.</div></div><div class="cst-row"><span>Theme</span><div class="cst-seg" data-seg="theme"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div><div class="cst-row cst-maxonly"><span>Right panel</span><div class="cst-seg" data-seg="info"><button type="button" data-v="1">Show</button><button type="button" data-v="0">Hide</button></div></div><div class="cst-row cst-small"><span>Panel size</span><div class="cst-seg" data-seg="panel"><button type="button" data-v="0">Normal</button><button type="button" data-v="1">Large</button></div></div><div class="cst-row cst-small"><span>Floating panel</span><div class="cst-seg" data-seg="float"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div><div class="cst-row"><span>Alerts</span><button type="button" class="cst-btn" id="cst-mute">On</button></div></div>
+          <div class="chat-side" id="chat-side"></div>
+          <div class="chat-extra" id="chat-extra" aria-label="Shared in chat"></div>
+          <div class="chat-pinbar" id="chat-pinbar" hidden></div>
+          <div class="chat-list" id="chat-list" aria-live="polite"></div>
+          <button class="chat-jump" id="chat-jump" type="button" hidden>↓ Latest</button>
+          <div class="chat-replybar" id="chat-replybar" hidden><span id="chat-replytext"></span><button class="nh-link" id="chat-replyx" type="button">Cancel</button></div>
+          <div class="chat-typing" id="chat-typing" hidden></div>
+          <div class="chat-prev" id="chat-prev" hidden></div>
+          <div class="chat-compose">
+            <button class="icon-btn chat-emo-btn" id="chat-emo" type="button" aria-label="Add emoji" title="Emoji"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></button>
+            <button class="icon-btn chat-att-btn" id="chat-att" type="button" aria-label="Attach a photo" title="Photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></button><button class="icon-btn chat-gif-btn" id="chat-gifb" type="button" aria-label="Send a GIF" title="GIF">GIF</button><input type="file" id="chat-file" accept="image/*" hidden />
+            <textarea id="chat-input" class="textarea-input" rows="1" maxlength="500" placeholder="Message the team…"></textarea>
+            <button class="chat-send" id="chat-send" type="button" aria-label="Send message" title="Send (Enter)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg></button>
+          </div>
+          <div class="chat-emojis" id="chat-emojis" hidden></div>
+          <div class="chat-over" id="chat-over" hidden></div>
+          <div class="chat-gifs" id="chat-gifs" hidden><div class="gp-top"><div class="gp-tabs"><button type="button" data-gt="gif" aria-pressed="true">GIFs</button><button type="button" data-gt="sticker" aria-pressed="false">Stickers</button></div><input id="chat-gifq" class="text-input" type="search" placeholder="Search GIPHY" autocomplete="off" maxlength="40" /><button class="icon-btn" id="chat-gifx" type="button" aria-label="Close GIFs">×</button></div><div class="gp-chips" id="gp-chips"></div><div id="chat-gifgrid" class="chat-gifgrid"></div><div class="chat-gifby">Powered by GIPHY</div></div>
+          <div class="chat-foot nh-muted" id="chat-foot">Kept 30 days. Deleted messages are kept in a private log for 90 days.</div>
+        </aside>
+        </div>
+      </section>

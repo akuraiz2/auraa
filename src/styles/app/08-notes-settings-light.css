@@ -1,0 +1,368 @@
+    /* NOTES PANEL */
+    .notes-panel {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 100;
+      width: min(380px, calc(100vw - 24px));
+      max-height: min(70vh, 560px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: var(--r-lg);
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid var(--glass-line);
+      box-shadow: var(--sh-3);
+      animation: menuIn 160ms var(--ease-lift);
+    }
+
+    [data-perf="off"] .notes-panel {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background: var(--surface) !important;
+    }
+
+    .np-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 12px 10px 14px;
+      border-bottom: 1px solid var(--glass-line-soft);
+    }
+
+    .np-head-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .np-count {
+      font-size: 11px;
+      color: var(--muted);
+      margin-right: auto;
+    }
+
+    .np-search {
+      padding: 10px 12px 4px;
+    }
+
+    .np-search .text-input {
+      min-height: 32px;
+      font-size: 12.5px;
+    }
+
+    .np-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .np-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 11px;
+      border-radius: var(--r-md);
+      background: color-mix(in srgb, var(--text) 2%, transparent);
+      border: 1px solid var(--glass-line-soft);
+      transition:
+        background var(--dur-lift) var(--ease-lift),
+        border-color var(--dur-lift) var(--ease-lift),
+        transform var(--dur-lift) var(--ease-lift);
+    }
+
+    .np-item:hover {
+      background: color-mix(in srgb, var(--accent) 5%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+      transform: translateY(-1px);
+    }
+
+    .np-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .np-text {
+      font-size: 12.5px;
+      color: var(--text-2);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .np-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .np-actions .btn {
+      margin-right: auto;
+    }
+
+    .np-actions .icon-btn {
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+    }
+
+    .np-empty {
+      padding: 26px 16px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .np-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+    }
+
+    .np-body .field-label {
+      margin-bottom: 4px;
+    }
+
+    .np-foot {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .notes-panel {
+        position: fixed;
+        top: 58px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+      }
+    }
+
+    /* Accordion styles removed — replaced by Settings Modal */
+
+    /* SETTINGS MODAL LAYOUT */
+    .drawer {
+      display: none !important;
+    }
+
+    /* Hide the old side drawer */
+    .settings-modal {
+      position: fixed;
+      font-family:
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.97);
+      z-index: 100;
+      width: min(1000px, 95vw);
+      height: min(760px, 90vh);
+      display: flex;
+      background: color-mix(in srgb, var(--surface) 95%, transparent);
+      backdrop-filter: blur(30px) saturate(160%);
+      -webkit-backdrop-filter: blur(30px) saturate(160%);
+      border: 1px solid var(--glass-line);
+      border-radius: var(--r-lg);
+      box-shadow: var(--sh-3);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 250ms var(--ease),
+        transform var(--dur-spring) var(--ease-spring);
+      overflow: hidden;
+    }
+
+    .settings-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .settings-sidebar {
+      width: 260px;
+      flex: 0 0 260px;
+      border-right: 1px solid var(--glass-line-soft);
+      display: flex;
+      flex-direction: column;
+      background: color-mix(in srgb, var(--bg) 40%, transparent);
+    }
+
+    .settings-sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px;
+      border-bottom: 1px solid var(--glass-line-soft);
+    }
+
+    .settings-sidebar-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .settings-nav {
+      padding: 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .settings-nav-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 10px 14px;
+      border-radius: var(--r-md);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-2);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition:
+        background var(--dur-hover),
+        color var(--dur-hover);
+    }
+
+    .settings-nav-btn svg {
+      width: 16px;
+      height: 16px;
+      opacity: 0.7;
+      flex: 0 0 auto;
+    }
+
+    .settings-nav-btn:hover {
+      background: color-mix(in srgb, var(--text) 5%, transparent);
+      color: var(--text);
+    }
+
+    .settings-nav-btn.active {
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .settings-nav-btn.active svg {
+      opacity: 1;
+      color: var(--accent);
+    }
+
+    .settings-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px 40px;
+      position: relative;
+    }
+
+    .settings-panel {
+      display: none;
+      flex-direction: column;
+      gap: 28px;
+      animation: viewSlide 250ms var(--ease);
+    }
+
+    .settings-panel.active {
+      display: flex;
+    }
+
+    /* WARM WHITE OVERRIDE FOR LIGHT MODE */
+    html[data-theme="light"] {
+      --bg: #f3ece6 !important;
+      /* Beautiful warm paper/cream background */
+      --surface: #fcfaf7 !important;
+      /* Soft warm white for cards */
+      --surface-2: #eae0d5 !important;
+      /* Deeper warm beige for nested surfaces */
+      --input: #fcfaf7 !important;
+      /* Warm input fields */
+      --hover: #e6dacd !important;
+      /* Warm hover state */
+      --border: #dbcbc0 !important;
+      /* Warm border */
+
+      /* Warm dark brown text instead of harsh black */
+      --text: #2e2521 !important;
+      --text-2: #6e5f58 !important;
+      --muted: #9a8c85 !important;
+
+      /* Warm glass layers so the blur looks like frosted morning light */
+      --glass-1: rgba(252, 250, 247, 0.65) !important;
+      --glass-2: rgba(252, 250, 247, 0.75) !important;
+      --glass-3: rgba(243, 236, 230, 0.85) !important;
+      --glass-sheen: rgba(255, 255, 255, 0.5) !important;
+    }
+
+    /* Ensure the Minimal theme also gets the warm treatment instead of stark white */
+    html[data-theme="light"][data-palette="minimal"] {
+      --bg: #f3ece6 !important;
+      --surface: #fcfaf7 !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+
+      .amb-orb {
+        animation: none !important;
+      }
+
+      .collapsible {
+        transition: none;
+      }
+
+      .task-card:hover,
+      .stat:hover,
+      .btn:hover,
+      .icon-btn:hover {
+        transform: none !important;
+      }
+
+      .task-card.is-next {
+        transform: none !important;
+      }
+
+      .float-check {
+        animation: none !important;
+        display: none;
+      }
+    }
+  

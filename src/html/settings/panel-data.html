@@ -1,0 +1,101 @@
+      <!-- DATA -->
+      <div class="settings-panel" data-settings-panel="data">
+        <div class="settings-group">
+          <h3>Google Drive Sync</h3>
+          <p class="settings-note">
+            Syncs backups directly into an <code>AURA-Backup</code> folder on your personal Google Drive without any
+            setup.
+          </p>
+          <div class="settings-pair" style="align-items:center; margin-bottom:8px;">
+            <label class="check-inline" style="padding:0;">
+              <input type="checkbox" id="cfg-drive-autosave" />
+              <span>Enable Background Auto-Save (every 10m & on task log)</span>
+            </label>
+          </div>
+          <div class="settings-pair">
+            <button class="btn primary tiny" id="cfg-cloud-save" type="button">
+              Save to Drive
+            </button>
+            <button class="btn ghost tiny" id="cfg-cloud-restore" type="button">
+              Restore from Drive
+            </button>
+          </div>
+          <p class="settings-note" id="cloud-status" style="margin-top:8px;"></p>
+        </div>
+        <div class="settings-group">
+          <h3>Full Backup (Queue + Log + Settings)</h3>
+          <div class="settings-pair">
+            <button class="btn primary tiny" id="cfg-backup-all" type="button">
+              Backup Everything (Copy)
+            </button>
+            <button class="btn ghost tiny danger-text" id="cfg-restore-all" type="button">
+              Restore Everything (Paste)
+            </button>
+          </div>
+          <p class="settings-note">
+            Safely move your tasks and logs between files.
+          </p>
+        </div>
+        <details class="gs-more" style="margin: 4px 0 16px;">
+          <summary style="cursor:pointer;font-size:13px;color:var(--text-2);padding:8px 0;">More backup options</summary>
+          <div class="settings-group">
+          <h3>Backup &amp; restore</h3>
+          <div class="settings-pair" style="margin-bottom: 8px">
+            <button class="btn ghost tiny" id="cfg-export-settings" type="button">
+              Export settings (Download)
+            </button>
+            <button class="btn ghost tiny" id="cfg-copy-settings" type="button">
+              Export settings (Copy)
+            </button>
+          </div>
+          <div class="settings-pair" style="margin-bottom: 8px">
+            <button class="btn ghost tiny" id="cfg-import-settings" type="button">
+              Import settings (File)
+            </button>
+            <button class="btn ghost tiny" id="cfg-paste-settings" type="button">
+              Import settings (Paste)
+            </button>
+            <input type="file" id="cfg-import-file" accept="application/json,.json" hidden />
+          </div>
+          <p class="settings-note" style="color: var(--warning)">
+            Warning: This only saves settings, not your queue or log.
+          </p>
+        </div><div class="settings-group">
+          <h3>Easy Folder Sync (Google Drive / OneDrive)</h3>
+          <p class="settings-note">
+            Link a folder on your PC (e.g., your Google Drive folder).
+            Clicking "Save" writes a <code>sc3_backup.json</code> file
+            directly to it, and your cloud app syncs it up.
+          </p>
+          <div class="settings-pair" style="margin-top: 8px">
+            <button class="btn primary tiny" id="cfg-folder-save" type="button">
+              Save to Folder
+            </button>
+            <button class="btn ghost tiny" id="cfg-folder-restore" type="button">
+              Restore from Folder
+            </button>
+            <button class="btn ghost tiny danger-text" id="cfg-folder-unlink" type="button">
+              Unlink Folder
+            </button>
+          </div>
+        </div>
+        </details>
+        <div class="settings-group">
+          <h3>Local data</h3>
+          <p class="settings-note" id="storage-note"></p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn ghost tiny" id="cfg-restore-log" type="button">
+              Restore Log from Backup
+            </button>
+            <button class="btn ghost tiny" id="cfg-archive" type="button">
+              Archive entries older than 60 days
+            </button>
+            <button class="btn ghost tiny" id="cfg-clear-drafts" type="button">
+              Clear queue drafts
+            </button>
+            <button class="btn ghost tiny danger-text" id="cfg-clear-all" type="button">
+              Erase all local data
+            </button>
+          </div>
+        </div>
+      </div>

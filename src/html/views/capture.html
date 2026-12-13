@@ -1,0 +1,188 @@
+        <section class="view active" id="view-capture" role="tabpanel" aria-labelledby="tab-capture">
+          <div class="capture-grid">
+            <div class="panel-col sticky-col">
+              <div class="panel glass hoverable">
+                <label class="field-label" for="url-input">Task URL</label>
+                <div class="url-row">
+                  <input id="url-input" class="text-input url-input" type="text" inputmode="url" autocomplete="off"
+                    autocapitalize="off" spellcheck="false"
+                    placeholder="https://labeling.robot.car/#/tasks/do/…/id/1465053866/queue/…"
+                    aria-describedby="url-error" />
+                  <button class="icon-btn" id="url-paste" type="button" aria-label="Paste from clipboard"
+                    title="Paste from clipboard" style="
+                        height: 38px;
+                        width: 38px;
+                        display: grid;
+                        place-items: center;
+                      ">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" style="position: relative; top: 1px">
+                      <rect x="9" y="9" width="13" height="13" rx="2" />
+                      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+                    </svg>
+                  </button>
+                  <button class="icon-btn" id="url-clear" type="button" aria-label="Clear URL field" hidden>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                  <button class="btn primary" id="add-task" type="button">
+                    Add task
+                  </button>
+                </div>
+                <div class="inline-error" id="url-error" hidden role="alert"></div>
+                <div class="preview-slot" id="preview-slot" aria-live="polite"></div>
+              </div>
+              <div class="panel glass hoverable">
+                <div class="queue-head" style="margin-bottom: 10px">
+                  <div class="queue-title">
+                    <h2 style="font-size: 12.5px">Session</h2>
+                  </div>
+                </div>
+                <div class="settings-note" id="session-note"></div>
+                <div style="
+                      display: flex;
+                      gap: 6px;
+                      flex-wrap: wrap;
+                      margin-top: 10px;
+                    " id="session-actions" hidden>
+                  <button class="btn ghost tiny" id="session-recalc-now" type="button"
+                    title="Rebase every unfrozen task so the first one ends at the current time">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+                      <path d="M21 3v5h-5" />
+                    </svg>
+                    Reset queue to now
+                  </button>
+                </div>
+                <div class="session-recent" id="session-recent" hidden></div>
+              </div>
+            </div>
+            <div class="panel-col">
+              <div class="panel glass" style="margin-bottom: var(--sp-4); padding: 16px 20px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                  <div style="display: flex; flex-direction: column; gap: 2px;">
+                    <span style="font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                      Daily Shift Goal
+                    </span>
+                    <span id="goal-pace" style="font-size: 10.5px; color: var(--muted); font-weight: 500; padding-left: 22px;">Calculating pace...</span>
+                  </div>
+                  <span style="font-size: 14px; font-weight: 800; color: var(--accent);" id="goal-text">0 / 15 Tasks</span>
+                </div>
+                <div class="progress-track" style="height: 8px; background: color-mix(in srgb, var(--text) 8%, transparent);">
+                  <div class="progress-fill accent" id="goal-bar" style="width: 0%; transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 0 10px var(--accent);"></div>
+                </div>
+              </div>
+              
+              <div class="panel glass">
+                <div class="email-banner" id="email-banner" hidden>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <polyline points="22,6 12,13 2,6" />
+                  </svg>
+                  <span class="eb-text">Add your email so the copy-assist is complete.
+                    <button type="button" class="link-btn" id="email-banner-btn">
+                      Open Settings
+                    </button></span>
+                  <button class="icon-btn" id="email-banner-dismiss" aria-label="Dismiss email reminder">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="queue-head">
+                  <div class="queue-title">
+                    <h2>Current task</h2>
+                    <span class="queue-summary" id="queue-summary"></span>
+                  </div>
+                </div>
+
+                <div class="quick-tpls" id="quick-templates" hidden></div>
+
+                <div class="queue-filterbar" id="queue-filterbar" hidden>
+                  <input id="filter-query" class="text-input" type="text"
+                    placeholder="Filter by Task ID, project, comment…" autocomplete="off" />
+                  <select id="filter-status" class="select-input" aria-label="Filter by status">
+                    <option value="all">All statuses</option>
+                    <option value="Submitted">Submitted</option>
+                    <option value="Skipped">Skipped</option>
+                  </select>
+                  <select id="filter-project" class="select-input" aria-label="Filter by project">
+                    <option value="all">All projects</option>
+                  </select>
+                </div>
+
+                <div class="queue-toolbar" id="queue-toolbar" hidden>
+                  <div class="qt-group">
+                    <label class="check-inline"><input type="checkbox" id="select-all" /><span>Select all</span></label>
+                    <button class="btn ghost tiny" id="deselect-all" type="button">
+                      Deselect all
+                    </button>
+                    <span class="queue-summary" id="selected-count">0 selected</span>
+                  </div>
+                  <div class="qt-group">
+                    <button class="btn ghost tiny" id="mark-selected" type="button">
+                      Mark selected logged
+                    </button>
+                    <button class="btn ghost tiny danger-text" id="clear-queue" type="button">
+                      Clear queue
+                    </button>
+                  </div>
+                </div>
+
+                <div class="queue" id="queue"></div>
+                <div class="empty-state" id="queue-empty">
+                  <div style="
+                        background: color-mix(
+                          in srgb,
+                          var(--accent) 10%,
+                          transparent
+                        );
+                        width: 48px;
+                        height: 48px;
+                        border-radius: 12px;
+                        display: grid;
+                        place-items: center;
+                        margin: 0 auto 12px;
+                        color: var(--accent);
+                      ">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9" />
+                      <path d="M3 10h18" />
+                      <path d="M16 19h6M19 16v6" />
+                    </svg>
+                  </div>
+                  <p style="font-size: 14px; color: var(--text)">
+                    Ready for your next task.
+                  </p>
+                  <p style="margin-top: 4px">
+                    Paste the task link above, or click below to grab it from your
+                    clipboard.
+                  </p>
+                  <button class="btn primary" type="button" id="empty-paste-btn"
+                    style="margin-top: 16px; padding: 10px 18px">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2" />
+                      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+                    </svg>
+                    <span>Paste from Clipboard</span>
+                  </button>
+                </div>
+              </div>
+              <div class="panel glass" id="up-next" hidden>
+                <details id="up-next-d">
+                  <summary><b>Up next</b><span id="up-next-n"></span></summary>
+                  <div class="queue" id="queue-rest"></div>
+                </details>
+              </div>
+            </div>
+          </div>
+        </section>

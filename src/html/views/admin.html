@@ -1,0 +1,340 @@
+      <section class="view" id="view-admin" role="tabpanel" aria-labelledby="tab-admin">
+        <div class="admin-layout">
+          <!-- Inner Sidebar -->
+          <aside class="admin-sidebar glass">
+            <button class="admin-nav-btn active" data-admin-tab="overview">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+              </svg>
+              Overview
+            </button>
+            <button class="admin-nav-btn" data-admin-tab="users">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              User Management
+            </button>
+            <button class="admin-nav-btn" data-admin-tab="activity">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+              Live Activity
+            </button>
+            <button class="admin-nav-btn" data-admin-tab="aura">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+              Aura
+            </button>
+            <button class="admin-nav-btn" data-admin-tab="control">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+              Control Center
+            </button>
+            <button class="admin-nav-btn" data-admin-tab="shop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              Shop
+            </button>
+            <button class="admin-nav-btn" data-admin-tab="chat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><rect x="7.5" y="7" width="6" height="4.5" rx="1"/><circle cx="16.4" cy="8.4" r="1.2"/></svg>
+              Chat &amp; Media
+            </button>
+            <button class="admin-nav-btn" data-admin-tab="feedback">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              Feedback <span class="fb-badge" id="fb-badge" hidden>0</span>
+            </button>
+          </aside>
+
+          <!-- Main Content -->
+          <div class="admin-main">
+            
+            <!-- GLOBAL ADMIN HEADER -->
+            <div class="admin-header" style="margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--glass-line-soft);">
+              <div style="display:flex; gap:10px; align-items: center;">
+                <button class="btn ghost tiny" id="admin-clear-user-filter" style="display:none; color:var(--error); border-color:color-mix(in srgb, var(--error) 30%, transparent);">Clear User Filter</button>
+                
+                <!-- GLOBAL TIME FILTERS -->
+                <div class="dash-search-mode" id="admin-time-filters" style="gap: 4px;">
+                  <button class="seg-btn" data-time-filter="today" aria-pressed="true">Today</button>
+                  <button class="seg-btn" data-time-filter="week" aria-pressed="false">This Week</button>
+                  <button class="seg-btn" data-time-filter="month" aria-pressed="false">This Month</button>
+                  <!-- UNIQUE ALL TIME BUTTON -->
+                  <button class="seg-btn" data-time-filter="all" aria-pressed="false" style="background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 5%, transparent)); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); color: var(--accent); font-weight: 600; margin-left: 4px; display: flex; align-items: center; gap: 6px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    All Time
+                  </button>
+                </div>
+              </div>
+              <span class="dash-meta" id="admin-filter-label">Showing Data: Today</span>
+            </div>
+
+            <!-- OVERVIEW TAB -->
+            <div id="admin-panel-overview" class="admin-panel active">
+              <div class="admin-header" style="margin-bottom:20px;">
+                <h2>Analytics Overview</h2>
+              </div>
+
+              <!-- Top Row: Stats & Goals -->
+              <div class="admin-stats-grid">
+                <div class="admin-stat-card glass">
+                  <span class="admin-stat-label">Total Users</span>
+                  <span class="admin-stat-value" id="stat-total-users">0</span>
+                  <span class="admin-stat-trend" style="color:var(--success)">+0 this week</span>
+                </div>
+                <div class="admin-stat-card glass">
+                  <span class="admin-stat-label">Active Right Now</span>
+                  <span class="admin-stat-value" id="stat-active-now">0</span>
+                  <span class="admin-stat-trend">Online in last 15m</span>
+                </div>
+                <div class="admin-stat-card glass">
+                  <span class="admin-stat-label">Total Tasks Logged</span>
+                  <span class="admin-stat-value" id="stat-total-tasks">0</span>
+                  <span class="admin-stat-trend">Company-wide</span>
+                </div>
+                <div class="admin-stat-card glass">
+                  <span class="admin-stat-label">Shift Goal</span>
+                  <span class="admin-stat-value" id="stat-shift-goal">0%</span>
+                  <div class="goal-tracker-wrap">
+                    <div class="goal-track">
+                      <div class="goal-fill" id="stat-goal-bar" style="width:0%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel glass ann-card" id="ann-card">
+                <div class="nh-card-head"><strong>Announcement</strong><span class="nh-muted">shows in everyone's bell</span></div>
+                <div class="ann-row">
+                  <input class="text-input" id="ann-text" maxlength="300" placeholder="Write a short message for your team…" autocomplete="off" />
+                  <select class="text-input" id="ann-to" aria-label="Send to"><option value="all">Everyone</option><option value="one">One person</option></select>
+                  <input class="text-input" id="ann-email" type="email" placeholder="name@digitaldividedata.com" hidden autocomplete="off" />
+                  <button class="btn primary tiny" id="ann-send" type="button">Send</button>
+                  <button class="btn tiny" id="ann-clear" type="button" title="Remove the current announcement for everyone">Clear</button>
+                </div>
+              </div>
+
+              <!-- Middle Row 1: Charts -->
+              <div class="admin-charts-grid" style="margin-top:16px;">
+                <div class="chart-card glass">
+                  <div class="chart-header"><div><span class="chart-title">Activity by hour</span><div class="hc-sub">Tasks logged, last 8 hours · live</div></div>
+                    <div class="hc-legend"><span><i class="hc-dot sub"></i>Submitted</span><span><i class="hc-dot skp"></i>Skipped</span><span><i class="hc-avgkey"></i>Average</span></div></div>
+                  <div class="hc-stats" id="hc-stats"></div>
+                  <div class="hc" id="admin-hourly-chart"></div>
+                </div>
+                <div class="chart-card glass">
+                  <div class="chart-header"><span class="chart-title">Task Distribution</span></div>
+                  <div class="dn" id="admin-donut-chart"></div>
+                </div>
+              </div>
+
+              <!-- Middle Row 2: Deep Analytics -->
+              <div class="admin-bottom-grid" style="margin-top:16px;">
+                <div class="list-card glass">
+                  <div class="chart-header" style="margin-bottom:20px;"><span class="chart-title">Project Allocation
+                      (Live)</span></div>
+                  <div class="progress-list" id="admin-projects-list">
+                    <div style="color:var(--muted); font-size:11.5px; text-align:center; padding: 20px;">Fetching
+                      projects...</div>
+                  </div>
+                </div>
+                <div class="list-card glass">
+                  <div class="chart-header" style="margin-bottom:20px;"><span class="chart-title">Top Skip
+                      Reasons</span></div>
+                  <div class="progress-list" id="admin-skips-list">
+                    <div style="color:var(--muted); font-size:11.5px; text-align:center; padding: 20px;">Fetching
+                      skips...</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bottom Row: Lists -->
+              <div class="admin-bottom-grid" style="margin-top:16px;">
+                <div class="list-card glass">
+                  <div class="chart-header" style="margin-bottom:12px;"><span class="chart-title">Leaderboard</span>
+                  </div>
+                  <div id="admin-top-performers" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+                <div class="list-card glass">
+                  <div class="chart-header" style="margin-bottom:12px;"><span class="chart-title">Recent
+                      Transactions</span></div>
+                  <div id="admin-recent-activity" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- USERS TAB -->
+            <div id="admin-panel-users" class="admin-panel">
+              <div class="admin-header" style="margin-bottom: 20px">
+                <h2>User Adoption Tracker</h2>
+              </div>
+
+              <!-- Toolbar -->
+              <div class="admin-toolbar glass">
+                <div class="admin-search">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input type="text" id="admin-user-search" placeholder="Search by name or email..."
+                    autocomplete="off" />
+                </div>
+                <div class="dash-search-mode" style="margin-left:auto;">
+                  <button class="seg-btn" type="button" data-user-sort="tasks" aria-pressed="true">Top Tasks</button>
+                  <button class="seg-btn" type="button" data-user-sort="active" aria-pressed="false">Most Active</button>
+                  <button class="seg-btn" type="button" data-user-sort="newest" aria-pressed="false">Newest</button>
+                </div>
+              </div>
+
+              <!-- Table -->
+              <div id="admin-users-grid" class="user-grid">
+                <!-- Cards will be injected here -->
+              </div>
+            </div>
+
+            <!-- ACTIVITY TAB -->
+            <div id="admin-panel-control" class="admin-panel">
+              <h2 class="admin-title">Control Center</h2>
+              <div id="cc-root"><p class="nh-muted">Loading…</p></div>
+            </div>
+            <div id="admin-panel-shop" class="admin-panel">
+              <h2 class="admin-title">Aura Shop</h2>
+              <div id="shop-admin" class="shop-admin"><p class="nh-muted">Loading…</p></div>
+            </div>
+
+            <div id="admin-panel-chat" class="admin-panel">
+              <h2 class="admin-title">Chat &amp; Media</h2>
+              <div class="cm-sub" id="cm-sub" role="tablist" aria-label="Chat management sections">
+                <button type="button" class="seg-btn on" data-cmt="set" aria-pressed="true">Settings</button>
+                <button type="button" class="seg-btn" data-cmt="media" aria-pressed="false">Photos &amp; GIFs</button>
+                <button type="button" class="seg-btn" data-cmt="stats" aria-pressed="false">Stats</button>
+              </div>
+
+              <div id="cm-sec-set" class="cm-sec">
+                <form id="cm-form" class="panel glass md-card" autocomplete="off">
+                  <div class="nh-card-head"><strong>Retention</strong><span class="nh-muted">written on every message</span></div>
+                  <div class="md-grid">
+                    <label class="md-f">Chat history window<select class="text-input" name="keepDays"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label>
+                    <label class="md-f">Deleted-message log window<select class="text-input" name="logDays"><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option></select></label>
+                  </div>
+                  <p class="nh-muted cm-note">Actual deletion runs through the Firestore TTL policies on the <b>chat</b> and <b>chatLog</b> collections in the Firebase console. Until those TTLs are on, these windows change what is written on each message; nothing is removed automatically.</p>
+                  <div class="nh-card-head"><strong>Messaging</strong><span class="nh-muted">the compose box</span></div>
+                  <div class="md-grid">
+                    <label class="md-f">Max message length<input class="text-input" type="number" name="maxLen" min="200" max="500" step="100" inputmode="numeric" /></label>
+                    <label class="md-f">Slow mode (everyone except admins)<select class="text-input" name="slowSecs"><option value="0">Off</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select></label>
+                  </div>
+                  <label class="md-f row"><input type="checkbox" name="links" /> Allow links in messages</label>
+                  <label class="md-f row"><input type="checkbox" name="allowPhotos" /> Show the photo button</label>
+                  <label class="md-f row"><input type="checkbox" name="allowGifs" /> Show the GIF button</label>
+                  <label class="md-f row"><input type="checkbox" name="allAdmins" /> @all is for admins only</label>
+                  <div class="nh-card-head"><strong>Mentions</strong><span class="nh-muted">@name</span></div>
+                  <label class="md-f row"><input type="checkbox" name="mentionNotify" /> Mention notifications (a mention breaks through mute)</label>
+                  <label class="md-f row"><input type="checkbox" name="mentionSidebar" /> Show the &ldquo;Mentions of you&rdquo; section in the side panel</label>
+                  <div class="nh-card-head"><strong>Moderation</strong><span class="nh-muted">delete, edit, clear</span></div>
+                  <div class="md-grid">
+                    <label class="md-f">Who can delete messages<select class="text-input" name="deletePolicy"><option value="own">Authors: own only</option><option value="own+admins">Authors and admins</option><option value="admins">Admins only</option></select></label>
+                    <label class="md-f">Edit window for authors<select class="text-input" name="editWindowMin"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="0">No limit</option></select></label>
+                  </div>
+                  <p class="nh-muted cm-note">Pinning stays admins-only: that is what the Firestore rules allow. &ldquo;Clear visible chat&rdquo; copies the loaded messages into the private deleted-message log first, then removes them from view.</p>
+                  <div class="md-actions"><button class="btn primary" type="submit">Save chat settings</button><span class="nh-muted" id="cm-dirty" hidden>Unsaved changes</span></div>
+                </form>
+                <div class="panel glass md-card">
+                  <div class="nh-card-head"><strong>Danger zone</strong><span class="nh-muted">logged, never hard-deleted</span></div>
+                  <div class="md-actions"><button class="btn tiny cm-danger" id="cm-clear" type="button">Clear visible chat now</button></div>
+                  <p class="nh-muted cm-note">Archives the loaded messages to the deleted-message log, then marks them deleted for everyone. Deleting for good is the TTL policy&rsquo;s job.</p>
+                </div>
+              </div>
+
+              <div id="cm-sec-media" class="cm-sec" hidden>
+                <div class="panel glass md-card"><div id="md-usage" class="md-usage">Open this tab to check storage.</div><div class="md-actions"><button class="btn tiny" id="md-refresh" type="button">Refresh</button><button class="btn tiny" id="md-sweep" type="button">Delete expired now</button><button class="btn tiny cm-danger" id="md-nuke" type="button">Delete all photos &amp; GIFs</button></div></div>
+                <form id="md-form" class="panel glass md-card">
+                  <label class="md-f row"><input type="checkbox" name="enabled" /> Allow photos in chat</label>
+                  <label class="md-f row"><input type="checkbox" name="gifEnabled" /> Allow GIF search</label>
+                  <div class="md-grid">
+                    <label class="md-f">Max KB per photo<input class="text-input" type="number" name="maxKB" min="60" max="400" /></label>
+                    <label class="md-f">Keep photos (days)<input class="text-input" type="number" name="ttlDays" min="1" max="30" /></label>
+                    <label class="md-f">Photos per person per day<input class="text-input" type="number" name="perUserPerDay" min="1" max="200" /></label>
+                    <label class="md-f">Storage budget (MB)<input class="text-input" type="number" name="stopAtMB" min="50" max="900" /></label>
+                  </div>
+                  <label class="md-f">GIPHY API keys (up to 4, separated by commas). When one hits its limit, the next one is used.<input class="text-input" type="text" name="giphyKey" maxlength="340" autocomplete="off" placeholder="key1, key2, key3, key4" /></label>
+                  <div class="md-actions"><button class="btn primary" type="submit">Save settings</button></div>
+                </form>
+                <div class="panel glass md-card"><strong>Recent photos</strong><div id="md-list"></div></div>
+              </div>
+
+              <div id="cm-sec-stats" class="cm-sec" hidden>
+                <div id="cm-stats"><p class="nh-muted">Loading…</p></div>
+              </div>
+            </div>
+
+            <div id="admin-panel-feedback" class="admin-panel">
+              <h2 class="admin-title">Feedback</h2>
+              <div class="fb-filters" id="fb-filters"><button type="button" class="active" data-fb="all">All</button><button type="button" data-fb="new">New</button><button type="button" data-fb="done">Done</button></div>
+              <div id="fb-list" class="fb-list"><p class="nh-muted">Nothing yet.</p></div>
+            </div>
+
+            <div id="admin-panel-aura" class="admin-panel">
+              <h2 class="admin-title">Aura</h2>
+              <div class="au-stats" id="au-stats"></div>
+              <div class="au-grid">
+                <div class="panel glass au-card"><div class="nh-card-head"><strong>Hit today</strong><span class="nh-muted">people who reached each level</span></div><div class="au-tiers" id="au-tiers"></div></div>
+                <div class="panel glass au-card"><div class="nh-card-head"><strong>Last 14 days</strong><span class="nh-muted">level hits per day</span></div><div class="au-days" id="au-days"></div><div class="au-key" id="au-key"></div></div>
+              </div>
+              <div class="au-grid">
+                <div class="panel glass au-card au-wide"><div class="nh-card-head"><strong>Lifetime aura</strong><span class="nh-muted">per person</span></div><div class="au-people" id="au-people"></div></div>
+                <div class="panel glass au-card au-wide"><div class="nh-card-head"><strong>Levels and effects</strong><span class="nh-muted">fully yours: tasks, aura, flame colour, intensity and more</span></div>
+                  <div class="au-set" id="au-set"></div>
+                  <div class="au-set-foot"><label class="au-switch"><input type="checkbox" id="au-on" /><span>Aura moments on</span></label><button class="btn primary tiny" id="au-save" type="button">Save levels</button></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="admin-panel-activity" class="admin-panel">
+              <div class="live-head">
+                <div>
+                  <h2>Live Activity</h2>
+                  <div class="live-sub"><span class="live-dot"></span><span id="live-updated">Connecting…</span><span class="live-sep">·</span><span id="live-range">Today</span><span id="live-user-chip"></span></div>
+                </div>
+                <span class="badge live-badge" data-wf="logged">Live</span>
+              </div>
+
+              <div class="live-kpis" id="live-kpis">
+                <div class="live-kpi glass"><span class="live-kpi-label">Pace · last 15 min</span><span class="live-kpi-value" id="lk-pace">0</span><span class="live-kpi-sub" id="lk-pace-sub">tasks / min</span></div>
+                <div class="live-kpi glass"><span class="live-kpi-label">Tasks in range</span><span class="live-kpi-value" id="lk-total">0</span><span class="live-kpi-sub" id="lk-total-sub"></span></div>
+                <div class="live-kpi glass"><span class="live-kpi-label">Skip rate</span><span class="live-kpi-value" id="lk-skip" style="color:var(--warning)">0%</span><div class="live-kpi-bar"><i id="lk-skip-bar"></i></div></div>
+                <div class="live-kpi glass"><span class="live-kpi-label">Online now</span><span class="live-kpi-value" id="lk-online">0</span><span class="live-kpi-sub" id="lk-online-sub"></span></div>
+              </div>
+
+              <div class="live-row">
+                <div class="list-card glass live-card">
+                  <div class="live-card-head"><span class="chart-title">Throughput · last 30 min</span>
+                    <span class="live-legend"><i class="lg-sub"></i>Submits<i class="lg-skip"></i>Skips</span></div>
+                  <div class="live-chart" id="live-chart"></div>
+                  <div class="live-chart-axis"><span>30m ago</span><span>15m</span><span>now</span></div>
+                </div>
+                <div class="list-card glass live-card">
+                  <div class="live-card-head"><span class="chart-title">Top skip reasons</span><span class="live-hint" id="live-reasons-hint"></span></div>
+                  <div id="live-reasons"></div>
+                </div>
+              </div>
+
+              <div class="live-section-title">Annotators <span class="live-count" id="live-online-count"></span></div>
+              <div class="radar-grid live-radar" id="live-radar"></div>
+
+              <div class="grid-2 live-feeds">
+                <div class="list-card glass live-feed-card">
+                  <div class="live-card-head"><span class="chart-title" style="color:var(--success)">Submits</span><span class="live-count" id="live-count-sub">0</span></div>
+                  <div id="live-feed-submits" class="activity-stream live-stream"></div>
+                </div>
+                <div class="list-card glass live-feed-card">
+                  <div class="live-card-head"><span class="chart-title" style="color:var(--warning)">Skips</span><span class="live-count" id="live-count-skip">0</span></div>
+                  <div id="live-feed-skips" class="activity-stream live-stream"></div>
+                </div>
+              </div>
+              <div id="feed-submits" hidden></div><div id="feed-skips" hidden></div>
+            </div>
+
+          </div>
+      </section>

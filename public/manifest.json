@@ -1,0 +1,17 @@
+{
+  "name": "Aura by rksaa",
+  "short_name": "Aura",
+  "description": "Premium task automation and logging.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#18181A",
+  "theme_color": "#18181A",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23C9A27E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2 2 7v10l10 5 10-5V7z'/%3E%3Cpath d='M2 7l10 5 10-5'/%3E%3Cpath d='M12 12v10'/%3E%3C/g%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

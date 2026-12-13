@@ -1,0 +1,115 @@
+      <!-- CATALOG -->
+      <div class="settings-panel" data-settings-panel="catalog">
+        <div class="settings-group">
+          <h3>Catalog — Projects & Skip Reasons</h3>
+          <p class="settings-note">
+            These lists power every dropdown, URL parser, validation rule and
+            the bookmarklet.
+          </p>
+          <div class="settings-pair" style="margin-bottom: 12px">
+            <button class="btn primary tiny" id="cfg-sync-open" type="button">
+              Sync from Live Form
+            </button>
+            <span class="settings-note" id="cfg-sync-status" style="margin: 0; line-height: 2; color: var(--muted)">No
+              scan yet.</span>
+          </div>
+          <label class="field-label" for="cfg-catalog-proj-input">Projects <span
+              id="cfg-catalog-proj-count">0</span></label>
+          <div class="settings-pair">
+            <input class="text-input" id="cfg-catalog-proj-input" type="text" autocomplete="off"
+              placeholder="Add project identifier..." style="flex: 1; min-width: 180px" />
+            <button class="btn primary tiny" id="cfg-catalog-proj-add" type="button">
+              Add project
+            </button>
+          </div>
+          <div class="settings-pair" style="
+                margin-top: 6px;
+                justify-content: space-between;
+                align-items: center;
+              ">
+            <label class="check-inline" style="font-size: 11.5px; min-height: 0; padding: 0"><input type="checkbox"
+                id="cfg-catalog-proj-all" />
+              <span>Select all</span></label>
+            <button class="btn ghost tiny danger-text" id="cfg-catalog-proj-bulk-del" type="button" disabled
+              style="padding: 2px 6px; min-height: 22px">
+              Delete selected
+            </button>
+          </div>
+          <div class="prefill-list" id="cfg-catalog-proj-list"
+            style="max-height: 200px; overflow-y: auto; margin-top: 6px"></div>
+
+          <label class="field-label" for="cfg-catalog-skip-input" style="margin-top: 14px">Skip Reasons <span
+              id="cfg-catalog-skip-count">0</span></label>
+          <div class="settings-pair">
+            <input class="text-input" id="cfg-catalog-skip-input" type="text" autocomplete="off"
+              placeholder="Add skip reason..." style="flex: 1; min-width: 180px" />
+            <button class="btn primary tiny" id="cfg-catalog-skip-add" type="button">
+              Add reason
+            </button>
+          </div>
+          <div class="settings-pair" style="
+                margin-top: 6px;
+                justify-content: space-between;
+                align-items: center;
+              ">
+            <label class="check-inline" style="font-size: 11.5px; min-height: 0; padding: 0"><input type="checkbox"
+                id="cfg-catalog-skip-all" />
+              <span>Select all</span></label>
+            <button class="btn ghost tiny danger-text" id="cfg-catalog-skip-bulk-del" type="button" disabled
+              style="padding: 2px 6px; min-height: 22px">
+              Delete selected
+            </button>
+          </div>
+          <div class="prefill-list" id="cfg-catalog-skip-list"
+            style="max-height: 200px; overflow-y: auto; margin-top: 6px"></div>
+          <div class="settings-pair" style="margin-top: 12px">
+            <button class="btn ghost tiny danger-text" id="cfg-catalog-reset" type="button">
+              Reset catalog to defaults
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h3>Prefilled form (optional)</h3>
+          <textarea class="textarea-input" id="cfg-prefill-link" rows="3"
+            placeholder="https://docs.google.com/forms/d/e/…/viewform?usp=pp_url&entry.…"></textarea>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn primary tiny" id="cfg-prefill-save" type="button">
+              Parse &amp; save
+            </button>
+            <button class="btn ghost tiny" id="cfg-prefill-clear" type="button">
+              Remove prefill
+            </button>
+          </div>
+          <div class="prefill-list" id="prefill-list"></div>
+        </div>
+<div class="settings-group">
+          <h3>Templates</h3>
+          <div id="templates-list" class="prefill-list"></div>
+        </div>
+<div class="settings-group">
+          <h3>Form fill tools</h3>
+          
+          <div class="panel glass" style="padding: 32px 24px; text-align: center; border-color: color-mix(in srgb, var(--accent) 30%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent);">
+            <div style="width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); display: grid; place-items: center; margin: 0 auto 16px; box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 20%, transparent);">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </div>
+            <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Need the form tools?</h2>
+            <p style="font-size: 13.5px; color: var(--text-2); line-height: 1.6; margin-bottom: 24px; max-width: 400px; margin-left: auto; margin-right: auto;">
+              Get <strong>AuraFill</strong> and <strong>AuraScannerDual</strong> from AuraToolz. <br><br>
+              Need help installing them? Contact <strong>reaksa.heng@digitaldividedata.com (Owner)</strong>.
+            </p>
+            <a href="https://aura-toolz.netlify.app" target="_blank" rel="noopener noreferrer" class="btn primary" style="text-decoration: none; padding: 10px 24px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              Open AuraToolz
+            </a>
+          </div>
+
+          <div class="settings-note" style="margin-top: 16px; text-align: center;">
+            <strong>How to use them once installed:</strong><br>
+            1. In Aura, click <strong>Copy for form</strong> on a task card.<br>
+            2. Go to your work form and click AuraFill.
+          </div>
+        </div>
+      </div>
+

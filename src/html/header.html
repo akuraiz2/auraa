@@ -1,0 +1,125 @@
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2 3 7v10l9 5 9-5V7z" />
+            <path d="M3 7l9 5 9-5" />
+            <path d="M12 12v10" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="wordmark">Aura</span>
+          <span class="brand-sub">by rksaa</span>
+        </span>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Views">
+        <button class="tab" role="tab" id="tab-capture" aria-selected="true" aria-controls="view-capture"
+          data-tab="capture">
+          Capture
+        </button>
+        <button class="tab" role="tab" id="tab-dashboard" aria-selected="false" aria-controls="view-dashboard"
+          data-tab="dashboard">
+          Dashboard
+        </button>
+                <button class="tab" role="tab" id="tab-guide" aria-selected="false" aria-controls="view-guide" data-tab="guide">
+          Team Feed<span class="nh-tabdot" id="nh-tabdot" hidden>0</span>
+        </button>
+        <button class="tab" role="tab" id="tab-shop" aria-selected="false" aria-controls="view-shop" data-tab="shop" hidden>
+          Shop
+        </button>
+        <button class="tab" role="tab" id="tab-admin" aria-selected="false" aria-controls="view-admin" data-tab="admin"
+          hidden>
+          Admin
+        </button>
+      </nav>
+      <div class="header-right">
+        <button class="btn primary tiny" id="header-login-btn" type="button" style="margin-right: 8px;">Sign In</button>
+        
+        <button class="icon-btn solo-btn bell-btn" id="bell-btn" type="button" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" title="Notifications">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="bell-dot" id="bell-dot" hidden>0</span>
+        </button>
+        <button class="icon-btn solo-btn shop-hbtn" id="shop-btn" type="button" aria-label="Aura shop" title="Aura shop" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </button>
+        <button class="icon-btn solo-btn" id="feedback-btn" type="button" aria-label="Send feedback" title="Send feedback">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 13.2s-3-1.8-3-4a1.8 1.8 0 0 1 3-1.2 1.8 1.8 0 0 1 3 1.2c0 2.2-3 4-3 4z"/></svg>
+        </button>
+        <button class="icon-btn solo-btn" id="help-btn" aria-label="Quick guide" title="Quick guide" onclick="window.AuraGuide ? window.AuraGuide.open() : (window.openHelp && window.openHelp())">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+        </button>
+        <div class="hdr-icons">
+        <button class="icon-btn" id="theme-toggle" aria-label="Toggle light/dark mode" title="Toggle theme">
+          <svg id="theme-icon-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5" />
+            <path
+              d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+          <svg id="theme-icon-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="settings-btn" aria-label="Open settings" aria-haspopup="dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+        </div>
+        <button class="status-pill" id="storage-status" data-state="local" aria-haspopup="dialog"
+          title="Backup status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="storage-status-text">Not synced</span>
+        </button>
+        <div class="profile-container" style="position: relative;">
+          <div class="profile-pill" id="profile-pill" hidden>
+            <img class="profile-avatar-img" id="profile-avatar-img" src="" alt="Profile" />
+            <div class="profile-avatar" id="profile-avatar">R</div>
+            <span class="profile-email" id="profile-email">User</span>
+            <div id="streak-badge" class="streak-badge" hidden title="Log a task today to keep your streak alive!">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #ff7b00;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+              <span id="streak-count">0</span>
+            </div>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:0.5; margin-left:2px;"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          
+          <!-- PROFILE POPOVER -->
+          <div class="status-popover" id="profile-popover" hidden style="padding: 16px; display: flex; flex-direction: column; gap: 12px; right: 0; top: calc(100% + 8px);">
+            <div style="display:flex; align-items:center; gap:12px;">
+               <img id="popover-avatar-img" src="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;display:none;" />
+               <div id="popover-avatar-fallback" style="width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:bold;">U</div>
+               <div style="min-width:0;">
+                  <div style="font-weight:600; color:var(--text); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="popover-name">Name</div>
+                  <div style="font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="popover-email">email@example.com</div>
+               </div>
+            </div>
+            <div class="hm-list"><!-- v3.77c: Help stays in the navbar (the ? button), so it is not listed here any more --><button type="button" class="hm-item" data-hm="theme-toggle"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><span>Light / dark mode</span></button><button type="button" class="hm-item" data-hm="feedback-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Send feedback</span></button></div>
+              <div style="height: 1px; background: var(--glass-line-soft); margin: 4px 0;"></div>
+            
+            <div style="font-size: 10px; color: var(--muted); line-height: 1.4; text-align: left; padding: 0 4px;">
+              <strong style="color:var(--text-2);">Privacy:</strong> Aura runs locally. Backups save to your own Google Drive.
+            </div>
+            
+            <label class="check-inline" style="font-size: 11.5px; margin-top: 4px; padding: 4px; border-radius: 6px; background: color-mix(in srgb, var(--text) 4%, transparent);">
+              <input type="checkbox" id="popover-drive-autosave" />
+              <span>Auto-save to Drive</span>
+            </label>
+
+            <button class="btn ghost tiny" onclick="openTipModal()" style="justify-content:flex-start; color:var(--accent); border-color:color-mix(in srgb, var(--accent) 30%, transparent); background:color-mix(in srgb, var(--accent) 10%, transparent); margin-top: 4px;">
+               Support Aura
+            </button>
+            
+            <button class="btn ghost tiny" onclick="handleSignOut()" style="justify-content:flex-start; color:var(--error); border-color:transparent; background:color-mix(in srgb, var(--error) 10%, transparent);">
+               Sign out
+            </button>
+          </div>
+        </div>
+        
+        
+      </div>
+    </header>

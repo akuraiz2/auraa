@@ -1,0 +1,436 @@
+rules_version = '2';
+// ===========================================================================
+// Aura - Firestore security rules, v5.40 (one file, replaces every
+// earlier file and addendum). Publish this whole file.
+// v5.40: Team Feed "Together": thank-you cards and moments on board, me too,
+// best answers, reports (hide at once, reporter private), photo hold, public
+// profiles (others may only add a "love"), handover notes, team counts in
+// chatPresence, three mythic cursors from the spin.
+// v5.10: Control Center. config/app (team settings) uses the config rule
+// below (team reads, admins write); spins follow its prices and limits;
+// adminAdjust() for the People tools; muted players cannot post in chat.
+// v5.00: the Relic Vault is removed (vaultUsers / vaultLog are no longer
+// readable or writable; delete those two collections in the console).
+// New since v3.77 rev 2:
+//   * refundOk()      admins can give aura back and take an item away when an
+//                     item, a pack or the Relic Vault is removed (refunds only:
+//                     auraSpent can only go DOWN, owned can only SHRINK)
+//   * refunds/{id}    refund ledger: admin writes once, owner reads own lines
+//   * spins/{email}   Daily spin state; every spin adds exactly 1 to "total"
+//   * spinOk()        one spin: aura +0..1,000,000, auraSpent +0/25k/40k/60k,
+//                     at most one new item (a real shop item or the Comet
+//                     Trail), and only together with that +1 on spins.total
+//   * users           new optional fields need no rule: auraPaid, auraAch,
+//                     auraLoad, auraWish (they ride along normal writes)
+// Honest limit: prizes, game and badge rewards are decided in the browser.
+// These rules cap and count them; only Cloud Functions could make them fully
+// tamper-proof.
+// ===========================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function mail() { return request.auth.token.email.lower(); }
+    function isAdmin() {
+      return signedIn() && mail() in ["reaksaheng555@gmail.com", "reaksa.heng@digitaldividedata.com"];
+    }
+    function isStaff() {
+      return signedIn() && (mail().matches('.*@digitaldividedata[.]com') || isAdmin());
+    }
+
+    // ---------- Aura shop protection ----------
+    function shopCfg() {
+      return exists(/databases/$(database)/documents/config/shop)
+        ? get(/databases/$(database)/documents/config/shop).data
+        : {};
+    }
+    function shopDefault() {
+      return {
+        'halo': 150000, 'sumi': 300000, 'neon': 600000, 'sakura': 250000, 'kintsugi': 450000, 'aurora': 800000, 'eclipse': 1200000,
+        'd_enso': 120000, 'd_wreath': 300000, 'd_halo': 600000, 'd_cord': 450000, 'd_star': 700000,
+        'b_glass': 80000, 'b_sakura': 150000, 'b_gold': 250000, 'b_neon': 350000,
+        'n_gold': 60000, 'n_rose': 100000, 'n_sky': 180000, 'n_aurora': 400000,
+        'g_sakura': 50000, 'g_bolt': 80000, 'g_fox': 120000, 'g_moon': 150000, 'g_trophy': 250000,
+        't_early': 40000, 't_steady': 60000, 't_night': 100000, 't_eye': 150000, 't_team': 500000
+      };
+    }
+    // Pack items: prices published by an admin live in config/shopIndex.prices (id -> price)
+    function packIdx() {
+      return exists(/databases/$(database)/documents/config/shopIndex)
+        ? get(/databases/$(database)/documents/config/shopIndex).data.get('prices', {})
+        : {};
+    }
+    function buyOk(id, delta) {
+      let c = shopCfg();
+      let px = packIdx();
+      let p = c.get('prices', {}).get(id, shopDefault().get(id, px.get(id, 0)));
+      let pct = c.get('dealPct', 30);
+      return (id in shopDefault() || id in px)
+        && p > 0
+        && c.get('enabled', true)
+        && !(id in c.get('off', []))
+        && (delta * 100 == p * 100 || delta * 100 == p * (100 - pct));
+    }
+    function auraSafe() {
+      let o = resource.data;
+      let n = request.resource.data;
+      let oa = o.get('aura', 0); let na = n.get('aura', 0);
+      let os = o.get('auraSpent', 0); let ns = n.get('auraSpent', 0);
+      let oo = o.get('auraOwned', []); let no = n.get('auraOwned', []);
+      let bought = no.size() == oo.size() + 1;
+      let e = n.get('auraEq', {});
+      return na is number && ns is number
+        && na >= oa && na - oa <= 5000000
+        && ns >= os && na - ns >= 0
+        && no.hasAll(oo)
+        && (no.size() == oo.size() || bought)
+        && (bought
+          ? (!(no[no.size() - 1] in oo) && buyOk(no[no.size() - 1], ns - os))
+          : ns == os)
+        && (n.get('auraRing', 'hanko') == 'hanko' || n.get('auraRing', 'hanko') in no)
+        && e.keys().hasOnly(['deco', 'bub', 'nm', 'bd', 'tt', 'pg'])
+        && (e.get('deco', '') == '' || e.get('deco', '') in no)
+        && (e.get('bub', '') == '' || e.get('bub', '') in no)
+        && (e.get('nm', '') == '' || e.get('nm', '') in no)
+        && (e.get('bd', '') == '' || e.get('bd', '') in no)
+        && (e.get('tt', '') == '' || e.get('tt', '') in no)
+        && (e.get('pg', '') == '' || e.get('pg', '') in no);
+    }
+
+    // ---------- v4.10 refunds (admin) ----------
+    function refundOk() {
+      let o = resource.data;
+      let n = request.resource.data;
+      return isAdmin()
+        && n.diff(o).affectedKeys().hasOnly(['auraSpent', 'auraOwned', 'auraEq', 'auraRing', 'auraPaid'])
+        && n.get('auraSpent', 0) is number
+        && n.get('auraSpent', 0) >= 0
+        && n.get('auraSpent', 0) <= o.get('auraSpent', 0)
+        && o.get('auraOwned', []).hasAll(n.get('auraOwned', []));
+    }
+
+    // ---------- v5.40 team settings (config/app.team) ----------
+    function appTeam() {
+      return exists(/databases/$(database)/documents/config/app)
+        ? get(/databases/$(database)/documents/config/app).data.get('team', {})
+        : {};
+    }
+
+    // ---------- v5.10 Control Center (config/app) ----------
+    function appEco() {
+      return exists(/databases/$(database)/documents/config/app)
+        ? get(/databases/$(database)/documents/config/app).data.get('eco', {})
+        : {};
+    }
+    // Admin people tools: give or take Aura, give an item, mute in chat.
+    function adminAdjust() {
+      let n = request.resource.data;
+      return isAdmin()
+        && n.diff(resource.data).affectedKeys().hasOnly(['aura', 'auraSpent', 'auraOwned', 'chatMuted'])
+        && n.get('aura', 0) is number && n.get('aura', 0) >= 0
+        && n.get('auraSpent', 0) is number && n.get('auraSpent', 0) >= 0
+        && n.get('aura', 0) - n.get('auraSpent', 0) >= 0
+        && n.get('chatMuted', false) is bool;
+    }
+
+    // ---------- v4.10 Daily spin (v5.40: three mythic cursors) ----------
+    function spinPath(email) { return /databases/$(database)/documents/spins/$(email); }
+    function spinCounted(email) {
+      return getAfter(spinPath(email)).data.get('total', 0)
+        == (exists(spinPath(email)) ? get(spinPath(email)).data.get('total', 0) : 0) + 1;
+    }
+    function spinItemOk(oo, no) {
+      return no == oo
+        || (no.hasAll(oo) && no.size() == oo.size() + 1
+          && (no[no.size() - 1] in ['x_comet', 'x_glitch', 'x_void']
+            || no[no.size() - 1] in shopDefault()
+            || no[no.size() - 1] in packIdx()));
+    }
+    function spinOk(email) {
+      let o = resource.data;
+      let n = request.resource.data;
+      let da = n.get('aura', 0) - o.get('aura', 0);
+      let ds = n.get('auraSpent', 0) - o.get('auraSpent', 0);
+      return n.diff(o).affectedKeys().hasOnly(['aura', 'auraSpent', 'auraOwned', 'auraPaid'])
+        && da >= 0 && da <= 1000000
+        && (ds == 0 || ds in appEco().get('paid', [25000, 40000, 60000]))
+        && n.get('aura', 0) - n.get('auraSpent', 0) >= 0
+        && spinItemOk(o.get('auraOwned', []), n.get('auraOwned', []))
+        && spinCounted(email);
+    }
+    function spinDocOk() {
+      let n = request.resource.data;
+      let old = (resource == null ? 0 : resource.data.get('total', 0));
+      return n.keys().hasOnly(['day', 'used', 'paid', 'pL', 'pM', 'total', 'hist'])
+        && n.get('total', 0) == old + 1
+        && n.get('used', 0) is number && n.get('used', 0) >= 0 && n.get('used', 0) <= appEco().get('maxFree', 4)
+        && n.get('paid', 0) is number && n.get('paid', 0) >= 0 && n.get('paid', 0) <= 3
+        && n.get('pL', 0) <= appEco().get('pityL', 60) && n.get('pM', 0) <= appEco().get('pityM', 300)
+        && n.get('hist', []) is list && n.get('hist', []).size() <= 12;
+    }
+
+    match /users/{email} {
+      allow read: if isAdmin() || (isStaff() && email == mail());
+      allow create: if isStaff() && email == mail()
+        && request.resource.data.get('aura', 0) <= 5000000
+        && request.resource.data.get('auraSpent', 0) == 0
+        && request.resource.data.get('auraOwned', []).size() == 0;
+      allow update: if (isStaff() && email == mail() && (auraSafe() || spinOk(email))) || refundOk() || adminAdjust();
+      allow delete: if isAdmin();
+    }
+
+    // Shared settings (config/aura, config/shop, config/media): team reads, admins write.
+    match /config/{docId} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    match /feedback/{docId} {
+      allow create: if isStaff()
+        && request.resource.data.email == mail()
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 600
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /dailyLogs/{docId} {
+      allow read: if isAdmin() || (isStaff() && resource.data.email == mail());
+      allow create, update: if isStaff()
+        && request.resource.data.email == mail()
+        && docId == mail() + '_' + request.resource.data.date;
+      allow delete: if isAdmin();
+    }
+
+    match /activity/{docId} {
+      allow create: if isStaff()
+        && request.resource.data.email == mail()
+        && request.resource.data.timestamp == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Team Feed (collection name stays "board")
+    match /board/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.email == mail()
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 500
+        && (request.resource.data.text.size() > 0 || request.resource.data.get('im', null) != null)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.kind in ['update', 'question', 'tip', 'thanks', 'moment']
+        && (request.resource.data.kind != 'thanks'
+          || (request.resource.data.to is string && request.resource.data.to.size() < 120 && request.resource.data.to != mail()))
+        && (request.resource.data.kind != 'moment'
+          || request.resource.data.get('sub', '') in ['level', 'best', 'drop', 'look', 'hello', 'moon'])
+        && (request.resource.data.get('im', null) == null
+          || (request.resource.data.im.mid is string && request.resource.data.im.b is number))
+        // v5.40 photo safety: nobody posts an already-hidden post; "hold every photo" is enforced here too
+        && request.resource.data.get('hid', false) == false
+        && (request.resource.data.get('im', null) == null || isAdmin()
+          || appTeam().get('hold', false) == false || request.resource.data.get('held', false) == true);
+      allow update: if isStaff() && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies'])
+        || ((resource.data.email == mail() || isAdmin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['solved', 'replies']))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned', 'pinTitle'])
+          && request.resource.data.get('pinTitle', '').size() <= 60)
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rx'])
+        // v5.40: anyone can hide a post by reporting it; only admins can show it again
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hid']) && request.resource.data.hid == true)
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hid', 'held']))
+        // v5.40: "me too" on thank-you cards adds only your own email
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mt'])
+          && request.resource.data.mt.hasAll(resource.data.get('mt', []))
+          && request.resource.data.mt.size() == resource.data.get('mt', []).size() + 1
+          && mail() in request.resource.data.mt)
+        // v5.40: the asker (or an admin) picks the best answer
+        || ((resource.data.email == mail() || isAdmin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['best']))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['im']))
+        || ((resource.data.email == mail() || isAdmin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt', 'editedBy', 'editedByName'])
+          && request.resource.data.text is string
+          && (request.resource.data.text.size() > 0 || resource.data.get('im', null) != null)
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.editedBy == mail())
+      );
+      allow delete: if isStaff() && (resource.data.email == mail() || isAdmin());
+    }
+
+    // Team chat (TTL on expireAt, 30 days)
+    match /chat/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.email == mail()
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.deleted == false
+        // v5.10: an admin can pause someone's chat from the Control Center
+        && !(exists(/databases/$(database)/documents/users/$(mail()))
+          && get(/databases/$(database)/documents/users/$(mail())).data.get('chatMuted', false) == true);
+      allow update: if isStaff() && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+        || (resource.data.email == mail()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ae', 'al', 'ar']))
+        || ((resource.data.email == mail() || isAdmin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'text'])
+          && request.resource.data.deleted == true
+          && request.resource.data.text == '')
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'im'])
+          && request.resource.data.deleted == true)
+        // author edits own message
+        || (resource.data.email == mail() && resource.data.deleted == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500)
+        // pin a message
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned']))
+      );
+      allow delete: if false;
+    }
+
+    // Who is online, typing, and what they have seen
+    match /chatPresence/{email} {
+      allow read: if isStaff();
+      allow write: if isStaff() && email == mail()
+        && request.resource.data.keys().hasOnly(['ts', 'typ', 'seen', 'name', 'pic', 'd', 'n', 'md', 'mdd'])
+        && (request.resource.data.get('n', 0) is int && request.resource.data.get('n', 0) >= 0 && request.resource.data.get('n', 0) <= 600)
+        && (request.resource.data.get('md', 0) is int && request.resource.data.get('md', 0) >= 0 && request.resource.data.get('md', 0) <= 3)
+        && request.resource.data.get('pic', '') is string
+        && request.resource.data.get('pic', '').size() < 600;
+    }
+
+    // Full-size chat photos (TTL on expireAt)
+    match /chatMedia/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.email == mail()
+        && request.resource.data.d is string
+        && request.resource.data.d.size() <= 700000
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expireAt is timestamp
+        && request.resource.data.expireAt <= request.time + duration.value(30, 'd');
+      allow update: if false;
+      allow delete: if isStaff() && (resource.data.email == mail() || isAdmin());
+    }
+
+    // Full-size Team Feed photos (TTL on expireAt, about 60 days)
+    match /feedMedia/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.email == mail()
+        && request.resource.data.d is string
+        && request.resource.data.d.size() <= 700000
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expireAt is timestamp
+        && request.resource.data.expireAt <= request.time + duration.value(61, 'd');
+      allow update: if false;
+      allow delete: if isStaff() && (resource.data.email == mail() || isAdmin());
+    }
+
+    // ---------- v5.40 public profiles (Team Feed). Others may only add their own "love". ----------
+    match /profiles/{email} {
+      allow read: if isStaff();
+      allow create: if isStaff() && email == mail() && profOk() && request.resource.data.get('love', []).size() == 0;
+      allow update: if isStaff() && (
+        (email == mail() && profOk() && request.resource.data.get('love', []) == resource.data.get('love', []))
+        || (email != mail()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['love'])
+          && request.resource.data.love.hasAll(resource.data.get('love', []))
+          && request.resource.data.love.size() == resource.data.get('love', []).size() + 1
+          && mail() in request.resource.data.love));
+      allow delete: if isAdmin();
+    }
+    function profOk() {
+      let n = request.resource.data;
+      return n.keys().hasOnly(['name', 'pic', 'bg', 'favs', 'good', 'stk', 'eq', 'at', 'love'])
+        && n.get('name', '') is string && n.get('name', '').size() <= 120
+        && n.get('pic', '') is string && n.get('pic', '').size() < 600
+        && n.get('favs', []).size() <= 4 && n.get('good', []).size() <= 3
+        && n.get('stk', {}).keys().hasOnly(['kindness', 'moon']);
+    }
+
+    // ---------- v5.40 reports: admins read them, the reporter stays private ----------
+    match /reports/{docId} {
+      allow create: if isStaff()
+        && request.resource.data.by == mail()
+        && request.resource.data.post is string
+        && request.resource.data.keys().hasOnly(['post', 'by', 'at']);
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    // ---------- v5.40 shared handover notes, one doc per day ----------
+    match /handover/{day} {
+      allow read: if isStaff();
+      allow write: if isStaff()
+        && request.resource.data.keys().hasOnly(['items'])
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 20;
+      allow delete: if isAdmin();
+    }
+
+    match /chatLog/{docId} {
+      allow read: if isAdmin();
+      allow create: if isStaff() && request.resource.data.deletedBy == mail();
+      allow update, delete: if false;
+    }
+
+    match /inbox/{email} {
+      allow read: if isStaff() && email == mail();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['items'])
+        && request.resource.data.items.size() <= 60
+        && (email == mail() || request.resource.data.items.size() == 1);
+      allow update: if isStaff()
+        && request.resource.data.keys().hasOnly(['items'])
+        && request.resource.data.items.size() <= 60
+        && (email == mail() || request.resource.data.items.size() > resource.data.items.size());
+      allow delete: if isStaff() && email == mail();
+    }
+
+    match /announce/{doc} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // ---------- v4.10 refund ledger ----------
+    match /refunds/{docId} {
+      allow read: if isAdmin() || (isStaff() && resource.data.email == mail());
+      allow create: if isAdmin()
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 0;
+      allow update, delete: if false;
+    }
+
+    // ---------- v4.10 Daily spin state ----------
+    match /spins/{email} {
+      allow read: if isAdmin() || (isStaff() && email == mail());
+      allow create, update: if isStaff() && email == mail() && spinDocOk();
+      allow delete: if isAdmin();
+    }
+
+    // ---------- v3.74 purchase log (optional; not in the old file) ----------
+    // Publishing this block switches the purchase log on: every buy from
+    // then on is recorded and listed on the admin Activity tab. Delete the
+    // block to keep the log off - buying is unaffected either way.
+    match /shopLog/{docId} {
+      allow read: if isAdmin();
+      allow create: if isStaff()
+        && request.resource.data.get('email', '') == mail()
+        && request.resource.data.get('item', '') in shopDefault()
+        && request.resource.data.get('price', 0) is number
+        && request.resource.data.get('price', 0) > 0;
+      allow update, delete: if false;
+    }
+  }
+}

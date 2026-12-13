@@ -1,0 +1,292 @@
+      <!-- APPEARANCE -->
+      <div class="settings-panel" data-settings-panel="appearance">
+        <div class="ap-tabs" id="ap-tabs" role="tablist">
+          <button type="button" class="ap-tab active" data-aptab="look" role="tab">Look</button>
+          <button type="button" class="ap-tab" data-aptab="effects" role="tab">Effects</button>
+          <button type="button" class="ap-tab" data-aptab="layout" role="tab">Comfort</button>
+        </div>
+        <div class="ap-page" data-appage="look">
+          <div class="settings-group">
+            <h3>Mode</h3>
+            <div class="mode-seg" id="mode-seg">
+              <button type="button" class="mode-btn" data-mode="light">Light</button>
+              <button type="button" class="mode-btn" data-mode="dark">Dark</button>
+            </div>
+          </div>
+          <div class="settings-group">
+            <h3>Style</h3>
+            <p class="settings-note">Classic uses your palette. HUD is a sharp game menu look with an amber accent.</p>
+            <div class="style-picker" id="style-picker">
+              <button class="style-tile" type="button" data-style="classic" aria-label="Classic style">
+                <span class="style-preview style-preview-classic"></span><span class="style-name">Classic</span><span class="style-sub">27 palettes</span>
+              </button>
+              <button class="style-tile" type="button" data-style="hud" aria-label="HUD style">
+                <span class="style-preview style-preview-hud"></span><span class="style-name">HUD</span><span class="style-sub">Game menu look</span>
+              </button>
+            </div>
+          </div>
+        <div class="settings-group" id="grp-palette">
+          <h3>Color palette</h3>
+          <p class="settings-note">
+            27 looks. Each has its own light and dark variant.
+          </p>
+          <div class="cx-row"><label for="cx-acc" class="cx-lab"><b>Custom accent</b><span>Pick any colour. It wins over the palette and the background match.</span></label><input type="color" id="cx-acc" value="#e0a23a" aria-label="Custom accent colour" /><button type="button" class="btn ghost tiny" id="cx-acc-clear">Clear</button></div>
+          <div class="palette-picker" id="palette-picker">
+            <div class="pal-cat"><b>Single colour</b><span>One accent on a calm neutral base</span></div>
+            <div class="pal-grid">
+            <button class="palette-tile" type="button" data-palette="ink" aria-label="Ink">
+              <span class="pt-swatch" style="background: linear-gradient(135deg, #fafafa 0%, #111111 100%);"></span><span class="pt-name">Ink</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="azure" aria-label="Azure">
+              <span class="pt-swatch" style="background: linear-gradient(135deg, #f6f8fb 0%, #2563eb 100%);"></span><span class="pt-name">Azure</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="indigo" aria-label="Indigo">
+              <span class="pt-swatch" style="background: linear-gradient(135deg, #f7f7fb 0%, #4f46e5 100%);"></span><span class="pt-name">Indigo</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="violet" aria-label="Violet">
+              <span class="pt-swatch" style="background: linear-gradient(135deg, #f8f7fb 0%, #7c3aed 100%);"></span><span class="pt-name">Violet</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="teal" aria-label="Teal">
+              <span class="pt-swatch" style="background: linear-gradient(135deg, #f4f8f8 0%, #0d9488 100%);"></span><span class="pt-name">Teal</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="emerald" aria-label="Emerald">
+              <span class="pt-swatch" style="background: linear-gradient(135deg, #f5f8f6 0%, #059669 100%);"></span><span class="pt-name">Emerald</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="amber" aria-label="Amber">
+              <span class="pt-swatch" style="background: linear-gradient(135deg, #faf9f6 0%, #d97706 100%);"></span><span class="pt-name">Amber</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="ocean" aria-label="Ocean">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #eef3f8 0%,
+                      #38bdf8 100%
+                    );
+                  "></span><span class="pt-name">Ocean</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="sage" aria-label="Sage">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #f3f6f1 0%,
+                      #86c99a 100%
+                    );
+                  "></span><span class="pt-name">Sage</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="forest" aria-label="Forest">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #f2f5ef 0%,
+                      #2c6e49 55%,
+                      #4ade80 100%
+                    );
+                  "></span><span class="pt-name">Forest</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="peach" aria-label="Peach">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #fdf6f0 0%,
+                      #fb923c 60%,
+                      #e85a4f 100%
+                    );
+                  "></span><span class="pt-name">Peach</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="terracotta" aria-label="Terracotta">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #fdf8f5 0%,
+                      #d96c4d 100%
+                    );
+                  "></span><span class="pt-name">Terracotta</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="rosewood" aria-label="Rosewood">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #fbf3f3 0%,
+                      #a83d5c 60%,
+                      #e85a7a 100%
+                    );
+                  "></span><span class="pt-name">Rosewood</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="lilac" aria-label="Lilac">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #f6f3fa 0%,
+                      #8b6bb1 55%,
+                      #c4a0e0 100%
+                    );
+                  "></span><span class="pt-name">Lilac</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="slate" aria-label="Slate">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #f4f6f9 0%,
+                      #4a5f7a 100%
+                    );
+                  "></span><span class="pt-name">Slate</span>
+            </button>
+            </div>
+            <div class="pal-cat"><b>Rich themes</b><span>Deeper colours for dark rooms</span></div>
+            <div class="pal-grid">
+            <button class="palette-tile" type="button" data-palette="aurora" aria-label="Aurora">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #f5f5f7 0%,
+                      #c9a27e 100%
+                    );
+                  "></span><span class="pt-name">Aurora</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="mono" aria-label="Mono">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #fafafa 0%,
+                      #737373 60%,
+                      #dc2626 100%
+                    );
+                  "></span><span class="pt-name">Mono</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="midnight" aria-label="Midnight">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #0f0b1e 0%,
+                      #8b5cf6 55%,
+                      #22d3ee 100%
+                    );
+                  "></span><span class="pt-name">Midnight</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="mocha" aria-label="Mocha">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #f7f2ec 0%,
+                      #8b5e3c 55%,
+                      #d4a574 100%
+                    );
+                  "></span><span class="pt-name">Mocha</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="nord" aria-label="Nord">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #eceff4 0%,
+                      #5e81ac 55%,
+                      #88c0d0 100%
+                    );
+                  "></span><span class="pt-name">Nord</span>
+            </button>
+            <button class="palette-tile" type="button" data-palette="cyberpunk" aria-label="Cyberpunk">
+              <span class="pt-swatch" style="
+                    background: linear-gradient(
+                      135deg,
+                      #050308 0%,
+                      #ff3ba6 55%,
+                      #22d3ee 100%
+                    );
+                  "></span><span class="pt-name">Cyberpunk</span>
+            </button>
+            </div>
+          </div>
+        </div>
+          <div class="settings-group" id="grp-panels">
+            <h3>Panels &amp; background</h3>
+            <p class="settings-note">Make panels clearer or more solid. Blur softens your background picture.</p>
+            <div class="pn-row"><label for="pn-a">Panels</label><span class="pn-e">See-through</span><input type="range" id="pn-a" min="60" max="100" step="2" /><span class="pn-e">Solid</span><output id="pn-av"></output></div>
+            <div class="pn-row"><label for="pn-b">Background blur</label><span class="pn-e">None</span><input type="range" id="pn-b" min="0" max="24" step="1" /><span class="pn-e">Soft</span><output id="pn-bv"></output></div>
+            <div class="pn-row"><label for="pn-d">Background dim</label><span class="pn-e">Bright</span><input type="range" id="pn-d" min="0" max="80" step="2" /><span class="pn-e">Dark</span><output id="pn-dv"></output></div>
+            <label class="pn-match"><input type="checkbox" id="bg-match" /> <span><b>Match colours to my background</b> The accent colour follows your page background, including new ones.</span></label>
+            <div class="pn-pv" id="pn-pv"><b>Preview</b><span>This is how a panel looks on your background.</span></div>
+            <div class="settings-pair"><button class="btn ghost tiny" id="pn-reset" type="button">Reset panels</button></div>
+          </div>
+        </div>
+        <div class="ap-page" data-appage="effects" hidden>
+        <div class="settings-group">
+          <h3>Graphics quality</h3>
+          <p class="settings-note">
+            <strong>Auto</strong> picks for your PC and steps down by itself if it gets choppy. <strong>Full</strong> everything on.
+            <strong>Office PC</strong> lighter blur, no moving blobs. <strong>Minimal</strong> solid panels, no animation: best for slow workplace PCs.
+          </p>
+          <div class="perf-picker" id="perf-picker">
+            <button class="perf-tile" type="button" data-perf="auto" aria-label="Auto">
+              <span class="perf-preview perf-preview-auto"></span><span class="perf-name">Auto</span>
+            </button>
+            <button class="perf-tile" type="button" data-perf="full" aria-label="Full">
+              <span class="perf-preview perf-preview-full"></span><span class="perf-name">Full</span>
+            </button>
+            <button class="perf-tile" type="button" data-perf="reduced" aria-label="Office PC">
+              <span class="perf-preview perf-preview-reduced"></span><span class="perf-name">Office PC</span>
+            </button>
+            <button class="perf-tile" type="button" data-perf="off" aria-label="Minimal">
+              <span class="perf-preview perf-preview-off"></span><span class="perf-name">Minimal</span>
+            </button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h3>Animated background</h3>
+          <div class="bg-picker" id="bg-picker" style="grid-template-columns: repeat(3, 1fr)">
+            <button class="bg-tile" type="button" data-bg="orbs" aria-label="Aurora">
+              <span class="bg-preview bg-preview-orbs"></span><span class="bg-name">Aurora</span>
+            </button>
+            <button class="bg-tile" type="button" data-bg="points" aria-label="LiDAR">
+              <span class="bg-preview bg-preview-points"></span><span class="bg-name">LiDAR</span>
+            </button>
+            <button class="bg-tile" type="button" data-bg="grid" aria-label="Grid">
+              <span class="bg-preview bg-preview-grid"></span><span class="bg-name">Grid</span>
+            </button>
+            <button class="bg-tile" type="button" data-bg="plasma" aria-label="Plasma">
+              <span class="bg-preview bg-preview-orbs" style="filter: blur(2px) saturate(200%)"></span><span
+                class="bg-name">Plasma</span>
+            </button>
+          </div>
+        </div>
+        <div class="settings-group" id="grp-motion">
+          <h3>Motion</h3>
+          <label class="cx-chk"><input type="checkbox" id="cx-comet" /> <span><b>Mythic cursor</b><em id="cx-comet-note">Win one from the Daily spin in the Shop.</em></span></label>
+          <label class="cx-chk"><input type="checkbox" id="cx-drops" /> <span><b>Good-drop alerts</b><em>A small pop-up when a teammate pulls something rare.</em></span></label>
+          <label class="cx-chk"><input type="checkbox" id="cx-vid" /> <span><b>Pause background video</b>Saves power on slow PCs. Pictures are not affected.</span></label>
+        </div>
+        </div>
+        <div class="ap-page" data-appage="layout" hidden>
+        <div class="settings-group">
+          <h3>UI size</h3>
+          <p class="settings-note">Make everything bigger or smaller.</p>
+          <div class="cx-radios" role="radiogroup" aria-label="UI size">
+            <label><input type="radio" name="cx-zoom" value="0.9" /> 90%</label><label><input type="radio" name="cx-zoom" value="1" /> 100%</label><label><input type="radio" name="cx-zoom" value="1.1" /> 110%</label><label><input type="radio" name="cx-zoom" value="1.25" /> 125%</label>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h3>Capture</h3>
+          <label class="cx-chk"><input type="checkbox" id="cx-upnext" /> <span><b>Open "Up next" at start</b>Show the waiting tasks without a click.</span></label>
+          <label class="cx-chk"><input type="checkbox" id="cx-sticky" /> <span><b>Keep buttons on screen</b>Copy &amp; Log stays at the bottom while you scroll a card.</span></label>
+        </div>
+        <div class="settings-group">
+          <h3>Easier to read</h3>
+          <label class="cx-chk"><input type="checkbox" id="cx-hc" /> <span><b>High contrast</b>Brighter text and stronger lines.</span></label>
+        </div>
+        <div class="settings-group">
+          <h3>Density</h3>
+          <div class="density-picker" id="density-picker">
+            <button class="density-tile" type="button" data-density="comfortable" aria-label="Comfortable density">
+              <span class="density-preview"></span><span class="density-name">Comfortable</span>
+            </button>
+            <button class="density-tile" type="button" data-density="compact" aria-label="Compact density">
+              <span class="density-preview density-preview-compact"></span><span class="density-name">Compact</span>
+            </button>
+          </div>
+        </div>
+          <div class="settings-group">
+            <h3>Reset</h3>
+            <p class="settings-note">Puts style, palette, graphics and density back to the defaults.</p>
+            <div class="settings-pair"><button class="btn ghost tiny danger-text" id="appearance-reset" type="button">Reset appearance</button></div>
+          </div>
+        </div>
+      </div>
+

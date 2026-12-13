@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-palette="aurora" data-style="classic" data-density="comfortable" data-perf="auto">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Aura · by rksaa</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23C9A27E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2 2 7v10l10 5 10-5V7z'/%3E%3Cpath d='M2 7l10 5 10-5'/%3E%3Cpath d='M12 12v10'/%3E%3C/g%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#18181A" />
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
+      rel="stylesheet" />
+    <style>
+@@include(styles/00-critical.css)
+    </style>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+@@include(styles/01-base.css)
+  </style>
+
+  <style>
+@@include(styles/app/01-core.css)
+@@include(styles/app/02-components.css)
+@@include(styles/app/03-shop-settings-hud.css)
+@@include(styles/app/04-navbar-fab-popovers.css)
+@@include(styles/app/05-capture-card.css)
+@@include(styles/app/06-copy-calendar-dashboard.css)
+@@include(styles/app/07-backgrounds-toasts.css)
+@@include(styles/app/08-notes-settings-light.css)
+@@include(styles/app/09-activity-loghistory-appearance.css)
+@@include(styles/app/10-topbar-chat-feed-palettes.css)
+@@include(styles/app/11-aura-tour-help-shop.css)
+@@include(styles/app/12-media-chat-viewer.css)
+@@include(styles/app/13-chatadmin-feed-library-splash.css)
+@@include(styles/app/14-legacy-vault.css)
+@@include(styles/app/15-packs-glass-adminshop.css)
+    </style>
+<script>(function(){try{var r=document.documentElement,g=function(k){return localStorage.getItem(k)};var z=g("aura.cx.zoom");if(z&&z!=="1")r.style.zoom=z;if(g("aura.cx.hc")==="1")r.setAttribute("data-hc","");if(g("aura.cx.sticky")==="0")r.setAttribute("data-nosticky","");if(g("aura.cx.vid")==="1")r.setAttribute("data-novid","");var a=g("aura.accent");if(a){r.style.setProperty("--accent",a);r.setAttribute("data-cacc","")}}catch(e){}})();</script>
+<script>(function(){try{var h=localStorage.getItem("sc3tf.style")||"";if(h.indexOf("hud")>=0)document.documentElement.setAttribute("data-hud","")}catch(e){}})();</script>
+<script>(function(){try{var v=JSON.parse(localStorage.getItem("aura.pnl.v1")||"null");if(!v)return;var r=document.documentElement.style;if(v.a!=null)r.setProperty("--panel-a",(v.a/100)+"");if(v.b!=null)r.setProperty("--pg-user",v.b+"px");if(v.d!=null)r.setProperty("--pg-dim",(v.d/100)+"")}catch(e){}})();</script>
+<style id="aurafx-css">
+@@include(styles/effects/aurafx.css)
+</style>
+<style id="aura530-css">
+@@include(styles/releases/v530-classic-moments.css)
+</style>
+<style id="aura540-css">
+@@include(styles/releases/v540-spin-reveals.css)
+@@include(styles/releases/v540-overdrive.css)
+@@include(styles/releases/v540-team-feed.css)
+</style>
+</head>
+
+<body>
+@@include(html/splash.html)
+@@include(html/background-layers.html)
+
+  <div class="app">
+@@include(html/header.html)
+
+    <main>
+      <div class="wrap">
+@@include(html/views/capture.html)
+
+@@include(html/views/dashboard.html)
+      </div>
+@@include(html/views/team-feed.html)
+
+      <section class="view" id="view-shop" role="tabpanel" aria-labelledby="tab-shop"><div id="shop-page" class="shop-page"></div></section>
+@@include(html/views/admin.html)
+    </main>
+
+    <footer class="app-footer">
+      <span class="wm"><span class="wm-mark" style="
+              font-family: &quot;Outfit&quot;, sans-serif;
+              text-transform: uppercase;
+            ">Aura</span><span>· built by rksaa · © 2026 All Rights Reserved</span></span>
+    </footer>
+  </div>
+
+@@include(html/fab.html)
+
+  <div class="scrim" id="scrim"></div>
+@@include(html/settings/drawer.html)
+
+@@include(html/overlays.html)
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script>
+@@include(js/app/00-header.js)
+@@include(js/app/01-config.js)
+@@include(js/app/02-storage.js)
+@@include(js/app/03-ui-engine.js)
+@@include(js/app/04-auth.js)
+@@include(js/app/05-state-utils.js)
+@@include(js/app/06-capture-queue.js)
+@@include(js/app/07-dashboard.js)
+@@include(js/app/08-cross-pc-safety.js)
+@@include(js/app/09-admin-dashboard.js)
+@@include(js/app/10-events-bindings.js)
+@@include(js/feed/notes-board.js)
+@@include(js/feed/team-together.js)
+@@include(js/chat/media.js)
+@@include(js/chat/image-viewer.js)
+@@include(js/chat/chat-admin.js)
+@@include(js/chat/team-chat.js)
+@@include(js/app/11-notifications.js)
+@@include(js/aura/01-levels-overdrive.js)
+@@include(js/aura/02-profile-frames.js)
+@@include(js/aura/03-shop-core.js)
+@@include(js/aura/04-daily-spin.js)
+@@include(js/aura/05-mythic-cursors.js)
+@@include(js/aura/06-reason-match.js)
+@@include(js/aura/07-achievements.js)
+@@include(js/aura/08-loadouts.js)
+@@include(js/aura/09-new-items-wishlist.js)
+@@include(js/aura/10-gift-shop-page.js)
+@@include(js/aura/11-shop-admin.js)
+@@include(js/aura/12-team-helpers.js)
+@@include(js/aura/13-navbar-effects.js)
+@@include(js/aura/14-packs.js)
+@@include(js/aura/15-appraiser.js)
+@@include(js/aura/16-refunds.js)
+@@include(js/aura/17-admin-page.js)
+@@include(js/app/12-profile-photo.js)
+  </script>
+
+@@include(html/login.html)
+<script>
+@@include(js/addons/profile-menu.js)
+  </script>
+  <script>
+@@include(js/addons/quick-guide.js)
+  </script>
+<script>
+@@include(js/addons/phone-mode.js)
+</script>
+<script>
+@@include(js/addons/panel-sliders.js)
+</script>
+<script>
+@@include(js/addons/settings-page.js)
+</script>
+<script>
+@@include(js/addons/bg-match.js)
+</script>
+<script>
+@@include(js/addons/smil-pause.js)
+</script>
+<script>
+@@include(js/addons/comfort.js)
+</script>
+<script>
+@@include(js/addons/prefs-sync.js)
+</script>
+<style>
+@@include(styles/admin/control-center.css)
+</style>
+<script>
+@@include(js/platform/app-config.js)
+</script>
+<script>
+@@include(js/platform/control-center.js)
+</script>
+
+<script>
+@@include(js/platform/aurafx.js)
+</script>
+<script>
+@@include(js/addons/settings-peek.js)
+</script>
+</body>
+
+</html>
