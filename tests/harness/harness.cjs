@@ -150,7 +150,7 @@ function seedScript(o) {
 }
 
 async function openPage(browser, base, opts) {
-  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: opts.viewport || { width: 1440, height: 900 }, deviceScaleFactor: 1, permissions: ['clipboard-read', 'clipboard-write'] });
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: opts.viewport || { width: 1440, height: 900 }, deviceScaleFactor: 1, permissions: ['clipboard-read', 'clipboard-write'], recordVideo: opts.recordVideo ? { dir: opts.recordVideo } : undefined });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', function (e) { const l = String(e.stack || '').split('\n').slice(0, 3).join(' | ').replace(/http:\/\/127\.0\.0\.1:\d+\//g, ''); errors.push('pageerror: ' + e.message + ' @ ' + l); });
@@ -163,6 +163,12 @@ async function openPage(browser, base, opts) {
   page.on('response', function (r) { if (r.status() >= 400) errors.push('http ' + r.status() + ' ' + r.url()); });
   await page.route('https://accounts.google.com/gsi/client', function (r) { r.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.google={accounts:{id:{initialize(){},renderButton(){},disableAutoSelect(){},prompt(){}},oauth2:{initTokenClient(){return{request(){}}}}}};' }); });
   const user = Object.assign({ me: ME, name: 'Smoke Tester', firstName: 'Smoke', meObj: {}, p: P }, opts.user || {});
+  await page.addInitScript(function () {
+    if (window.__headedReview) return; window.__headedReview = true;
+    const add = function () { const d = document.createElement('i'); d.className = '__test_cursor'; document.documentElement.appendChild(d); document.addEventListener('mousemove', function (e) { d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; }); document.addEventListener('mousedown', function (e) { const r = document.createElement('i'); r.className = '__test_ripple'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px'; document.documentElement.appendChild(r); setTimeout(function () { r.remove(); }, 500); }); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+  });
+  await page.addStyleTag({ content: '.__test_cursor{position:fixed;z-index:2147483647;width:10px;height:10px;margin:-5px;border:2px solid #fff;border-radius:50%;background:#e0a23a;pointer-events:none;transform:translate(-50%,-50%)}.__test_ripple{position:fixed;z-index:2147483646;width:20px;height:20px;margin:-10px;border:2px solid #e0a23a;border-radius:50%;pointer-events:none;animation:__test_ripple .5s ease-out both}@keyframes __test_ripple{to{transform:scale(4);opacity:0}}' });
   await page.addInitScript(seedScript(opts), user);
   await page.addInitScript(function () { try { sessionStorage.setItem('aura.splash', '1'); localStorage.setItem('aura.guide', '1'); localStorage.setItem('aura.guide.off', '1'); } catch (e) {} });
   if (opts.instrument) {
@@ -188,7 +194,7 @@ async function launch(opts) {
   opts = opts || {};
   const DIR = path.resolve(opts.dir || require('path').join(__dirname,'../../dist'));
   const srv = await staticServer(DIR), base = srv.url;
-  const browser = await chromium.launch({ headless: process.env.HEADED !== '1' });
+  const browser = await chromium.launch({ headless: process.env.HEADED !== '1', slowMo: process.env.SLOWMO === '1' ? 120 : 0 });
   const first = await openPage(browser, base, opts);
   return {
     base: base, browser: browser, ctx: first.ctx, page: first.page, errors: first.errors, dir: DIR, rtdb: RT,

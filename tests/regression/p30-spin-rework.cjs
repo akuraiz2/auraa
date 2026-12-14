@@ -3,7 +3,7 @@ const path = require('path');
 (async () => {
   const out = process.env.SS || path.join(__dirname, '../output/spin-rework');
   const fs = require('fs'); fs.mkdirSync(out, { recursive: true });
-  const h = await H.launch({ dir: path.join(__dirname, '../../dist'), viewport: { width: 1366, height: 768 } });
+  const h = await H.launch({ dir: path.join(__dirname, '../../dist'), viewport: { width: 1366, height: 768 }, recordVideo: process.env.VIDEO === '1' ? out : undefined });
   const p = h.page;
   await p.emulateMedia({ reducedMotion: 'no-preference' });
   await p.evaluate(() => { document.querySelectorAll('.tour-ov,.qg').forEach(e => e.remove()); document.documentElement.setAttribute('data-perf', 'full'); document.getElementById('tab-shop').hidden = false; });

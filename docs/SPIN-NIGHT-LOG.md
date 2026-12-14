@@ -1,7 +1,12 @@
 # Spin night log
 
 ## Morning report
-Pending. Work is running on branch `spin-rework`; no changes are pushed to `main`.
+- Reworked Daily Spin wheel and reel stopping on branch `spin-rework`.
+- Added phased rAF motion: launch, cruise, staged brake, creep, and settle. Added 5–9 turns, finish-style/curve history, short Minimal/reduced motion, hidden-tab completion, and saved-result recovery.
+- Measured the real winning wheel path and reel card after stop. Re-measures on redraw, resize, and font-ready. Reel winner centers under the pointer and stays inside the clipped strip.
+- Tested with fake Firebase only. `npm run release`: 27 passed, 0 failed. Focused `p30-spin-rework`: landing markers, reel bounds/center, 1366/1024 screenshots, reload recovery, Minimal mode, and 4× CPU long-task check passed. Headed review passed with screenshots and video at `tests/output/spin-rework-video/`.
+- Untested: real Firebase and rules, real sign-in, real phones, slow office PCs, 300 forced spins per tier/style, 100-random pixel-boundary matrix, and a full five-spin-per-view recording.
+- Risks: the browser still decides the animation path; the transaction result remains authoritative. Existing unrelated comet canvas errors were not changed.
 
 ## Steps
 - Read project rules, code map, data model, economy, design system, changelog, and spin brief.
