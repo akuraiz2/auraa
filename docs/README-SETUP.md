@@ -1,3 +1,5 @@
+> OLD. Use docs/13-NEW-CHAT-START.md for the current setup.
+
 # Set up the "Aura - by rksaa" Claude project
 
 ## 1. Fill the New project form
