@@ -12,7 +12,7 @@ const INC = /^@@include\((.+)\)$/;
 
 export function stitch(file = "index.html", seen = []) {
   if (seen.includes(file)) throw new Error("Include loop: " + [...seen, file].join(" -> "));
-  const text = readFileSync(join(SRC, file), "utf8");
+  const text = readFileSync(join(SRC, file), "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
   return text.split("\n").map((line) => {
     const m = line.match(INC);
     if (!m) return line;
