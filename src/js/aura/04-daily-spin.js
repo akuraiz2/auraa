@@ -2,14 +2,24 @@
       const COMET = "x_comet";
       const W_TIERS = [["com", "Common", 60], ["unc", "Uncommon", 25], ["rar", "Rare", 10], ["epi", "Epic", 4], ["leg", "Legendary", 0.9], ["myt", "Mythic", 0.1]];
       const W_SEG = ["com", "unc", "com", "rar", "com", "unc", "epi", "com", "unc", "leg", "com", "myt"];
-      const W_LBL = { com: "Aura", unc: "Aura+", rar: "Rare", epi: "Epic", leg: "Legend", myt: "Mythic" };
-      const W_PAID = [25000, 40000, 60000]; let W_PITY_L = 60, W_PITY_M = 300, W_PER = 15, W_MAXF = 4;
+      const W_LBL = { com: "Common", unc: "Uncommon", rar: "Rare", epi: "Epic", leg: "Legendary", myt: "Mythic" };
+      const W_DUPE = { com: 5000, unc: 25000, rar: 75000, epi: 150000, leg: 500000, myt: 1000000 };
+      const SPIN_LEG = [
+        { id: "l_halo", name: "Golden Halo", slot: "ring", price: 0, spinOnly: true },
+        { id: "l_storm", name: "Storm Crown", slot: "ring", price: 0, spinOnly: true },
+        { id: "l_prism", name: "Prism Orbit", slot: "ring", price: 0, spinOnly: true },
+        { id: "l_ember", name: "Ember Name", slot: "nm", price: 0, spinOnly: true },
+        { id: "l_aurora", name: "Aurora Page", slot: "pg", price: 0, spinOnly: true },
+        { id: "l_crown", name: "Crown Badge", slot: "bd", price: 0, spinOnly: true }
+      ];
+      const W_PAID = [25000, 40000, 60000]; let W_PAID_MORE = 60000, W_PITY_L = 60, W_PITY_M = 300, W_PER = 15, W_MAXF = 50;
       // v5.10 the Control Center can change every number below (config/app.eco); same defaults when it is empty
       function ecoSync() {
         const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null; if (!E) return;
         (E.odds || []).forEach(function (o, i) { if (W_TIERS[i] && isFinite(o)) W_TIERS[i][2] = Number(o); });
         (E.paid || []).forEach(function (x, i) { if (i < 3 && isFinite(x)) W_PAID[i] = Number(x); });
-        W_PITY_L = E.pityL || 60; W_PITY_M = E.pityM || 300; W_PER = E.perTasks || 15; W_MAXF = E.maxFree || 4;
+        W_PAID_MORE = isFinite(E.paidMore) && Number(E.paidMore) >= 0 ? Number(E.paidMore) : 60000;
+        W_PITY_L = E.pityL || 60; W_PITY_M = E.pityM || 300; W_PER = E.perTasks || 15; W_MAXF = Math.min(50, E.maxFree || 50);
         (E.gameMult || []).forEach(function (x, i) { if (i < 3 && isFinite(x)) RM_MULT[i] = Number(x); });
         RM_MAX = E.gameMax || 3000;
         const G = E.game || {}, cl = function (v, a, b, d) { v = Math.round(Number(v)); return isFinite(v) && v >= a ? Math.min(b, v) : d; };
@@ -20,13 +30,14 @@
       let wS = null, wSpin = false, wRot = 0, wLast = null, wLoad = false, wJust = false;
       function wDay() { return tzDateKey(Date.now()); }
       function wTasksToday() { const k = wDay(); return (state.logEntries || []).filter(function (e) { return e && e.syncStatus !== "Voided" && tzDateKey(Date.parse(e.loggedAtISO || e.startISO) || 0) === k; }).length; }
-      function wNorm(x) { x = x || {}; const today = wDay(); const o = { day: x.day || today, used: +x.used || 0, paid: +x.paid || 0, pL: +x.pL || 0, pM: +x.pM || 0, total: +x.total || 0, hist: Array.isArray(x.hist) ? x.hist.slice(0, 12) : [] }; if (o.day !== today) { o.day = today; o.used = 0; o.paid = 0; } return o; }
-      function wAvail(x) { ecoSync(); const v = wNorm(x || wS), n = wTasksToday(), earned = n > 0 ? 1 + Math.min(W_MAXF - 1, Math.floor(n / W_PER)) : 0; return { tasks: n, earned: earned, free: Math.max(0, earned - v.used), paidUsed: v.paid, nextPrice: v.paid < W_PAID.length ? W_PAID[v.paid] : 0, toBonus: n > 0 && earned < W_MAXF ? W_PER - (n % W_PER) : 0, v: v }; }
+      function wNorm(x) { x = x || {}; const today = wDay(); const o = { day: x.day || today, used: +x.used || 0, paid: +x.paid || 0, pL: +x.pL || 0, pM: +x.pM || 0, total: +x.total || 0, hist: Array.isArray(x.hist) ? x.hist.slice(0, 30) : [] }; if (o.day !== today) { o.day = today; o.used = 0; o.paid = 0; } return o; }
+      function wAvail(x) { ecoSync(); const v = wNorm(x || wS), n = wTasksToday(), earned = n > 0 ? 1 + Math.min(W_MAXF - 1, Math.floor(n / W_PER)) : 0; return { tasks: n, earned: earned, free: Math.max(0, earned - v.used), paidUsed: v.paid, nextPrice: v.paid < W_PAID.length ? W_PAID[v.paid] : W_PAID_MORE, unlimited: v.paid >= W_PAID.length, toBonus: n > 0 && earned < W_MAXF ? W_PER - (n % W_PER) : 0, v: v }; }
       function wLoadState() {
         const m = meE(); if (!m || typeof db === "undefined" || wLoad) return; wLoad = true;
         db.collection("spins").doc(m).get().then(function (d) { wS = wNorm(d.exists ? d.data() : null); }).catch(function () { wS = wNorm(null); }).then(function () { wLoad = false; if (window.__invDraw) window.__invDraw(); });
       }
-      function wPool(owned, min, max, slots) { return ITEMS.filter(function (x) { return x.id !== "hanko" && x.slot !== "cursor" && owned.indexOf(x.id) < 0 && offList().indexOf(x.id) < 0 && (Number(x.price) || 0) > min && (Number(x.price) || 0) <= max && (!slots || slots.indexOf(x.slot) >= 0); }); }
+      function wPool(owned, min, max, slots) { return ITEMS.filter(function (x) { return x.id !== "hanko" && x.slot !== "cursor" && (Number(x.price) || 0) > min && (Number(x.price) || 0) <= max && (!slots || slots.indexOf(x.slot) >= 0); }); }
+      function wItemPool(owned, list) { return list.filter(function (x) { return owned.indexOf(x.id) < 0 && offList().indexOf(x.id) < 0; }); }
       function wPick(a) { return a[Math.floor(Math.random() * a.length)]; }
       function wPts(lo, hi) { return Math.round((lo + Math.random() * (hi - lo)) / 500) * 500; }
       function wRoll(v, owned) {
@@ -36,12 +47,20 @@
         tier = tier || "com";
         let item = null, pts = 0;
         if (tier === "com") pts = wPts(2000, 8000);
-        else if (tier === "unc") { const c = wPool(owned, 0, 120000, ["nm", "bd", "tt", "bub"]); if (c.length && Math.random() < 0.3) item = wPick(c); else pts = wPts(10000, 25000); }
+        else if (tier === "unc") { const all = wPool(owned, 0, 120000, ["nm", "bd", "tt", "bub"]), c = wItemPool(owned, all); if (c.length && Math.random() < 0.3) item = wPick(c); else if (!c.length && all.length && Math.random() < 0.3) item = wPick(all); else pts = wPts(10000, 25000); }
         else if (tier === "rar") pts = wPts(40000, 80000);
-        else if (tier === "epi") { const c = wPool(owned, 120000, 300000, ["ring", "deco"]); if (c.length && Math.random() < 0.5) item = wPick(c); else pts = 150000; }
-        else if (tier === "leg") { const c = wPool(owned, 300000, 750000, ["ring"]).concat(wPool(owned, 300000, 900000, ["pg", "deco"])); if (c.length) item = wPick(c); else pts = 500000; }
-        else { const fm = MYTH_ID.filter(function (id) { return owned.indexOf(id) < 0; }); if (fm.length) { const id = wPick(fm); item = { id: id, name: mythName(id), price: 0, slot: "cursor" }; } else pts = 1000000; }
-        return { tier: tier, item: item, pts: pts };
+        else if (tier === "epi") { const all = wPool(owned, 300000, 600000, ["ring", "deco"]), c = wItemPool(owned, all); if (c.length && Math.random() < 0.5) item = wPick(c); else if (!c.length && all.length && Math.random() < 0.5) item = wPick(all); else pts = 150000; }
+        else if (tier === "leg") {
+          const exclusive = wItemPool(owned, SPIN_LEG), exclusiveAll = SPIN_LEG, shopAll = wPool(owned, 300000, 900000, ["ring", "pg", "deco"]), shop = wItemPool(owned, shopAll);
+          if (exclusive.length && Math.random() < 0.8) item = wPick(exclusive);
+          else if (shop.length) item = wPick(shop);
+          else if (exclusive.length) item = wPick(exclusive);
+          else if (shopAll.length) item = wPick(shopAll);
+          else if (exclusiveAll.length) item = wPick(exclusiveAll);
+          else pts = W_DUPE.leg;
+        }
+        else { const fm = MYTH_ID.filter(function (id) { return owned.indexOf(id) < 0; }); if (fm.length) { const id = wPick(fm); item = { id: id, name: mythName(id), price: 0, slot: "cursor" }; } else pts = W_DUPE.myt; }
+        return { tier: tier, item: item, pts: pts, dupe: item && owned.indexOf(item.id) >= 0 ? W_DUPE[tier] : 0 };
       }
       function wSpinNow(paid) {
         const m = meE(); if (!m || typeof db === "undefined" || wSpin) return;
@@ -54,15 +73,16 @@
           return Promise.all([tx.get(uref), tx.get(sref)]).then(function (gs) {
             const d = gs[0].exists ? gs[0].data() : {}, v = wNorm(gs[1].exists ? gs[1].data() : null), av = wAvail(v);
             const total = Number(d.aura) || 0, spent = Number(d.auraSpent) || 0, owned = Array.isArray(d.auraOwned) ? d.auraOwned.slice() : [];
-            const cost = paid ? (v.paid < W_PAID.length ? W_PAID[v.paid] : -1) : 0;
+            const cost = paid ? (v.paid < W_PAID.length ? W_PAID[v.paid] : W_PAID_MORE) : 0;
             if ((!paid && av.free <= 0) || cost < 0 || total - spent < cost) return { ok: false };
             const res = wRoll(v, owned), upd = {};
             if (res.pts) upd.aura = total + res.pts;
             if (cost) upd.auraSpent = spent + cost;
-            if (res.item) { owned.push(res.item.id); upd.auraOwned = owned; const pd = Object.assign({}, d.auraPaid || {}); pd[res.item.id] = Math.round((Number(res.item.price) || 0) * 0.8); upd.auraPaid = pd; }
+            if (res.item && owned.indexOf(res.item.id) < 0) { owned.push(res.item.id); upd.auraOwned = owned; const pd = Object.assign({}, d.auraPaid || {}); pd[res.item.id] = Math.round((Number(res.item.price) || 0) * 0.8); upd.auraPaid = pd; }
+            if (res.dupe) upd.aura = total + res.dupe;
             const nv = Object.assign({}, v, { total: v.total + 1, pL: res.tier === "leg" || res.tier === "myt" ? 0 : v.pL + 1, pM: res.tier === "myt" ? 0 : v.pM + 1 });
             if (paid) nv.paid = v.paid + 1; else nv.used = v.used + 1;
-            nv.hist = [{ at: Date.now(), t: res.tier, x: res.item ? res.item.name : fmt(res.pts) + " aura" }].concat(v.hist).slice(0, 12);
+            nv.hist = [{ at: Date.now(), t: res.tier, x: res.dupe ? "Duplicate → " + fmt(res.dupe) + " aura" : res.item ? res.item.name : fmt(res.pts) + " aura", dupe: res.dupe || 0, cost: cost }].concat(v.hist).slice(0, 30);
             if (Object.keys(upd).length) tx.set(uref, upd, { merge: true });
             tx.set(sref, nv);
             return { ok: true, res: res, nv: nv, upd: upd };
@@ -70,6 +90,7 @@
         }).then(function (r) {
           if (!r || !r.ok) { wSpin = false; toast("That spin is not available. Try again.", "warn", 3000); if (window.__invDraw) window.__invDraw(); return; }
           wS = r.nv; if (r.upd.aura != null) st.total = r.upd.aura; if (r.upd.auraSpent != null) st.spent = r.upd.auraSpent; if (r.upd.auraOwned) st.owned = r.upd.auraOwned; saveSt(); syncSelf();
+          try { db.collection("spinLog").add({ by: m, at: firebase.firestore.FieldValue.serverTimestamp(), tier: r.res.tier, prize: r.res.dupe ? "Duplicate → " + r.res.dupe + " Aura" : r.res.item ? r.res.item.name : "+" + r.res.pts + " Aura", cost: paid ? (r.nv.paid > 3 ? W_PAID_MORE : W_PAID[r.nv.paid - 1]) : 0, dupe: r.res.dupe || 0, pL: r.nv.pL, pM: r.nv.pM }).catch(function () { }); } catch (_) { }
           wLast = r.res; wAnimate(r.res.tier);
         }).catch(function (e) { console.warn("spin", e); wSpin = false; toast("Could not spin. Check your connection.", "error", 3000); if (window.__invDraw) window.__invDraw(); });
       }
@@ -137,19 +158,19 @@
       function wheelHTML(spi) {
         if (!wS && !wLoad) wLoadState();
         const a = wAvail(), v = a.v, ownC = (st.owned || []).indexOf(COMET) >= 0, trailOn = cometOn();
-        const res = wLast && !wSpin ? '<div class="wh-res t-' + wLast.tier + '"><span class="sp-eyebrow">' + (W_TIERS.filter(function (x) { return x[0] === wLast.tier; })[0] || ["", ""])[1] + '</span><b>' + (wLast.item ? esc(wLast.item.name) : "+" + fmt(wLast.pts) + " aura") + '</b><span>' + (wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "A mythic cursor is yours." : "Added to your items. Equip it in the shop.") : "Added to your balance.") + '</span></div>' : "";
+        const res = wLast && !wSpin ? '<div class="wh-res t-' + wLast.tier + '"><span class="sp-eyebrow">' + (W_TIERS.filter(function (x) { return x[0] === wLast.tier; })[0] || ["", ""])[1] + '</span><b>' + (wLast.dupe ? "Duplicate → " + fmt(wLast.dupe) + " aura" : wLast.item ? esc(wLast.item.name) : "+" + fmt(wLast.pts) + " aura") + '</b><span>' + (wLast.dupe ? "Converted back to Aura. Nothing was lost." : wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "A mythic cursor is yours." : "Added to your items. Equip it in the shop.") : "Added to your balance.") + '</span></div>' : "";
         const btn = a.free > 0 ? '<button type="button" class="sp-btn pri wh-go" data-spin="free"' + (wSpin ? " disabled" : "") + '>Spin now<span>' + a.free + ' free</span></button>'
-          : a.nextPrice ? '<button type="button" class="sp-btn wh-go" data-spin="paid"' + (wSpin || balance() < a.nextPrice ? " disabled" : "") + '>Spin for ' + compact(a.nextPrice) + '</button>' : '<button type="button" class="sp-btn wh-go" disabled>Done for today</button>';
+          : '<button type="button" class="sp-btn wh-go" data-spin="paid"' + (wSpin || balance() < a.nextPrice ? " disabled" : "") + '>' + (a.unlimited ? "Spin with Aura" : "Spin for " + compact(a.nextPrice)) + '<span>' + compact(a.nextPrice) + ' · no daily cap</span></button>';
         const why = !a.tasks ? "Log your first task today to unlock a free spin." : a.free > 0 ? "Free spins today: " + a.free + "." : a.toBonus ? "Log " + a.toBonus + " more tasks for a bonus spin." : "All free spins used. Back tomorrow.";
         const view = spinView(), isReel = view === "reel", stage = isReel ? reelHTML() : neonHTML(a); wJust = false;
         return '<div class="wh wn' + (isReel ? " is-reel" : "") + '"><div class="wh-stage">' + stage + '</div>' +
           '<div class="wh-side"><div class="wn-top"><span class="sp-eyebrow">Daily spin</span><div class="wn-mode" role="group" aria-label="Spin style">' + [["wheel", "Wheel"], ["reel", "Reel"]].map(function (m) { return '<button type="button" data-wmode="' + m[0] + '" class="' + (view === m[0] ? "on" : "") + '" aria-pressed="' + (view === m[0]) + '">' + m[1] + '</button>'; }).join("") + '</div></div><h2>Spin for aura and rare looks</h2><p class="wh-why">' + why + '</p>' + btn + res +
-          '<div class="wh-stats"><div><span>Tasks today</span><b>' + a.tasks + '</b></div><div><span>Spins earned</span><b>' + a.earned + ' / ' + W_MAXF + '</b></div><div><span>Paid spins</span><b>' + v.paid + ' / 3</b></div></div>' +
+          '<div class="wh-stats"><div><span>Tasks today</span><b>' + a.tasks + '</b></div><div><span>Spins earned</span><b>' + a.earned + ' / ' + W_MAXF + '</b></div><div><span>Paid spins</span><b>' + v.paid + '</b></div></div>' +
           '<div class="wh-pity"><div><span>Legendary guaranteed in</span><b>' + Math.max(1, W_PITY_L - v.pL) + ' spins</b></div><span class="sp-track"><i style="width:' + Math.round(v.pL / W_PITY_L * 100) + '%"></i></span>' +
           '<div><span>Mythic guaranteed in</span><b>' + Math.max(1, W_PITY_M - v.pM) + ' spins</b></div><span class="sp-track myt"><i style="width:' + Math.round(v.pM / W_PITY_M * 100) + '%"></i></span></div>' +
           '<div class="wh-myths"><span class="sp-eyebrow">Mythic cursors · only from the spin</span>' + MYTHS.map(function (m) { const own = owns(m[0]), on = own && cometOn() && curActive() === m[0]; return '<div class="wm-row"><span class="wm-pv k-' + m[0] + '"></span><div><b>' + m[1] + '</b><span>' + m[2] + '</span></div><span class="wh-cact">' + (own ? '<button type="button" class="sp-btn' + (on ? " pri" : "") + '" data-cur="' + (on ? "" : m[0]) + '">' + (on ? "On" : "Use") + '</button>' : '<button type="button" class="sp-btn" data-comet-try="' + m[0] + '">Try 15 s</button><span class="sp-tier wh-unb">Unbuyable</span>') + '</span></div>'; }).join("") + '</div>' +
           '</div></div>' +
-          '<div class="wh-rates"><h3>Drop rates</h3><div class="wh-rgrid">' + W_TIERS.map(function (t) { return '<div class="t-' + t[0] + '"><i></i><b>' + t[1] + '</b><span>' + t[2] + '%</span><em>' + ({ com: "2K to 8K aura", unc: "10K to 25K aura or a small look", rar: "40K to 80K aura", epi: "150K aura or a ring or navbar", leg: "A rare ring, navbar or background", myt: "A mythic cursor you don't own" })[t[0]] + '</em></div>'; }).join("") + '</div>' +
-          '<p class="sp-foot-note">Items you already own are never drawn. Free spins: 1 after your first task, +1 for every ' + W_PER + ' tasks (max ' + W_MAXF + ' a day). Paid spins: ' + W_PAID.map(compact).join(', ') + ', reset daily.</p>' +
+          '<div class="wh-rates"><h3>Drop rates</h3><div class="wh-rgrid">' + W_TIERS.map(function (t) { return '<div class="t-' + t[0] + '"><i></i><b>' + t[1] + '</b><span>' + t[2] + '%</span><em>' + ({ com: "2K to 8K aura", unc: "10K to 25K aura or an Uncommon shop look", rar: "40K to 80K aura", epi: "150K aura or a shop Epic", leg: "80% spin-exclusive Legendary, 20% shop item", myt: "A Mythic cursor you don't own" })[t[0]] + '</em></div>'; }).join("") + '</div>' +
+          '<p class="sp-foot-note">Items you already own can return as a visible duplicate payout. Free spins: 1 after your first task, +1 for every ' + W_PER + ' tasks (max ' + W_MAXF + ' a day). Paid spins: first ' + W_PAID.map(compact).join(', ') + ', then ' + compact(W_PAID_MORE) + ' each with no daily cap.</p>' +
           (v.hist.length ? '<div class="wh-hist"><h3>Your last spins</h3>' + v.hist.slice(0, 6).map(function (h) { return '<div class="t-' + h.t + '"><i></i><span>' + esc(h.x) + '</span><em>' + new Date(h.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + '</em></div>'; }).join("") + '</div>' : "") + '</div>';
       }

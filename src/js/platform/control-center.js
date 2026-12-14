@@ -27,8 +27,9 @@ window.AuraCC = (function () {
     return '<div class="cc-sec"><h3>Daily spin</h3><p>Chance of each rarity, in percent. Pity guarantees a Legendary or Mythic after that many spins.</p><div class="cc-grid">' +
       TIERS.map(function (t, i) { return '<div class="cc-row"><span><b>' + t + '</b><em>Chance %</em></span>' + num("eco.odds." + i, "sm", "0.1", 0, 100) + '</div>'; }).join("") +
       '<div class="cc-row wide"><span><b>Paid spin 1, 2, 3</b><em>Aura each</em></span><span style="flex-direction:row;gap:6px">' + [0, 1, 2].map(function (i) { return num("eco.paid." + i, "sm", 1000, 0); }).join("") + '</span></div>' +
+      '<div class="cc-row"><span><b>Unlimited spin price</b><em>after the first 3 paid spins</em></span>' + num("eco.paidMore", "sm", 1000, 0) + '</div>' +
       '<div class="cc-row"><span><b>Tasks per bonus spin</b></span>' + num("eco.perTasks", "sm", 1, 1, 100) + '</div>' +
-      '<div class="cc-row"><span><b>Free spins a day (max)</b></span>' + num("eco.maxFree", "sm", 1, 1, 10) + '</div>' +
+      '<div class="cc-row"><span><b>Free spins a day (max)</b></span>' + num("eco.maxFree", "sm", 1, 1, 50) + '</div>' +
       '<div class="cc-row"><span><b>Legendary pity</b><em>spins</em></span>' + num("eco.pityL", "sm", 1, 10, 500) + '</div>' +
       '<div class="cc-row"><span><b>Mythic pity</b><em>spins</em></span>' + num("eco.pityM", "sm", 1, 50, 2000) + '</div>' +
       '<div class="cc-row"><span><b>Spin look</b><em>Default for everyone. People can switch.</em></span>' + seg("eco.spinView", [["wheel", "Wheel"], ["reel", "Reel"]]) + '</div></div>' + estimate() + '</div>' +

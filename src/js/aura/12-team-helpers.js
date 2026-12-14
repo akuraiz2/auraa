@@ -1,6 +1,6 @@
       // v5.40 helpers for Team Feed profiles and team payouts (each person collects their own share once)
       const SLOTN = { ring: "Ring", deco: "Navbar", pg: "Page background", bub: "Chat bubble", nm: "Name colour", bd: "Badge", tt: "Title", x: "Mythic cursor" };
-      function tierOfItem(it) { if (!it) return ""; if (/^x_/.test(it.id)) return "myt"; const p = Number(it.price) || 0; return p >= 300000 ? "leg" : p >= 120000 ? "epi" : p >= 60000 ? "rar" : p > 0 ? "unc" : "com"; }
+      function tierOfItem(it) { if (!it) return ""; if (window.AuraRarity) return AuraRarity.fromItem(it).id; if (/^x_/.test(it.id)) return "myt"; const p = Number(it.price) || 0; return p >= 600000 ? "leg" : p >= 300000 ? "epi" : p >= 120000 ? "rar" : p >= 60000 ? "unc" : "com"; }
       function itemInfo(id) { const it = BY[id] || (MYTH_ID.indexOf(id) >= 0 ? { id: id, name: mythName(id), slot: "x", price: 0 } : null); if (!it) return null; return { id: it.id, name: it.name, slot: it.slot, slotName: SLOTN[it.slot] || "", price: it.price, tier: tierOfItem(it) }; }
       function lookHTML(id, pic) {
         const it = BY[id]; if (!it) return MYTH_ID.indexOf(id) >= 0 ? '<span class="wm-pv k-' + id + '"></span>' : "";

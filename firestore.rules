@@ -1,8 +1,9 @@
 rules_version = '2';
 // ===========================================================================
-// Aura - Firestore security rules, v5.60 (one file, replaces every
+// Aura - Firestore security rules, v5.62 (one file, replaces every
 // earlier file and addendum). Publish this whole file.
-// v5.60: void guard (voidClawOk; spending waits while the balance is below 0),
+// v5.62: 50 free spins, unlimited paid spins after the first three,
+//        duplicate payouts, six spin-exclusive Legendary items, and spinLog.
 //        activity rows: owner can read and mark voided; moments 'word' and 'sprint'.
 // v5.40: Team Feed "Together": thank-you cards and moments on board, me too,
 // best answers, reports (hide at once, reporter private), photo hold, public
@@ -53,7 +54,8 @@ service cloud.firestore {
         'b_glass': 80000, 'b_sakura': 150000, 'b_gold': 250000, 'b_neon': 350000,
         'n_gold': 60000, 'n_rose': 100000, 'n_sky': 180000, 'n_aurora': 400000,
         'g_sakura': 50000, 'g_bolt': 80000, 'g_fox': 120000, 'g_moon': 150000, 'g_trophy': 250000,
-        't_early': 40000, 't_steady': 60000, 't_night': 100000, 't_eye': 150000, 't_team': 500000
+        't_early': 40000, 't_steady': 60000, 't_night': 100000, 't_eye': 150000, 't_team': 500000,
+        'l_halo': 0, 'l_storm': 0, 'l_prism': 0, 'l_ember': 0, 'l_aurora': 0, 'l_crown': 0
       };
     }
     // Pack items: prices published by an admin live in config/shopIndex.prices (id -> price)
@@ -156,7 +158,7 @@ service cloud.firestore {
     function spinItemOk(oo, no) {
       return no == oo
         || (no.hasAll(oo) && no.size() == oo.size() + 1
-          && (no[no.size() - 1] in ['x_comet', 'x_glitch', 'x_void']
+          && (no[no.size() - 1] in ['x_comet', 'x_glitch', 'x_void', 'l_halo', 'l_storm', 'l_prism', 'l_ember', 'l_aurora', 'l_crown']
             || no[no.size() - 1] in shopDefault()
             || no[no.size() - 1] in packIdx()));
     }
@@ -167,7 +169,7 @@ service cloud.firestore {
       let ds = n.get('auraSpent', 0) - o.get('auraSpent', 0);
       return n.diff(o).affectedKeys().hasOnly(['aura', 'auraSpent', 'auraOwned', 'auraPaid'])
         && da >= 0 && da <= 1000000
-        && (ds == 0 || ds in appEco().get('paid', [25000, 40000, 60000]))
+        && (ds == 0 || ds == appEco().get('paidMore', 60000) || ds in appEco().get('paid', [25000, 40000, 60000]))
         && (n.get('aura', 0) - n.get('auraSpent', 0) >= 0 || ds == 0)
         && spinItemOk(o.get('auraOwned', []), n.get('auraOwned', []))
         && spinCounted(email);
@@ -178,9 +180,9 @@ service cloud.firestore {
       return n.keys().hasOnly(['day', 'used', 'paid', 'pL', 'pM', 'total', 'hist'])
         && n.get('total', 0) == old + 1
         && n.get('used', 0) is number && n.get('used', 0) >= 0 && n.get('used', 0) <= appEco().get('maxFree', 4)
-        && n.get('paid', 0) is number && n.get('paid', 0) >= 0 && n.get('paid', 0) <= 3
+        && n.get('paid', 0) is number && n.get('paid', 0) >= 0 && n.get('paid', 0) <= 500
         && n.get('pL', 0) <= appEco().get('pityL', 60) && n.get('pM', 0) <= appEco().get('pityM', 300)
-        && n.get('hist', []) is list && n.get('hist', []).size() <= 12;
+        && n.get('hist', []) is list && n.get('hist', []).size() <= 30;
     }
 
     match /users/{email} {
@@ -438,7 +440,22 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ---------- v3.74 purchase log (optional; not in the old file) ----------
+    // ---------- v5.62 spin audit log ----------
+    match /spinLog/{docId} {
+      allow read: if isAdmin();
+      allow create: if isStaff()
+        && request.resource.data.get('by', '') == mail()
+        && request.resource.data.get('at', null) == request.time
+        && request.resource.data.get('tier', '') in ['com', 'unc', 'rar', 'epi', 'leg', 'myt']
+        && request.resource.data.get('cost', 0) is number
+        && request.resource.data.get('cost', 0) >= 0
+        && request.resource.data.get('dupe', 0) is number
+        && request.resource.data.get('dupe', 0) >= 0
+        && request.resource.data.keys().hasOnly(['by', 'at', 'tier', 'prize', 'cost', 'dupe', 'pL', 'pM']);
+      allow update, delete: if false;
+    }
+
+
     // Publishing this block switches the purchase log on: every buy from
     // then on is recorded and listed on the admin Activity tab. Delete the
     // block to keep the log off - buying is unaffected either way.

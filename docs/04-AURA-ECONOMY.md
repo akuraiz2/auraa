@@ -20,10 +20,12 @@ Item prices allowed in packs: 10,000-3,000,000 (cheap 10K-100K, nice 150K-500K, 
 Admin > Aura > Levels and effects. 1 to 8 levels, each with a task count per day and an Aura reward (max 5,000,000, the rules cap one write at 5M). Defaults: 40 tasks +100,000, 80 tasks +500,000, 100 tasks +1,000,000. Each level pays once a day. Ring frames have 3 looks: with more than 3 levels the top level always shows frame 3.
 
 ## Daily spin
-- Free spins: 1 after the first task of the day, +1 per 15 tasks, max 4 a day (`perTasks`, `maxFree`).
-- Paid spins: 25,000 / 40,000 / 60,000 (`paid`, 3 a day).
+- Free spins: 1 after the first task of the day, +1 per 15 tasks, max 50 a day by default (admin can change this from 1 to 50).
+- Paid spins: 25,000 / 40,000 / 60,000 for the first three, then unlimited spins at 60,000 each by default (`paidMore`).
 - Odds: Common 60, Uncommon 25, Rare 10, Epic 4, Legendary 0.9, Mythic 0.1 (%).
 - Pity: a Legendary by spin 60, a Mythic by spin 300 (`pityL`, `pityM`). Legendary or Mythic resets the Legendary counter.
+- Duplicates return Aura visibly: Uncommon 25,000; Epic 150,000; Legendary 500,000; Mythic 1,000,000. History keeps the last 30 spins.
+- Legendary prizes: 80% spin-exclusive item when available, 20% shop item priced 300K+; exclusive items are never sold in the shop.
 - Wheel: 12 segments `com unc com rar com unc epi com unc leg com myt`. The Reel view uses the same roll; only the animation differs.
 
 | Tier | Prize |
