@@ -21,7 +21,7 @@ Do it in 3 parts, each released and tested before the next: **A. Economy + trust
 |---|---|---|
 | D1 | "Spinning time 50 per day" | Means **max free spins a day = 50**. Raise the Control Center clamp to 1-50. Keep `perTasks` as Reaksa sets it (at 15 tasks per spin, 50 needs 735 tasks: tell Reaksa to lower `perTasks`, e.g. 2, if he wants 50 to be reachable). Check `config/app` in Firestore for what he actually saved. |
 | D2 | "Aura spending unlimited by using other button" | After the 3 tiered paid spins, a second button **"Spin with Aura"** stays available all day at a flat price `eco.paidMore` (default 60,000, admin-editable). No daily cap. Rules: `paid` no longer capped at 3 (cap at a safe 500 to stop runaway writes). |
-| D3 | "Separate legendary item" | Add **3 spin-only Legendary items** (like the Mythic cursors, never in the shop). Default theme: Legendary **profile ring effects** (animated): `l_halo` Golden Halo, `l_storm` Storm Crown, `l_prism` Prism Orbit. Legendary roll: 50% one of these (if not owned), else today's prize. |
+| D3 | "Separate legendary item" | A **brand-new spin-only Legendary set**, never sold in the shop (see section 9). Legendary roll: about 80% a spin-only legendary not yet owned, about 20% a shop item (300K+) as the "ragebait" outcome (Reaksa wants that sometimes). All spin-only owned: dupe value. |
 | D4 | "Same item converts back to aura" | Every item prize already owned (or pool empty) shows **"Duplicate → converted to X Aura"** with its own animation. Value table below. |
 | D5 | Batch spins | Add "Spin x10" for the Aura button only (one transaction per spin, results shown as a 10-card grid). Optional, part B. |
 
@@ -62,7 +62,7 @@ Average payout of one spin with the current odds (points only, items at their du
 
 ### A5. Rules (ONE full `firestore.rules`)
 - `spinDocOk`: `paid <= 500`; `hist.size() <= 30`; allow new keys only if added (`seen` is local, not in the doc).
-- New legendary item ids (`l_halo`, `l_storm`, `l_prism`) may be added to `auraOwned` only together with `spins.total + 1`, like the Mythic cursor rule (see the comment at the top of the rules, line ~24).
+- New spin-only legendary ids (`l_*`, section 9) may be added to `auraOwned` only together with `spins.total + 1`, like the Mythic cursor rule (see the comment at the top of the rules, line ~24).
 - Dupe Aura: one spin may add at most 1,000,000 Aura (already under the 5M write cap).
 - `spinLog` block (create-only, admin read).
 - Reaksa publishes the rules **before** deploying `dist/`.
@@ -149,4 +149,53 @@ Part A: bump, changelog, full rules file, `04-AURA-ECONOMY.md` updated (new tabl
 
 ## 8. First message for the new chat
 > Read CLAUDE.md, docs/13-NEW-CHAT-START.md and docs/14-NEXT-SPIN-AND-VISUALS-BRIEF.md, then 01, 02, 03, 04, 05, 07. Repo: akuraiz2/auraa (attach it). Do Part A only. Check the D1-D5 defaults against config/app first and tell me if anything does not fit. Test with the harness, give me the full firestore.rules, release, and stop with a short report.
-Then later: "Do Part B", then "Do Part C, start with the audit".
+Then later: "Do Part B", then "Do Part C, start with the audit", then "Do section 10, the final gamer audit".
+
+---
+
+## 9. Added 15 Dec (Reaksa, second note): do these in Part A or B as marked
+
+### 9.1 One rarity system everywhere (Part A)
+Today rarity labels are messy: the shop, the spin wheel, the reel, the reveal card, the history and the achievements use different names, colours and spellings.
+- Make ONE source: `window.AuraRarity` (new small module) with, per tier: id (`com unc rar epi leg myt`), label (Common, Uncommon, Rare, Epic, Legendary, Mythic), colour, glow colour, icon, sort order, and the shop price band it maps to.
+- Every place reads from it: shop cards and filters, item detail, spin wheel segments, reel cards, reveal, history, pity meter, achievements, admin. Grep for every hard-coded label and colour and replace it.
+- Shop items get a rarity from their price band (or an explicit `rarity` field that wins). Show the same chip style everywhere.
+- Test: a regression test that walks the shop, the spin panel and history and checks every rarity chip text and colour comes from `AuraRarity`.
+
+### 9.2 Bug: the stop highlight overflows (Part B, fix first)
+When the wheel stops, the blinking highlight is drawn outside the winning segment; the reel highlight overflows its card too.
+- Wheel: draw the highlight as the same SVG wedge path as the segment (clip to it), not a box or a circle on top. Blink with opacity only.
+- Reel: the highlight is an inset outline inside the card (`outline-offset` negative or an inner pseudo-element with `inset: 0`), and the strip container clips (`overflow: hidden`), including at 125% and 150% Windows zoom.
+- Test: screenshot test at 100%, 125% and 150% zoom, plus a pixel check that no highlight pixels sit outside the winning segment or card bounds.
+
+### 9.3 New prize pools (Part A)
+- **Epic:** picks only shop items that are Epic (by `AuraRarity` price band), not owned. None left: points (150,000) or the dupe rule.
+- **Legendary:** a new spin-only set, never in the shop. Start with 6 (Reaksa can add more later from the Control Center or the pack prompt in `10`):
+  | id | Name | Slot | Idea |
+  |---|---|---|---|
+  | `l_halo` | Golden Halo | ring | slow orbiting gold light around the avatar |
+  | `l_storm` | Storm Crown | ring | small lightning flicks on the ring edge |
+  | `l_prism` | Prism Orbit | ring | 3 prism shards orbiting |
+  | `l_ember` | Ember Name | nm | name with a slow ember glow drift |
+  | `l_aurora` | Aurora Page | pg | page background with soft moving aurora bands |
+  | `l_crown` | Crown Badge | bd | animated crown badge with a shine sweep |
+  All animated with transform/opacity only, and calm or static in Office PC and Minimal modes. Each gets a "SPIN EXCLUSIVE" ribbon in the shop's owned list and in the reveal.
+- **Ragebait (wanted):** about 20% of Legendary rolls give a shop item (300K+) instead. The odds panel says so plainly ("Legendary: 80% spin-exclusive item, 20% shop item").
+- Mythic stays the cursors.
+- `04-AURA-ECONOMY.md`: update the prize table.
+
+## 10. Final audit (last step, after Part C): play it like a real gamer
+Tell the chat to act as **an experienced player who has played many gacha, idle and shop games, who is suspicious and tries to break things or find unfairness.** Not a code review: use the app in a real browser (harness + `npm run dev`, screenshots and video), on a fresh account and on a rich account.
+
+Scope: the whole shop system: Aura points (every way to earn and spend), shop buy/equip/unequip/loadouts, refunds, packs, daily spin (free, paid, unlimited, x10), duplicates, pity, spin-only items, achievements and their rewards, mini games' rewards, void guard, level rewards, admin economy settings.
+
+What the player tries (at least):
+- Earn: log tasks, void them, re-log; check Aura and spins go up and back down correctly.
+- Spend: buy with exactly enough, 1 short, buy twice fast (double click), buy in two tabs at once, buy while offline, reload mid-buy.
+- Spin: spam the button, close the panel mid-spin, switch tabs, reload during the animation, run out of free spins, hit pity exactly, own everything in a tier, change graphics mode mid-spin, 125% and 150% zoom.
+- Fairness: run 1,000 simulated rolls (stubbed transaction) and compare the tier counts with the published odds; check pity triggers exactly at 60 and 300; check nothing shown on the wheel/reel is impossible to win.
+- Money holes: any way to get Aura or items twice, to get a refund above the price paid, to keep an item after a refund, to spin without paying, to make `auraSpent` go wrong, to go negative and still buy.
+- Clarity: anything that would make a player say "scam": a charge without a visible result, a prize that does not appear, a label that does not match, a number that jumps without reason, unclear duplicate value.
+- Feel: what is boring, slow, confusing or ugly; what a player would want next.
+
+Output: a table ordered by severity (Money hole / Data loss / Wrong result / Looks like a scam / Visual bug / Feel), each with steps to reproduce, screenshot, and a fix. Fix all Money hole, Data loss and Wrong result items in the same chat, with tests. List the rest for Reaksa to choose. Say "untested" for the real rules, real phones and slow office PCs.
