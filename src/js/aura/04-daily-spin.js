@@ -43,7 +43,11 @@
       function wTween(el, from, to, ms, done, kind, tier) {
         if (wMotion && wMotion.raf) cancelAnimationFrame(wMotion.raf);
         const mode = wMotionMode(), still = mode === "still";
-        if (still) { el.style.transform = kind === "x" ? "translateX(" + to + "px)" : "rotate(" + to + "deg)"; done(); return; }
+        if (still) {
+          const started = performance.now(), seq = ++wMotionSeq, apply = function (value) { el.style.transform = kind === "x" ? "translate3d(" + value + "px,0,0)" : "translateZ(0) rotate(" + value + "deg)"; };
+          const tickStill = function (now) { if (seq !== wMotionSeq) return; if (document.hidden) { wMotion = { el: el, to: to, done: done, seq: seq, kind: kind }; return; } const p = Math.min(1, (now - started) / 1200); apply(from + (to - from) * p); if (p < 1) wMotion.raf = requestAnimationFrame(tickStill); else { wMotion = null; done(); } };
+          wMotion = { raf: requestAnimationFrame(tickStill), el: el, to: to, done: done, seq: seq, kind: kind }; return;
+        }
         const plan = wNextMotion(), sign = to >= from ? 1 : -1, epic = tier === "epi" || tier === "leg" || tier === "myt";
         const launch = .25, cruise = .8 + Math.random() * .8, brake = (epic ? 3.35 : 2.6) + Math.random() * .65, creep = epic ? .85 : .5;
         const endExtra = { crawl: .5, bounce: .75, false: .65, pin: .8, double: .8, glide: .35 }[plan.style] || .35;
@@ -80,11 +84,15 @@
       }
       document.addEventListener("visibilitychange", function () { if (!document.hidden && wMotion) { const m = wMotion; wMotion = null; m.el.style.transform = m.kind === "x" ? "translateX(" + m.to + "px)" : "rotate(" + m.to + "deg)"; m.done(); } });
       function wMarkWinner() {
-        const stage = document.querySelector(".wh-stage"), path = stage && stage.querySelector('.wn-disc path[data-wseg="' + wWinIndex + '"]');
-        if (path) { const r = path.getBoundingClientRect(), c = stage.getBoundingClientRect(); path.classList.add("wn-hit"); path.style.setProperty("--hit-x", (r.left - c.left).toFixed(2) + "px"); path.style.setProperty("--hit-y", (r.top - c.top).toFixed(2) + "px"); path.style.setProperty("--hit-w", r.width.toFixed(2) + "px"); path.style.setProperty("--hit-h", r.height.toFixed(2) + "px"); }
-        const card = document.querySelector('.wr-card[data-wcard="' + wReelWinIndex + '"]');
-        if (card) { const r = card.getBoundingClientRect(), c = card.closest(".wr").getBoundingClientRect(); card.classList.add("win"); card.style.setProperty("--hit-x", (r.left - c.left).toFixed(2) + "px"); card.style.setProperty("--hit-y", (r.top - c.top).toFixed(2) + "px"); card.style.setProperty("--hit-w", r.width.toFixed(2) + "px"); card.style.setProperty("--hit-h", r.height.toFixed(2) + "px"); }
+        const mark = function () {
+          const stage = document.querySelector(".wh-stage"), path = stage && stage.querySelector('.wn-disc path[data-wseg="' + wWinIndex + '"]');
+          if (path) { const r = path.getBoundingClientRect(), c = stage.getBoundingClientRect(); path.classList.add("wn-hit"); path.style.setProperty("--hit-x", (r.left - c.left).toFixed(2) + "px"); path.style.setProperty("--hit-y", (r.top - c.top).toFixed(2) + "px"); path.style.setProperty("--hit-w", r.width.toFixed(2) + "px"); path.style.setProperty("--hit-h", r.height.toFixed(2) + "px"); }
+          const card = document.querySelector('.wr-card[data-wcard="' + wReelWinIndex + '"]');
+          if (card) { const r = card.getBoundingClientRect(), c = card.closest(".wr").getBoundingClientRect(); card.classList.add("win"); card.style.setProperty("--hit-x", (r.left - c.left).toFixed(2) + "px"); card.style.setProperty("--hit-y", (r.top - c.top).toFixed(2) + "px"); card.style.setProperty("--hit-w", r.width.toFixed(2) + "px"); card.style.setProperty("--hit-h", r.height.toFixed(2) + "px"); }
+        };
+        mark(); window.requestAnimationFrame(mark); if (document.fonts && document.fonts.ready) document.fonts.ready.then(mark).catch(function () {});
       }
+      window.addEventListener("resize", function () { if (!wSpin && wJust) wMarkWinner(); });
       function wDay() { return tzDateKey(Date.now()); }
       function wTasksToday() { const k = wDay(); return (state.logEntries || []).filter(function (e) { return e && e.syncStatus !== "Voided" && tzDateKey(Date.parse(e.loggedAtISO || e.startISO) || 0) === k; }).length; }
       function wNorm(x) { x = x || {}; const today = wDay(); const o = { day: x.day || today, used: +x.used || 0, paid: +x.paid || 0, pL: +x.pL || 0, pM: +x.pM || 0, total: +x.total || 0, hist: Array.isArray(x.hist) ? x.hist.slice(0, 30) : [] }; if (o.day !== today) { o.day = today; o.used = 0; o.paid = 0; } return o; }
