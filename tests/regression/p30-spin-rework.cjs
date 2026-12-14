@@ -26,9 +26,23 @@ const path = require('path');
   if (reelMounted !== 14) throw new Error('reel view did not mount');
   await p.screenshot({ path: path.join(out, 'reel-100.png') });
   await p.click('[data-spin]'); await p.waitForTimeout(300); await p.waitForTimeout(7600);
-  const reel = await p.evaluate(() => { const c = document.querySelector('.wr-card.win'), box = document.querySelector('.wr'); if (!c || !box) return null; const a = c.getBoundingClientRect(), b = box.getBoundingClientRect(); return { inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom, styles: JSON.parse(localStorage.getItem('aura.spinmotion') || '{}').styles }; });
-  if (!reel || !reel.inside || !Array.isArray(reel.styles)) throw new Error('reel winner marker missing or outside strip');
+  const reel = await p.evaluate(() => { const c = document.querySelector('.wr-card.win'), box = document.querySelector('.wr'); if (!c || !box) return null; const a = c.getBoundingClientRect(), b = box.getBoundingClientRect(), mark = box.getBoundingClientRect().left + box.getBoundingClientRect().width / 2; return { inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom, centered: Math.abs((a.left + a.width / 2) - mark) < 3, styles: JSON.parse(localStorage.getItem('aura.spinmotion') || '{}').styles }; });
+  if (!reel || !reel.inside || !reel.centered || !Array.isArray(reel.styles)) throw new Error('reel winner marker missing, off center, or outside strip');
   for (const width of [1366, 1024]) { await p.setViewportSize({ width, height: 768 }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(out, 'reel-' + width + '.png') }); }
+  const pending = await p.evaluate(() => { const k = 'aura.spin.pending.' + state.user.email.toLowerCase(); localStorage.setItem(k, JSON.stringify({ at: Date.now(), res: { tier: 'rar', pts: 40000 } })); return k; });
+  await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(1800); await p.click('#tab-shop'); await p.waitForTimeout(400); await p.click('[data-cat="spin"]'); await p.waitForTimeout(800);
+  const restored = await p.evaluate(() => document.body.textContent.includes('Your last spin:') || !!document.querySelector('.wh-res'));
+  if (!restored) throw new Error('pending spin result was not restored after reload');
+  await p.evaluate(k => localStorage.removeItem(k), pending);
   console.log('spin rework', JSON.stringify({ checks, wheel, reel, short, errors: h.errors.filter(e => !/qr.png|404/.test(e)) }));
   await h.close();
+  const cpu = await H.launch({ dir: path.join(__dirname, '../../dist'), viewport: { width: 1024, height: 768 }, throttle: 4, instrument: true });
+  const cp = cpu.page;
+  await cp.evaluate(() => { document.querySelectorAll('.tour-ov,.qg').forEach(e => e.remove()); document.documentElement.setAttribute('data-perf', 'full'); document.getElementById('tab-shop').hidden = false; });
+  await cp.click('#tab-shop'); await cp.waitForTimeout(400); await cp.click('[data-cat="spin"]'); await cp.waitForTimeout(500);
+  await cp.evaluate(() => { window.__lt.length = 0; window.__spinOldRandom = Math.random; Math.random = () => .9993; }); await cp.click('[data-spin]'); await cp.waitForTimeout(300); await cp.evaluate(() => { Math.random = window.__spinOldRandom; });
+  const fps = await cp.evaluate(() => window.__fpsSample(2500)); const longTasks = await cp.evaluate(() => window.__lt.slice());
+  if (longTasks.some(n => n > 50)) throw new Error('long task over 50ms under 4x throttle: ' + longTasks.join(','));
+  console.log('cpu', JSON.stringify({ fps, longTasks })); await cpu.close();
+
 })().catch(e => { console.error('FAIL', e.stack || e); process.exit(1); });

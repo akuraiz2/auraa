@@ -11,7 +11,7 @@ await p.click('[data-spin]');await p.waitForTimeout(300);
 await p.evaluate(()=>{Math.random=window.__r;});
 console.log('spinning class',await p.evaluate(()=>!!document.querySelector('.wh.spinning')));
 await p.screenshot({path:'fx/a-spinning.png'});
-await p.waitForTimeout(5000);
+await p.waitForTimeout(7600);
 console.log('reveal',await p.evaluate(()=>{const r=document.querySelector('.fx-rev');return r?[r.className,r.textContent]:null}),'particles',await p.evaluate(()=>document.querySelectorAll('.fx-p').length));
 await p.waitForTimeout(700);await p.screenshot({path:'fx/b-reveal.png'});
 await p.keyboard.press('Escape');await p.waitForTimeout(500);
