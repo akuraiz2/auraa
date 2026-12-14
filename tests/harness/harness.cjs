@@ -188,7 +188,7 @@ async function launch(opts) {
   opts = opts || {};
   const DIR = path.resolve(opts.dir || require('path').join(__dirname,'../../dist'));
   const srv = await staticServer(DIR), base = srv.url;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ headless: process.env.HEADED !== '1' });
   const first = await openPage(browser, base, opts);
   return {
     base: base, browser: browser, ctx: first.ctx, page: first.page, errors: first.errors, dir: DIR, rtdb: RT,

@@ -1,10 +1,11 @@
 # Aura changelog
 
-**Current release: v5.62** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v562'`. Firestore rules: v5.62 (publish before `dist/`). Realtime Database rules: `database.rules.json` (new).
+**Current release: v5.63** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v563'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
 Add a row at the top of the table for every release. Keep each row to one or two lines.
 
 | Version | What changed |
 |---|---|
+| **5.63** | Part B spin motion pass: transform-only requestAnimationFrame wheel/reel motion, hidden-tab completion, varied non-repeating motion plans, safe wheel landing, and contained winner highlights. Added headed fake-Firebase screenshot coverage at 100%, 125%, and 150% zoom. |
 | **5.62** | Part A spin trust pass: max 50 free spins, unlimited paid spins after the first three at an admin-set price, visible duplicate-to-Aura payouts, 30-spin history, six spin-exclusive Legendary items with an 80/20 exclusive/shop split, shared rarity map, and admin spin log. Rules updated in the full `firestore.rules`. Tested with the full harness (26 tests). |
 
 | **5.60** | Void guard: a void (or Undo on a fresh log) takes the task out of everything: skip-reason counts, the day's admin aggregates (`dailyLogs` incl. new `voids`), the admin live feed (activity row marked `voided`, hidden), and rewards. Level Aura whose task count is no longer reached is taken back; free spins already used beyond what the remaining tasks earn are charged at the cheapest paid spin. The void dialog says what it will take back and warns from the 5th void a day. Charges go to `auraSpent` (ledger `auraVoid`); the balance may go below 0 and spending waits until it is back up. Undo pays levels back; charged spins stay charged. All / CSV / Copy for Sheet skip voided tasks (Voided chip still shows them). Admin user cards show voids per period, red when 5+ and over 1 in 10. New games in the Shop: **Type Sprint** (30 s typing race, new text every run + one random twist: Surge, Blackout, Combo, Task IDs, Gold rush, Sudden; S/SS/A ranks open the reveal; paste and synthetic keys blocked; over 230 WPM pays 0) and **Daily Word** (same word for the whole team, 5-7 letters, daily twist: Classic, Head start, Hard mode, Five tries; win pays 5,000 down to 1,000 + streak up to +50%; share the grid to the Team Feed). Plays and results live in `users/{email}.auraGames`, not localStorage. Rules: `voidClawOk`, activity owner read/void, moments `word` + `sprint`. Test p28. |

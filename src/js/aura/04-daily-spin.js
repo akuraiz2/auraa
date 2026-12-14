@@ -27,7 +27,28 @@
         if (!busy) { RM_MS = cl(G.secs, 20, 180, 60) * 1000; RM_N = cl(G.pairs, 3, 10, 6); }
         RM_PLAYS = cl(G.plays, 0, 5, 3); RM_HINT = !!G.hint; RM_EASY = !!G.easy;
       }
-      let wS = null, wSpin = false, wRot = 0, wLast = null, wLoad = false, wJust = false;
+      let wS = null, wSpin = false, wRot = 0, wLast = null, wLoad = false, wJust = false, wMotion = null, wMotionSeq = 0;
+      const wMotionMode = function () { const p = document.documentElement.getAttribute("data-perf"); return p === "off" || p === "reduced" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "still" : p === "full" ? "full" : "reduced"; };
+      const wCurves = [function (t) { return 1 - Math.pow(1 - t, 4); }, function (t) { return t < .78 ? t / .78 * .86 : .86 + (1 - Math.pow(1 - (t - .78) / .22, 3)) * .14; }, function (t) { return 1 - Math.pow(1 - t, 5); }, function (t) { return t * t * (3 - 2 * t); }, function (t) { return t < .65 ? t / .65 * .78 : .78 + (1 - Math.pow(1 - (t - .65) / .35, 2)) * .22; }];
+      function wNextMotion() {
+        let last = [], curves = [];
+        try { const x = JSON.parse(localStorage.getItem("aura.spinmotion") || "{}"); last = Array.isArray(x.styles) ? x.styles : []; curves = Array.isArray(x.curves) ? x.curves : []; } catch (e) {}
+        const styles = ["long", "quick", "heavy", "soft", "glide"].filter(function (x) { return last.indexOf(x) < 0; });
+        const style = styles[Math.floor(Math.random() * styles.length)] || "long";
+        const available = wCurves.map(function (_, i) { return i; }).filter(function (i) { return curves.indexOf(i) < 0; });
+        const n = available.length ? available[Math.floor(Math.random() * available.length)] : wCurves.length - 1;
+        try { localStorage.setItem("aura.spinmotion", JSON.stringify({ styles: last.concat(style).slice(-4), curves: curves.concat(n).slice(-4) })); } catch (e) {}
+        return { style: style, curve: n };
+      }
+      function wTween(el, from, to, ms, done, kind) {
+        if (wMotion) cancelAnimationFrame(wMotion.raf);
+        const mode = wMotionMode(); if (mode === "still") { el.style.transform = kind === "x" ? "translateX(" + to + "px)" : "rotate(" + to + "deg)"; done(); return; }
+        const plan = wNextMotion(), styleMs = { long: 1, quick: .72, heavy: 1.18, soft: .9 }[plan.style] || 1, duration = (mode === "reduced" ? Math.min(ms, 1800) : ms) * styleMs, started = performance.now(), seq = ++wMotionSeq;
+        const apply = function (value) { el.style.transform = kind === "x" ? "translate3d(" + value + "px,0,0)" : "translateZ(0) rotate(" + value + "deg)"; };
+        const tick = function (now) { if (seq !== wMotionSeq) return; if (document.hidden) { wMotion = { el: el, from: from, to: to, done: done, ms: duration, seq: seq, kind: kind }; return; } const t = Math.min(1, (now - started) / duration), value = from + (to - from) * wCurves[plan.curve](t); apply(value); if (t < 1) wMotion.raf = requestAnimationFrame(tick); else { wMotion = null; done(); } };
+        wMotion = { raf: requestAnimationFrame(tick), el: el, from: from, to: to, done: done, ms: duration, seq: seq, kind: kind };
+      }
+      document.addEventListener("visibilitychange", function () { if (!document.hidden && wMotion) { const m = wMotion; wMotion = null; m.el.style.transform = m.kind === "x" ? "translateX(" + m.to + "px)" : "rotate(" + m.to + "deg)"; m.done(); } });
       function wDay() { return tzDateKey(Date.now()); }
       function wTasksToday() { const k = wDay(); return (state.logEntries || []).filter(function (e) { return e && e.syncStatus !== "Voided" && tzDateKey(Date.parse(e.loggedAtISO || e.startISO) || 0) === k; }).length; }
       function wNorm(x) { x = x || {}; const today = wDay(); const o = { day: x.day || today, used: +x.used || 0, paid: +x.paid || 0, pL: +x.pL || 0, pM: +x.pM || 0, total: +x.total || 0, hist: Array.isArray(x.hist) ? x.hist.slice(0, 30) : [] }; if (o.day !== today) { o.day = today; o.used = 0; o.paid = 0; } return o; }
@@ -96,16 +117,16 @@
       }
       function wAnimate(tier) {
         const disc = document.querySelector(".wh-disc"), idx = W_SEG.map(function (t, i) { return t === tier ? i : -1; }).filter(function (i) { return i >= 0; });
-        const i = wPick(idx), target = (360 - (i * 30 + 15) + 360) % 360, cur = ((wRot % 360) + 360) % 360, jit = Math.random() * 16 - 8;
-        wRot += 360 * 6 + ((target - cur + 360) % 360) + jit;
+        const i = wPick(idx), target = (360 - (i * 30 + 15) + 360) % 360, cur = ((wRot % 360) + 360) % 360;
+        const advance = (target - cur + 360) % 360, safeJit = Math.max(-11, Math.min(11, Math.random() * 16 - 8));
+        wRot += 360 * 6 + advance + safeJit;
         const calmNow = calm();
         const fxB = window.AuraFX ? AuraFX.snap() : null; const done = function () { wSpin = false; wJust = !calmNow; if (window.__invDraw) window.__invDraw(); try { if (window.AuraFX && wLast) { AuraFX.roll(fxB); const tr = wLast.tier, lb = (W_TIERS.filter(function (x) { return x[0] === tr; })[0] || ["", ""])[1]; if (tr === "epi" || tr === "leg" || tr === "myt") AuraFX.reveal({ tier: tr, label: lb, name: wLast.item ? wLast.item.name : "+" + fmt(wLast.pts) + " aura", sub: wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "Mythic cursor. Move and click to see it." : "Added to your items. Equip it in the shop.") : "Added to your balance.", icon: wLast.item ? ({ x_comet: "comet", x_glitch: "glitch", x_void: "void" }[wLast.item.id] || "item") : "pts", kind: wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "Cursor" : ({ ring: "Ring", deco: "Navbar", pg: "Background", bub: "Bubble", nm: "Name", bd: "Badge", tt: "Title" }[wLast.item.slot] || "Item")) : "Aura", act: wLast.item && MYTH_ID.indexOf(wLast.item.id) >= 0 ? { label: "Turn it on", fn: (function (id) { return function () { curUse(id); }; })(wLast.item.id) } : null }); else if (tr === "rar" || tr === "unc") AuraFX.burst(document.querySelector(".wh-res"), tr === "rar" ? 22 : 12, tr === "rar" ? "rar" : "goal"); } } catch (_) {} if (wLast && wLast.item && (wLast.tier === "epi" || wLast.tier === "leg" || wLast.tier === "myt") && window.AuraTeam) try { AuraTeam.moment("drop", { tier: wLast.tier, item: wLast.item.name, iid: wLast.item.id }); } catch (e) { } if (wLast && (wLast.tier === "leg" || wLast.tier === "myt")) try { AuraNotify.local("shop", "You won " + (wLast.item ? wLast.item.name : fmt(wLast.pts) + " aura") + " from the daily spin."); } catch (e) { } };
         if (spinView() === "reel" && !calmNow) { reelGo(done); return; }
         if (!disc || calmNow) { done(); return; }
-        const ow = document.querySelector(".wn-win"); if (ow) ow.remove();
-        disc.classList.add("go"); disc.style.transform = "rotate(" + wRot + "deg)"; try { const wh = disc.closest(".wh"); if (wh) wh.classList.add("spinning"); } catch (_) {}
+        const ow = document.querySelector(".wn-win"); if (ow) ow.remove(); try { const wh = disc.closest(".wh"); if (wh) wh.classList.add("spinning"); } catch (_) {}
         let fired = false; const fin = function () { if (fired) return; fired = true; done(); };
-        disc.addEventListener("transitionend", fin, { once: true }); setTimeout(fin, 5200);
+        wTween(disc, wRot - 360 * 6 - advance - safeJit, wRot, wMotionMode() === "reduced" ? 2200 : 4600, fin);
       }
       // v5.40 neon ring wheel (A) + prize reel (C). Pick with the Wheel / Reel switch; admin sets the default (config/app.eco.spinView).
       const W_TC = { com: "#8f95ad", unc: "#2dd4bf", rar: "#4fa8ff", epi: "#b07cff", leg: "#f5b942", myt: "#ff6bd6" };
@@ -148,12 +169,11 @@
         const strip = document.querySelector(".wr-strip"), box = document.querySelector(".wr"); if (!strip || !box || !wLast) { done(); return; }
         const oh = box.querySelector(".wr-hit"); if (oh) oh.remove();
         const N = 34; wReel = reelFill(N).concat([[wLast.tier, wLast.item ? wLast.item.name : "+" + fmt(wLast.pts)]]).concat(reelFill(5));
-        strip.classList.remove("go"); strip.style.transform = "translateX(0px)"; strip.innerHTML = wReel.map(reelCard).join(""); void strip.offsetWidth;
+        strip.classList.remove("go"); strip.style.transform = "translateX(0px)"; strip.innerHTML = wReel.map(reelCard).join("");
         wReelX = Math.round(box.clientWidth / 2 - (N * 162 + 75) + (Math.random() * 90 - 45)); wReelOn = true;
-        strip.classList.add("go"); strip.style.transform = "translateX(" + wReelX + "px)";
         const wh = box.closest(".wh"); if (wh) wh.classList.add("spinning");
         let fired = false; const fin = function () { if (fired) return; fired = true; wReelOn = false; done(); };
-        strip.addEventListener("transitionend", fin, { once: true }); setTimeout(fin, 5700);
+        wTween(strip, 0, wReelX, 5200, fin, "x");
       }
       function wheelHTML(spi) {
         if (!wS && !wLoad) wLoadState();
