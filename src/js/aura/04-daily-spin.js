@@ -27,28 +27,64 @@
         if (!busy) { RM_MS = cl(G.secs, 20, 180, 60) * 1000; RM_N = cl(G.pairs, 3, 10, 6); }
         RM_PLAYS = cl(G.plays, 0, 5, 3); RM_HINT = !!G.hint; RM_EASY = !!G.easy;
       }
-      let wS = null, wSpin = false, wRot = 0, wLast = null, wLoad = false, wJust = false, wMotion = null, wMotionSeq = 0;
+      let wS = null, wSpin = false, wRot = 0, wLast = null, wLoad = false, wJust = false, wMotion = null, wMotionSeq = 0, wWinIndex = -1, wReelWinIndex = -1;
       const wMotionMode = function () { const p = document.documentElement.getAttribute("data-perf"); return p === "off" || p === "reduced" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "still" : p === "full" ? "full" : "reduced"; };
-      const wCurves = [function (t) { return 1 - Math.pow(1 - t, 4); }, function (t) { return t < .78 ? t / .78 * .86 : .86 + (1 - Math.pow(1 - (t - .78) / .22, 3)) * .14; }, function (t) { return 1 - Math.pow(1 - t, 5); }, function (t) { return t * t * (3 - 2 * t); }, function (t) { return t < .65 ? t / .65 * .78 : .78 + (1 - Math.pow(1 - (t - .65) / .35, 2)) * .22; }];
+      const wCurves = [function (t) { return t * t; }, function (t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }, function (t) { return 1 - Math.pow(1 - t, 3); }, function (t) { return t * t * (3 - 2 * t); }, function (t) { return t < .65 ? t / .65 * .78 : .78 + (1 - Math.pow(1 - (t - .65) / .35, 2)) * .22; }, function (t) { return 1 - Math.pow(1 - t, 4); }];
       function wNextMotion() {
         let last = [], curves = [];
         try { const x = JSON.parse(localStorage.getItem("aura.spinmotion") || "{}"); last = Array.isArray(x.styles) ? x.styles : []; curves = Array.isArray(x.curves) ? x.curves : []; } catch (e) {}
-        const styles = ["long", "quick", "heavy", "soft", "glide"].filter(function (x) { return last.indexOf(x) < 0; });
-        const style = styles[Math.floor(Math.random() * styles.length)] || "long";
+        const styles = ["crawl", "bounce", "false", "pin", "double", "glide"].filter(function (x) { return last.indexOf(x) < 0; });
+        const style = styles[Math.floor(Math.random() * styles.length)] || "glide";
         const available = wCurves.map(function (_, i) { return i; }).filter(function (i) { return curves.indexOf(i) < 0; });
         const n = available.length ? available[Math.floor(Math.random() * available.length)] : wCurves.length - 1;
         try { localStorage.setItem("aura.spinmotion", JSON.stringify({ styles: last.concat(style).slice(-4), curves: curves.concat(n).slice(-4) })); } catch (e) {}
         return { style: style, curve: n };
       }
-      function wTween(el, from, to, ms, done, kind) {
-        if (wMotion) cancelAnimationFrame(wMotion.raf);
-        const mode = wMotionMode(); if (mode === "still") { el.style.transform = kind === "x" ? "translateX(" + to + "px)" : "rotate(" + to + "deg)"; done(); return; }
-        const plan = wNextMotion(), styleMs = { long: 1, quick: .72, heavy: 1.18, soft: .9 }[plan.style] || 1, duration = (mode === "reduced" ? Math.min(ms, 1800) : ms) * styleMs, started = performance.now(), seq = ++wMotionSeq;
+      function wTween(el, from, to, ms, done, kind, tier) {
+        if (wMotion && wMotion.raf) cancelAnimationFrame(wMotion.raf);
+        const mode = wMotionMode(), still = mode === "still";
+        if (still) { el.style.transform = kind === "x" ? "translateX(" + to + "px)" : "rotate(" + to + "deg)"; done(); return; }
+        const plan = wNextMotion(), sign = to >= from ? 1 : -1, epic = tier === "epi" || tier === "leg" || tier === "myt";
+        const launch = .25, cruise = .8 + Math.random() * .8, brake = (epic ? 3.35 : 2.6) + Math.random() * .65, creep = epic ? .85 : .5;
+        const endExtra = { crawl: .5, bounce: .75, false: .65, pin: .8, double: .8, glide: .35 }[plan.style] || .35;
+        const total = (launch + cruise + brake + creep + endExtra) * 1000;
+        const travel = to - from, overshoot = kind === "x" ? 18 : 7;
+        const points = [
+          [0, from],
+          [launch, from + travel * .07],
+          [launch + cruise, from + travel * .72],
+          [launch + cruise + brake * .26, from + travel * .86],
+          [launch + cruise + brake * .62, from + travel * .95],
+          [launch + cruise + brake, from + travel * .985]
+        ];
+        if (plan.style === "bounce") points.push([launch + cruise + brake + creep * .45, to + sign * overshoot], [launch + cruise + brake + creep + endExtra, to]);
+        else if (plan.style === "false") points.push([launch + cruise + brake + creep * .5, to - sign * (kind === "x" ? 32 : 5)], [launch + cruise + brake + creep + endExtra, to]);
+        else if (plan.style === "pin") points.push([launch + cruise + brake + creep * .45, to - sign * (kind === "x" ? 5 : 1.5)], [launch + cruise + brake + creep * .58, to - sign * 3], [launch + cruise + brake + creep * .7, to + sign * 2], [launch + cruise + brake + creep + endExtra, to]);
+        else if (plan.style === "double") points.push([launch + cruise + brake + creep * .45, to - sign * (kind === "x" ? 38 : 6)], [launch + cruise + brake + creep * .72, to - sign * (kind === "x" ? 15 : 2)], [launch + cruise + brake + creep + endExtra, to]);
+        else if (plan.style === "crawl") points.push([launch + cruise + brake + creep * .65, to - sign * (kind === "x" ? 4 : 1)], [launch + cruise + brake + creep + endExtra, to]);
+        else points.push([launch + cruise + brake + creep + endExtra, to]);
+        const started = performance.now(), seq = ++wMotionSeq;
         const apply = function (value) { el.style.transform = kind === "x" ? "translate3d(" + value + "px,0,0)" : "translateZ(0) rotate(" + value + "deg)"; };
-        const tick = function (now) { if (seq !== wMotionSeq) return; if (document.hidden) { wMotion = { el: el, from: from, to: to, done: done, ms: duration, seq: seq, kind: kind }; return; } const t = Math.min(1, (now - started) / duration), value = from + (to - from) * wCurves[plan.curve](t); apply(value); if (t < 1) wMotion.raf = requestAnimationFrame(tick); else { wMotion = null; done(); } };
-        wMotion = { raf: requestAnimationFrame(tick), el: el, from: from, to: to, done: done, ms: duration, seq: seq, kind: kind };
+        const tick = function (now) {
+          if (seq !== wMotionSeq) return;
+          if (document.hidden) { wMotion = { el: el, to: to, done: done, seq: seq, kind: kind }; return; }
+          const sec = Math.min(total / 1000, (now - started) / 1000);
+          let a = points[points.length - 2], b = points[points.length - 1];
+          for (let i = 1; i < points.length; i++) if (sec <= points[i][0]) { a = points[i - 1]; b = points[i]; break; }
+          const p = Math.max(0, Math.min(1, (sec - a[0]) / Math.max(.001, b[0] - a[0])));
+          const value = a[1] + (b[1] - a[1]) * wCurves[plan.curve](p);
+          apply(value);
+          if (sec < total / 1000) wMotion.raf = requestAnimationFrame(tick); else { wMotion = null; done(); }
+        };
+        wMotion = { raf: requestAnimationFrame(tick), el: el, to: to, done: done, seq: seq, kind: kind };
       }
       document.addEventListener("visibilitychange", function () { if (!document.hidden && wMotion) { const m = wMotion; wMotion = null; m.el.style.transform = m.kind === "x" ? "translateX(" + m.to + "px)" : "rotate(" + m.to + "deg)"; m.done(); } });
+      function wMarkWinner() {
+        const stage = document.querySelector(".wh-stage"), path = stage && stage.querySelector('.wn-disc path[data-wseg="' + wWinIndex + '"]');
+        if (path) { const r = path.getBoundingClientRect(), c = stage.getBoundingClientRect(); path.classList.add("wn-hit"); path.style.setProperty("--hit-x", (r.left - c.left).toFixed(2) + "px"); path.style.setProperty("--hit-y", (r.top - c.top).toFixed(2) + "px"); path.style.setProperty("--hit-w", r.width.toFixed(2) + "px"); path.style.setProperty("--hit-h", r.height.toFixed(2) + "px"); }
+        const card = document.querySelector('.wr-card[data-wcard="' + wReelWinIndex + '"]');
+        if (card) { const r = card.getBoundingClientRect(), c = card.closest(".wr").getBoundingClientRect(); card.classList.add("win"); card.style.setProperty("--hit-x", (r.left - c.left).toFixed(2) + "px"); card.style.setProperty("--hit-y", (r.top - c.top).toFixed(2) + "px"); card.style.setProperty("--hit-w", r.width.toFixed(2) + "px"); card.style.setProperty("--hit-h", r.height.toFixed(2) + "px"); }
+      }
       function wDay() { return tzDateKey(Date.now()); }
       function wTasksToday() { const k = wDay(); return (state.logEntries || []).filter(function (e) { return e && e.syncStatus !== "Voided" && tzDateKey(Date.parse(e.loggedAtISO || e.startISO) || 0) === k; }).length; }
       function wNorm(x) { x = x || {}; const today = wDay(); const o = { day: x.day || today, used: +x.used || 0, paid: +x.paid || 0, pL: +x.pL || 0, pM: +x.pM || 0, total: +x.total || 0, hist: Array.isArray(x.hist) ? x.hist.slice(0, 30) : [] }; if (o.day !== today) { o.day = today; o.used = 0; o.paid = 0; } return o; }
@@ -117,16 +153,18 @@
       }
       function wAnimate(tier) {
         const disc = document.querySelector(".wh-disc"), idx = W_SEG.map(function (t, i) { return t === tier ? i : -1; }).filter(function (i) { return i >= 0; });
-        const i = wPick(idx), target = (360 - (i * 30 + 15) + 360) % 360, cur = ((wRot % 360) + 360) % 360;
-        const advance = (target - cur + 360) % 360, safeJit = Math.max(-11, Math.min(11, Math.random() * 16 - 8));
-        wRot += 360 * 6 + advance + safeJit;
+        const i = wPick(idx), cur = ((wRot % 360) + 360) % 360;
+        wWinIndex = i;
+        const margin = 3, landing = i * 30 + margin + Math.random() * (30 - margin * 2), finalTarget = (360 - landing + 360) % 360;
+        const turns = 5 + Math.floor(Math.random() * 5), advance = (finalTarget - cur + 360) % 360;
+        wRot += 360 * turns + advance;
         const calmNow = calm();
-        const fxB = window.AuraFX ? AuraFX.snap() : null; const done = function () { wSpin = false; wJust = !calmNow; if (window.__invDraw) window.__invDraw(); try { if (window.AuraFX && wLast) { AuraFX.roll(fxB); const tr = wLast.tier, lb = (W_TIERS.filter(function (x) { return x[0] === tr; })[0] || ["", ""])[1]; if (tr === "epi" || tr === "leg" || tr === "myt") AuraFX.reveal({ tier: tr, label: lb, name: wLast.item ? wLast.item.name : "+" + fmt(wLast.pts) + " aura", sub: wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "Mythic cursor. Move and click to see it." : "Added to your items. Equip it in the shop.") : "Added to your balance.", icon: wLast.item ? ({ x_comet: "comet", x_glitch: "glitch", x_void: "void" }[wLast.item.id] || "item") : "pts", kind: wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "Cursor" : ({ ring: "Ring", deco: "Navbar", pg: "Background", bub: "Bubble", nm: "Name", bd: "Badge", tt: "Title" }[wLast.item.slot] || "Item")) : "Aura", act: wLast.item && MYTH_ID.indexOf(wLast.item.id) >= 0 ? { label: "Turn it on", fn: (function (id) { return function () { curUse(id); }; })(wLast.item.id) } : null }); else if (tr === "rar" || tr === "unc") AuraFX.burst(document.querySelector(".wh-res"), tr === "rar" ? 22 : 12, tr === "rar" ? "rar" : "goal"); } } catch (_) {} if (wLast && wLast.item && (wLast.tier === "epi" || wLast.tier === "leg" || wLast.tier === "myt") && window.AuraTeam) try { AuraTeam.moment("drop", { tier: wLast.tier, item: wLast.item.name, iid: wLast.item.id }); } catch (e) { } if (wLast && (wLast.tier === "leg" || wLast.tier === "myt")) try { AuraNotify.local("shop", "You won " + (wLast.item ? wLast.item.name : fmt(wLast.pts) + " aura") + " from the daily spin."); } catch (e) { } };
+        const fxB = window.AuraFX ? AuraFX.snap() : null; const done = function () { wSpin = false; wJust = !calmNow; if (window.__invDraw) window.__invDraw(); wMarkWinner(); try { if (window.AuraFX && wLast) { AuraFX.roll(fxB); const tr = wLast.tier, lb = (W_TIERS.filter(function (x) { return x[0] === tr; })[0] || ["", ""])[1]; if (tr === "epi" || tr === "leg" || tr === "myt") AuraFX.reveal({ tier: tr, label: lb, name: wLast.item ? wLast.item.name : "+" + fmt(wLast.pts) + " aura", sub: wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "Mythic cursor. Move and click to see it." : "Added to your items. Equip it in the shop.") : "Added to your balance.", icon: wLast.item ? ({ x_comet: "comet", x_glitch: "glitch", x_void: "void" }[wLast.item.id] || "item") : "pts", kind: wLast.item ? (MYTH_ID.indexOf(wLast.item.id) >= 0 ? "Cursor" : ({ ring: "Ring", deco: "Navbar", pg: "Background", bub: "Bubble", nm: "Name", bd: "Badge", tt: "Title" }[wLast.item.slot] || "Item")) : "Aura", act: wLast.item && MYTH_ID.indexOf(wLast.item.id) >= 0 ? { label: "Turn it on", fn: (function (id) { return function () { curUse(id); }; })(wLast.item.id) } : null }); else if (tr === "rar" || tr === "unc") AuraFX.burst(document.querySelector(".wh-res"), tr === "rar" ? 22 : 12, tr === "rar" ? "rar" : "goal"); } } catch (_) {} if (wLast && wLast.item && (wLast.tier === "epi" || wLast.tier === "leg" || wLast.tier === "myt") && window.AuraTeam) try { AuraTeam.moment("drop", { tier: wLast.tier, item: wLast.item.name, iid: wLast.item.id }); } catch (e) { } if (wLast && (wLast.tier === "leg" || wLast.tier === "myt")) try { AuraNotify.local("shop", "You won " + (wLast.item ? wLast.item.name : fmt(wLast.pts) + " aura") + " from the daily spin."); } catch (e) { } };
         if (spinView() === "reel" && !calmNow) { reelGo(done); return; }
         if (!disc || calmNow) { done(); return; }
         const ow = document.querySelector(".wn-win"); if (ow) ow.remove(); try { const wh = disc.closest(".wh"); if (wh) wh.classList.add("spinning"); } catch (_) {}
         let fired = false; const fin = function () { if (fired) return; fired = true; done(); };
-        wTween(disc, wRot - 360 * 6 - advance - safeJit, wRot, wMotionMode() === "reduced" ? 2200 : 4600, fin);
+        wTween(disc, wRot - 360 * turns - advance, wRot, 4600, fin, "a", tier);
       }
       // v5.40 neon ring wheel (A) + prize reel (C). Pick with the Wheel / Reel switch; admin sets the default (config/app.eco.spinView).
       const W_TC = { com: "#8f95ad", unc: "#2dd4bf", rar: "#4fa8ff", epi: "#b07cff", leg: "#f5b942", myt: "#ff6bd6" };
@@ -138,7 +176,7 @@
         W_SEG.forEach(function (t, i) {
           const a0 = (i * 30 - 90 + 1.4) * Math.PI / 180, a1 = ((i + 1) * 30 - 90 - 1.4) * Math.PI / 180, R = 96, r = 30;
           const fill = t === "myt" ? "rgba(255,107,214,.2)" : t === "leg" ? "rgba(245,185,66,.17)" : t === "epi" ? "rgba(176,124,255,.13)" : "rgba(255,255,255,.035)";
-          g += '<path d="M' + P(a0, r) + 'L' + P(a0, R) + 'A' + R + ' ' + R + ' 0 0 1 ' + P(a1, R) + 'L' + P(a1, r) + 'A' + r + ' ' + r + ' 0 0 0 ' + P(a0, r) + 'Z" fill="' + fill + '" stroke="' + W_TC[t] + '" stroke-opacity=".75" stroke-width=".7"/>' +
+          g += '<path data-wseg="' + i + '" d="M' + P(a0, r) + 'L' + P(a0, R) + 'A' + R + ' ' + R + ' 0 0 1 ' + P(a1, R) + 'L' + P(a1, r) + 'A' + r + ' ' + r + ' 0 0 0 ' + P(a0, r) + 'Z" fill="' + fill + '" stroke="' + W_TC[t] + '" stroke-opacity=".75" stroke-width=".7"/>' +
             '<path d="M' + P(a0 + .03, 91) + 'A91 91 0 0 1 ' + P(a1 - .03, 91) + '" fill="none" stroke="' + W_TC[t] + '" stroke-width="2.6" stroke-linecap="round" filter="url(#wnGl)"/>' +
             '<text transform="rotate(' + (i * 30 + 15) + ') translate(0 -63) rotate(90)" text-anchor="middle" dominant-baseline="middle" fill="' + W_TC[t] + '">' + W_LBL[t].toUpperCase() + '</text>';
         });
@@ -146,7 +184,7 @@
       }
       function neonHTML(a) {
         let tk = ""; for (let k = 0; k < 72; k++) { const an = k * 5 * Math.PI / 180, r1 = 101, r2 = k % 6 ? 104 : 108; tk += '<line x1="' + (r1 * Math.sin(an)).toFixed(1) + '" y1="' + (-r1 * Math.cos(an)).toFixed(1) + '" x2="' + (r2 * Math.sin(an)).toFixed(1) + '" y2="' + (-r2 * Math.cos(an)).toFixed(1) + '" stroke-opacity="' + (k % 6 ? .3 : .85) + '"/>'; }
-        const win = wJust && wLast ? '<svg class="wn-win on" viewBox="-100 -100 200 200" aria-hidden="true" style="--tc:' + W_TC[wLast.tier] + '"><path d="M0 -30 L-25 -93 A96 96 0 0 1 25 -93 Z"/></svg>' : "";
+        const win = "";
         return '<div class="wn-bg"></div><svg class="wn-static" viewBox="-112 -112 224 224" aria-hidden="true">' + tk + '<circle class="wn-orbit" r="110"/><circle class="wn-orbit2" r="98.5"/></svg>' +
           '<div class="wh-disc wn-disc" style="transform:rotate(' + wRot + 'deg)">' + wheelSvg() + '</div>' + win +
           '<div class="wn-hub"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 90,27 90,73 50,96 10,73 10,27"/></svg><b>SPIN</b><span>' + (a.free > 0 ? a.free + " FREE" : a.nextPrice ? compact(a.nextPrice) : "DONE") + '</span></div>' +
@@ -160,20 +198,21 @@
         return "+" + fmt(wPts(amt[0], amt[1]));
       }
       function reelFill(n) { const out = []; for (let i = 0; i < n; i++) { const r = Math.random() * 100, t = r < 50 ? "com" : r < 74 ? "unc" : r < 87 ? "rar" : r < 94 ? "epi" : r < 98 ? "leg" : "myt"; out.push([t, reelName(t)]); } return out; }
-      function reelCard(c) { return '<div class="wr-card t-' + c[0] + '"><i class="wr-orb"></i><span>' + (W_TIERS.filter(function (x) { return x[0] === c[0]; })[0] || ["", ""])[1] + '</span><b>' + esc(c[1]) + '</b></div>'; }
+      function reelCard(c, i) { return '<div class="wr-card t-' + c[0] + '" data-wcard="' + i + '"><i class="wr-orb"></i><span>' + (W_TIERS.filter(function (x) { return x[0] === c[0]; })[0] || ["", ""])[1] + '</span><b>' + esc(c[1]) + '</b></div>'; }
       function reelHTML() {
         if (!wReel) wReel = reelFill(14);
-        return '<div class="wr"><div class="wr-strip' + (wReelOn ? " go" : "") + '" style="transform:translateX(' + wReelX + 'px)">' + wReel.map(reelCard).join("") + '</div><i class="wr-mark"></i><i class="wr-cap"></i><i class="wr-cap b"></i>' + (wJust && wLast ? '<div class="wr-hit on t-' + wLast.tier + '"></div>' : "") + '</div>';
+        return '<div class="wr"><div class="wr-strip' + (wReelOn ? " go" : "") + '" style="transform:translateX(' + wReelX + 'px)">' + wReel.map(reelCard).join("") + '</div><i class="wr-mark"></i><i class="wr-cap"></i><i class="wr-cap b"></i></div>';
       }
       function reelGo(done) {
         const strip = document.querySelector(".wr-strip"), box = document.querySelector(".wr"); if (!strip || !box || !wLast) { done(); return; }
         const oh = box.querySelector(".wr-hit"); if (oh) oh.remove();
         const N = 34; wReel = reelFill(N).concat([[wLast.tier, wLast.item ? wLast.item.name : "+" + fmt(wLast.pts)]]).concat(reelFill(5));
+        wReelWinIndex = N;
         strip.classList.remove("go"); strip.style.transform = "translateX(0px)"; strip.innerHTML = wReel.map(reelCard).join("");
         wReelX = Math.round(box.clientWidth / 2 - (N * 162 + 75) + (Math.random() * 90 - 45)); wReelOn = true;
         const wh = box.closest(".wh"); if (wh) wh.classList.add("spinning");
         let fired = false; const fin = function () { if (fired) return; fired = true; wReelOn = false; done(); };
-        wTween(strip, 0, wReelX, 5200, fin, "x");
+        wTween(strip, 0, wReelX, 5200, fin, "x", wLast.tier);
       }
       function wheelHTML(spi) {
         if (!wS && !wLoad) wLoadState();
