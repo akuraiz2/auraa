@@ -1,0 +1,34 @@
+const H = require('../harness/harness.cjs');
+const path = require('path');
+(async () => {
+  const out = process.env.SS || path.join(__dirname, '../output/spin-rework');
+  const fs = require('fs'); fs.mkdirSync(out, { recursive: true });
+  const h = await H.launch({ dir: path.join(__dirname, '../../dist'), viewport: { width: 1366, height: 768 } });
+  const p = h.page;
+  await p.emulateMedia({ reducedMotion: 'no-preference' });
+  await p.evaluate(() => { document.querySelectorAll('.tour-ov,.qg').forEach(e => e.remove()); document.documentElement.setAttribute('data-perf', 'full'); document.getElementById('tab-shop').hidden = false; });
+  await p.click('#tab-shop'); await p.waitForTimeout(500); await p.click('[data-cat="spin"]'); await p.waitForTimeout(700);
+  const checks = await p.evaluate(() => ({ segments: document.querySelectorAll('.wn-disc path[data-wseg]').length }));
+  if (checks.segments !== 12) throw new Error('wheel view did not mount');
+  await p.screenshot({ path: path.join(out, 'wheel-100.png') });
+  await p.evaluate(() => document.documentElement.setAttribute('data-perf', 'off'));
+  const t0 = Date.now(); await p.click('[data-spin]'); await p.waitForTimeout(300); const short = await p.evaluate(() => !!document.querySelector('.wh.spinning')); await p.waitForTimeout(1300);
+  if (!short || Date.now() - t0 > 3000) throw new Error('minimal mode did not use short motion');
+  await p.evaluate(() => document.documentElement.setAttribute('data-perf', 'full')); await p.waitForTimeout(300);
+  await p.evaluate(() => { window.__spinOldRandom = Math.random; Math.random = () => .9993; });
+  await p.click('[data-spin]'); await p.waitForTimeout(300); await p.evaluate(() => { Math.random = window.__spinOldRandom; });
+  const during = await p.evaluate(() => !!document.querySelector('.wh.spinning'));
+  await p.waitForTimeout(7600);
+  const wheel = await p.evaluate(() => ({ hit: !!document.querySelector('.wn-disc path.wn-hit'), stored: JSON.parse(localStorage.getItem('aura.spinmotion') || '{}') }));
+  if (!during || !wheel.hit || !Array.isArray(wheel.stored.styles) || !Array.isArray(wheel.stored.curves)) throw new Error('wheel stop marker or motion history missing');
+  await p.evaluate(() => document.querySelector('[data-wmode="reel"]').click()); await p.waitForTimeout(400);
+  const reelMounted = await p.evaluate(() => document.querySelectorAll('.wr-card[data-wcard]').length);
+  if (reelMounted !== 14) throw new Error('reel view did not mount');
+  await p.screenshot({ path: path.join(out, 'reel-100.png') });
+  await p.click('[data-spin]'); await p.waitForTimeout(300); await p.waitForTimeout(7600);
+  const reel = await p.evaluate(() => { const c = document.querySelector('.wr-card.win'), box = document.querySelector('.wr'); if (!c || !box) return null; const a = c.getBoundingClientRect(), b = box.getBoundingClientRect(); return { inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom, styles: JSON.parse(localStorage.getItem('aura.spinmotion') || '{}').styles }; });
+  if (!reel || !reel.inside || !Array.isArray(reel.styles)) throw new Error('reel winner marker missing or outside strip');
+  for (const width of [1366, 1024]) { await p.setViewportSize({ width, height: 768 }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(out, 'reel-' + width + '.png') }); }
+  console.log('spin rework', JSON.stringify({ checks, wheel, reel, short, errors: h.errors.filter(e => !/qr.png|404/.test(e)) }));
+  await h.close();
+})().catch(e => { console.error('FAIL', e.stack || e); process.exit(1); });
