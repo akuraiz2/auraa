@@ -56,7 +56,7 @@ window.AuraCC = (function () {
       '<div class="cc-row wide"><span><b>Reward by guesses 1-6</b><em>Aura</em></span><span style="flex-direction:row;gap:6px;flex-wrap:wrap">' + [0, 1, 2, 3, 4, 5].map(function (i) { return num("eco.word.pay." + i, "sm", 100, 0, 50000); }).join("") + '</span></div>' +
       '<div class="cc-row"><span><b>Streak bonus</b><em>% per day in a row</em></span>' + num("eco.word.step", "sm", 5, 0, 50) + '</div>' +
       '<div class="cc-row"><span><b>Streak bonus max</b><em>%</em></span>' + num("eco.word.smax", "sm", 5, 0, 200) + '</div></div>' +
-      '<p class="cc-sub">Difficulty (a change starts with the next word; a word already being played keeps its settings):</p><div class="cc-grid">' +
+      '<p class="cc-sub">Difficulty</p><p class="cc-note">A change starts with the next word. A word someone already started keeps its settings.</p><div class="cc-grid">' +
       '<div class="cc-row"><span><b>Shortest word</b><em>letters, 4 to 8</em></span>' + num("eco.word.minLen", "sm", 1, 4, 8) + '</div>' +
       '<div class="cc-row"><span><b>Longest word</b><em>letters, 4 to 8</em></span>' + num("eco.word.maxLen", "sm", 1, 4, 8) + '</div>' +
       '<div class="cc-row"><span><b>Guesses</b><em>4 to 8</em></span>' + num("eco.word.tries", "sm", 1, 4, 8) + '</div>' +
@@ -64,11 +64,11 @@ window.AuraCC = (function () {
       '<div class="cc-row wide"><span><b>Your own words</b><em>Any words, 4 to 8 letters, separated by spaces. Added to the set.</em></span><textarea class="cc-num" rows="3" style="width:100%;min-width:240px" data-txt="eco.word.custom">' + esc2(getP("eco.word.custom") || "") + '</textarea></div>' +
       '<div class="cc-row wide"><span><b>Pick the word for a day</b><em>One per line: 2026-12-20 HAPPY (4 to 8 letters). Players who dig into the app data could see it.</em></span><textarea class="cc-num" rows="2" style="width:100%;min-width:240px" data-txt="eco.word.sched" placeholder="2026-12-20 HAPPY">' + esc2(getP("eco.word.sched") || "") + '</textarea></div>' +
       '<div class="cc-chks">' + chk("eco.word.only", "Use only my own words") + chk("eco.word.endless", "Endless Words after the daily word") + '</div>' +
-      '<p class="cc-sub">Hints (show one letter in its place):</p><div class="cc-grid">' +
-      '<div class="cc-row"><span><b>Hints per word</b><em>0 to 4 (0 = off)</em></span>' + num("eco.word.hints", "sm", 1, 0, 4) + '</div>' +
+      '<p class="cc-sub">Hints</p><p class="cc-note">Each hint shows one letter in its place. The first hint is always free.</p><div class="cc-grid">' +
+      '<div class="cc-row"><span><b>Hints per word</b><em>1 to 4</em></span>' + num("eco.word.hints", "sm", 1, 1, 4) + '</div>' +
       '<div class="cc-row"><span><b>Each hint costs</b><em>% of this word\'s reward</em></span>' + num("eco.word.hcost", "sm", 5, 0, 100) + '</div>' +
-      '<div class="cc-row"><span><b>Free hints</b><em>on the daily word, 0 to 4</em></span>' + num("eco.word.hfree", "sm", 1, 0, 4) + '</div></div>' +
-      '<p class="cc-sub">Daily twists that can roll (the same for everyone each day):</p><div class="cc-chks">' + [["plain", "Classic"], ["start", "Head start (first letter shown, pays x0.8)"], ["hard", "Hard mode (pays x1.25)"], ["five", "Five tries (pays x1.3)"]].map(function (t) { return chk("eco.word.tw." + t[0], t[1]); }).join("") + '</div></div>' +
+      '<div class="cc-row"><span><b>Free hints</b><em>per word, 1 to 4 (the first is always free)</em></span>' + num("eco.word.hfree", "sm", 1, 1, 4) + '</div></div>' +
+      '<p class="cc-sub">Twists</p><p class="cc-note">One rolls each day, the same for everyone.</p><div class="cc-chks">' + [["plain", "Classic"], ["start", "Head start (first letter shown, pays x0.8)"], ["hard", "Hard mode (pays x1.25)"], ["five", "Five tries (pays x1.3)"]].map(function (t) { return chk("eco.word.tw." + t[0], t[1]); }).join("") + '</div></div>' +
       '<div class="cc-sec"><h3>Achievement rewards</h3><p>Aura paid once per badge. Empty = the default.</p><div class="cc-grid">' + ACH.map(function (a) { var v = (dr.eco.ach || {})[a[0]]; return '<div class="cc-row"><span><b>' + a[1] + '</b><em>Default ' + n(a[2]) + '</em></span><input class="cc-num" type="number" step="1000" min="0" data-num="eco.ach.' + a[0] + '" value="' + (v == null ? "" : esc2(v)) + '" placeholder="' + a[2] + '"></div>'; }).join("") + '</div></div>';
   }
   // v5.40 Team tab: team goal + chest, milestones, thank-you cards, good-drop alerts, photo safety and the review queue
@@ -144,12 +144,34 @@ window.AuraCC = (function () {
       '<button type="button" class="cc-btn" data-cc="preview"' + (dirty || pv ? "" : " disabled") + '>' + (pv ? "Stop preview" : "Preview on my screen") + '</button>' +
       '<button type="button" class="cc-btn go" data-cc="publish"' + (dirty && !busy ? "" : " disabled") + '>Publish to everyone</button>';
   }
+  // v5.72 Economy tab: one topic at a time, with a short summary on each tab, so the page is calm to read.
+  var ecoSec = "spin";
+  var ECO_GROUPS = [["spin", "Daily spin", /^Daily spin/], ["games", "Games", /^(Games|Reason match|Type Sprint)/], ["word", "Daily Word", /^Daily Word/], ["ach", "Achievements", /^Achievement/]];
+  function ecoSummary(g) {
+    var E = dr.eco || {}, W = E.word || {}, S = E.sprint || {};
+    if (g === "spin") return (E.maxFree || 0) + " free a day · " + n(E.paidMore || 0) + " unlimited";
+    if (g === "games") return "cap " + n(E.gameCap == null ? 30000 : E.gameCap) + " a game a day";
+    if (g === "word") return (W.minLen || 5) + (W.maxLen && W.maxLen !== W.minLen ? "-" + W.maxLen : "") + " letters · " + (W.tries || 6) + " guesses · " + (W.hints == null ? 2 : W.hints) + " hints";
+    return "paid once per badge";
+  }
+  function ecoDecorate(r) {
+    var secs = r.querySelectorAll(".cc-sec"); if (!secs.length) return;
+    var est = r.querySelector(".cc-est");
+    secs.forEach(function (sec) { var h = sec.querySelector("h3"), t = h ? h.textContent : ""; var g = ECO_GROUPS.filter(function (x) { return x[2].test(t); })[0]; sec.setAttribute("data-eco", g ? g[0] : "spin"); sec.hidden = (g ? g[0] : "spin") !== ecoSec; sec.querySelectorAll(".cc-sub").forEach(function (p) { p.classList.add("cc-subh"); }); });
+    var nav = document.createElement("div"); nav.className = "cc-econav"; nav.setAttribute("role", "tablist");
+    nav.innerHTML = ECO_GROUPS.map(function (g) { return '<button type="button" role="tab" class="cc-ecotab' + (g[0] === ecoSec ? " on" : "") + '" data-ecosec="' + g[0] + '" aria-selected="' + (g[0] === ecoSec) + '"><b>' + g[1] + '</b><em>' + esc2(ecoSummary(g[0])) + '</em></button>'; }).join("");
+    secs[0].parentNode.insertBefore(nav, secs[0]);
+    if (est && ecoSec !== "spin") est.hidden = true;
+    r.querySelector(".cc").classList.add("cc-eco");
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-ecosec]"); if (!b || !$("cc-root") || !$("cc-root").contains(b)) return; ecoSec = b.getAttribute("data-ecosec"); render(); });
   function render() {
     var r = $("cc-root"); if (!r || !admin()) return; if (!dr) load();
     var T = [["feat", "Features"], ["eco", "Economy"], ["team", "Team"], ["look", "Team look"], ["content", "Content"], ["people", "People"], ["health", "App health"], ["hist", "History"]];
     var body = tab === "feat" ? pFeat() : tab === "eco" ? pEco() : tab === "team" ? pTeam() : tab === "look" ? pLook() : tab === "content" ? pContent() : tab === "people" ? pPeople() : tab === "health" ? pHealth() : pHist();
     var y = window.scrollY;
     r.innerHTML = '<div class="cc"><div class="cc-tabs" role="tablist">' + T.map(function (t) { return '<button type="button" role="tab" class="cc-tab' + (tab === t[0] ? " on" : "") + '" data-cct="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join("") + '</div><div class="cc-bar" id="cc-bar"></div>' + body + '</div>';
+    if (tab === "eco") ecoDecorate(r);
     bar(); window.scrollTo(0, y);
   }
   function loadUsers() {

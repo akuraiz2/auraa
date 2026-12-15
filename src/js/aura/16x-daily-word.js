@@ -18,7 +18,7 @@
         WD_SET = /^(easy|work|both)$/.test(G.set) ? G.set : "easy"; WD_ONLY = !!G.only;
         WD_CUSTOM = String(G.custom || "").toUpperCase().split(/[^A-Z]+/).filter(function (w) { return w.length >= 4 && w.length <= 8; }).slice(0, 500);
         WD_SCHED = {}; String(G.sched || "").split(/\n/).forEach(function (l) { const m = /^\s*(\d{4}-\d{2}-\d{2})\s+([A-Za-z]{4,8})\s*$/.exec(l); if (m) WD_SCHED[m[1]] = m[2].toUpperCase(); });
-        WD_HINTS = cl(G.hints, 0, 4, 2); WD_HCOST = cl(G.hcost, 0, 100, 25) / 100; WD_HFREE = cl(G.hfree, 0, 4, 1); WD_ENDLESS = G.endless !== false;
+        WD_HINTS = cl(G.hints, 1, 4, 2); WD_HCOST = cl(G.hcost, 0, 100, 25) / 100; WD_HFREE = cl(G.hfree, 1, 4, 1); WD_ENDLESS = G.endless !== false;
         return G.tw || null; }
       const WD_TWISTS = [
         { id: "plain", n: "Classic", d: "Six guesses. Nothing else.", x: 1 },
@@ -108,7 +108,7 @@
         setTimeout(function () { wd.fresh = -1; const kb = document.querySelector(".wd-kb"); if (kb) kb.innerHTML = wdKeys(wdState(), false); }, 120 * L + 560);
         if (!E.done) return;
         wd.busy = true;
-        gmCommit(function (g) { const amt = E.win ? gmEarn(g, "we", WD_PAY[Math.min(n - 1, 5)] * gmPay(Number(g.we) || 0) * wdHintMult((E.h || []).length, 0)) : 0; g.we = (Number(g.we) || 0) + 1; return amt; })
+        gmCommit(function (g) { const amt = E.win ? gmEarn(g, "we", WD_PAY[Math.min(n - 1, 5)] * gmPay(Number(g.we) || 0) * wdHintMult((E.h || []).length, 1)) : 0; g.we = (Number(g.we) || 0) + 1; return amt; })
           .then(function (r) {
             wd.busy = false; if (wd.endless !== E) return; wd.paid = r ? r.add : 0; rmRedraw();
             if (E.win) setTimeout(function () { const el = document.querySelector(".wd-res b"); if (el && window.AuraFX) { AuraFX.burst(el, 12, "goal"); if (wd.paid) AuraFX.plus(el, "+" + fmt(wd.paid)); } }, 120 * L + 450);
@@ -118,7 +118,7 @@
       function wdHintMult(used, free) { return Math.max(0, 1 - WD_HCOST * Math.max(0, used - free)); }
       function wdKnown(S) { const k = {}; S.s.g.forEach(function (gs) { const sc = wdScore(gs, S.t.word); for (let i = 0; i < sc.length; i++) if (sc[i] === "g") k[i] = 1; }); (S.s.h || []).forEach(function (i) { k[i] = 1; }); if (S.t.twist.id === "start") k[0] = 1; return k; }
       function wdHintNext(S) { const k = wdKnown(S); for (let i = 0; i < S.t.word.length; i++) if (!k[i]) return i; return -1; }
-      function wdHintCostText(S) { const used = (S.s.h || []).length, free = S.endless ? 0 : WD_HFREE; return used < free ? "free" : "−" + Math.round(WD_HCOST * 100) + "% reward"; }
+      function wdHintCostText(S) { const used = (S.s.h || []).length, free = S.endless ? 1 : WD_HFREE; return used < free ? "free" : "−" + Math.round(WD_HCOST * 100) + "% reward"; }
       function wdHint() {
         if (wd.busy) return; const S = wdState(); if (S.s.done || !WD_HINTS) return;
         const used = (S.s.h || []).length; if (used >= WD_HINTS) return wdNope("No hints left for this word.");
@@ -161,7 +161,7 @@
           return '<div class="rm wd" data-live="' + (S.s.done ? 0 : 1) + '" style="--wl:' + L + '">' +
             '<div class="rm-head wd-head"><div><span class="hc-k">Mode</span><b>Endless</b></div><div><span class="hc-k">Letters</span><b>' + L + '</b></div><div><span class="hc-k">Next reward</span><b>' + (capL > 0 ? Math.round(gmPay(we) * 100) + "%" : "Score only") + '</b></div><div><span class="hc-k">Aura left today</span><b>' + fmt(capL) + '</b></div></div>' +
             '<div class="wd-play"><div class="wd-grid">' + rows + '</div>' + (S.s.done ? eres : '<div class="wd-kb">' + wdKeys(S, wd.fresh >= 0 && wd.fresh === S.s.g.length - 1) + '</div>') + '</div><p class="wd-msg" aria-live="polite">' + esc(wd.msg || "") + '</p>' +
-            '<p class="hc-promise">Endless Words: a new random word each round. Win pays like the daily word at 100%, 60%, 30%, then 15% until round 10, then 5%. Up to ' + fmt(GM_CAP) + ' aura a day here.</p>' +
+            '<p class="hc-promise">Endless Words: a new random word each round. First hint free. Win pays like the daily word at 100%, 60%, 30%, then 15% until round 10, then 5%. Up to ' + fmt(GM_CAP) + ' aura a day here.</p>' +
             '<div class="rm-acts">' + (S.s.done ? '<button type="button" class="hc-btn go rm-go" data-wdnext>Next word</button>' : "") + (!S.s.done && WD_HINTS ? '<button type="button" class="hc-btn rm-go wd-hint" data-wdhint' + ((S.s.h || []).length >= WD_HINTS || wdHintNext(S) < 0 ? " disabled" : "") + '>Hint · ' + wdHintCostText(S) + ' <em>' + Math.max(0, WD_HINTS - (S.s.h || []).length) + ' left</em></button>' : "") + '<button type="button" class="hc-btn rm-go" data-wdback>Back to today\'s word</button></div></div>';
         }
         const res = S.s.done ? '<div class="wd-res' + (S.s.win ? " won" : "") + (resIn ? " in" : "") + '" style="--rd:' + (wd.fresh >= 0 ? 120 * L + 500 : 0) + 'ms"><span class="hc-k">' + (S.s.win ? "Solved in " + n + " / " + S.max : "Today's word") + '</span><b>' + (S.s.win ? (wd.paid ? "+" + fmt(wd.paid) + " aura" : "Solved") : esc(S.t.word)) + '</b><span>Next word in ' + wdLeft() + '.</span></div>' : "";
@@ -169,7 +169,7 @@
         return '<div class="rm wd" data-live="' + (S.s.done ? 0 : 1) + '" style="--wl:' + L + '">' + head +
           '<p class="wd-tw"><span>TWIST // ' + esc(S.t.twist.n.toUpperCase()) + '</span>' + esc(S.t.twist.id === "plain" ? S.max + " guesses. Nothing else." : S.t.twist.id === "five" ? "One guess fewer today (" + S.max + ")." : S.t.twist.d) + (S.t.twist.x !== 1 ? ' Reward x' + S.t.twist.x + '.' : '') + '</p>' +
           '<div class="wd-play"><div class="wd-grid">' + rows + '</div>' + (S.s.done ? res : '<div class="wd-kb">' + wdKeys(S, wd.fresh >= 0 && wd.fresh === S.s.g.length - 1) + '</div>') + '</div><p class="wd-msg" aria-live="polite">' + esc(wd.msg || "") + '</p>' +
-          '<p class="hc-promise">Same word for the whole team today. Win pays ' + fmt(WD_PAY[0]) + ' (1 guess) down to ' + fmt(WD_PAY[Math.min(5, S.max - 1)]) + ' (' + S.max + ' guesses); a daily streak adds up to +' + Math.round(WD_SMAX * 100) + '%.' + (WD_HINTS ? ' Hints: ' + WD_HINTS + ' per word, ' + (WD_HFREE ? WD_HFREE + ' free, then ' : '') + 'each takes ' + Math.round(WD_HCOST * 100) + '% off the reward.' : '') + '</p>' +
+          '<p class="hc-promise">Same word for the whole team today. Win pays ' + fmt(WD_PAY[0]) + ' (1 guess) down to ' + fmt(WD_PAY[Math.min(5, S.max - 1)]) + ' (' + S.max + ' guesses); a daily streak adds up to +' + Math.round(WD_SMAX * 100) + '%.' + (WD_HINTS ? ' Hints: ' + WD_HINTS + ' per word, the first ' + (WD_HFREE > 1 ? WD_HFREE + ' are' : 'one is') + ' free, then each takes ' + Math.round(WD_HCOST * 100) + '% off the reward.' : '') + '</p>' +
           (acts ? '<div class="rm-acts">' + acts + '</div>' : "") + '</div>';
       }
       function wdShare() {
