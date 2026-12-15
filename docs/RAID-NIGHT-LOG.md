@@ -43,3 +43,10 @@ R0 is in progress. The local art port and admin preview are wired; live raid pha
 - Added player-count fallbacks: solo skips targeted attacks, solo Inferno shield checks count the host, solo Kraken skips Eye Contact, and Frost shard merges remain monotonic.
 - Added reduced-motion detection for mechanic state.
 - Self-audit: `npm run check` passed. Gameplay and visual screenshot audit remain blocked by the missing harness `playwright` dependency; no real Firebase used.
+
+## 2026-12-16 — R6 safety and admin guardrails
+
+- Added bounded Team Raid config helpers, deterministic seeded PRNG, stale-room detection, practice/no-pay gate, minimum-hit gate, loss payout, and payout caps.
+- Added daily cap / paid-per-day / minimum-hit / chest defaults to the app config source.
+- Added `p42-raid-safety.cjs`; it passes.
+- Self-audit: money checks pass for the pure guard functions. Full two-tab payout and reload tests are **Blocked** by missing `playwright`; real Firebase is untested.
