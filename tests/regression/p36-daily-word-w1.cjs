@@ -3,7 +3,7 @@ const H = require('../harness/harness.cjs');
 const fs = require('fs'), path = require('path');
 const O = path.join(__dirname, '../output/p36/'); fs.mkdirSync(O, { recursive: true });
 (async () => {
-  const cfg = { eco: { word: { minLen: 4, maxLen: 8, categories: ['Animals', 'Food'], rotation: ['Animals', 'Food'], clue: true, clueAfter: 2, hcost: 25, fact: true, names: true, tw: { plain: true, start: false, hard: false, five: false } } } };
+  const cfg = { eco: { word: { minLen: 4, maxLen: 8, categories: ['Animals', 'Food'], rotation: ['Animals', 'Food'], ladderCategories: ['Animals', 'Food'], ladderLevels: ['e', 'm', 'h', 'mixed'], ladderDefault: 'mixed', ladderMultE: 100, ladderMultM: 125, ladderMultH: 150, ladderMultMixed: 120, clue: true, clueAfter: 2, hcost: 25, fact: true, names: true, tw: { plain: true, start: false, hard: false, five: false } } } };
   const h = await H.launch({ dir: path.join(__dirname, '../../dist'), viewport: { width: 1366, height: 768 }, user: { configApp: cfg } });
   const p = h.page;
   await p.evaluate(() => { document.querySelectorAll('.tour-ov,.qg').forEach(e => e.remove()); document.getElementById('tab-shop').hidden = false; });
@@ -12,7 +12,16 @@ const O = path.join(__dirname, '../output/p36/'); fs.mkdirSync(O, { recursive: t
   console.log('today', JSON.stringify(W));
   if (!['Animals', 'Food'].includes(W.cat)) throw new Error('category not enabled');
   if (W.cat === W.nextCat) console.log('same category allowed at small rotation size');
-  await p.screenshot({ path: path.join(O, '01-player-start.png') });
+  await p.evaluate(() => { AuraGames.endless(true); }); await p.waitForTimeout(500);
+  if (!await p.$('[data-wd-pick-cat="Animals"]')) throw new Error('ladder category picker missing');
+  if (!await p.$('[data-wd-pick-level="h"]')) throw new Error('ladder difficulty picker missing');
+  await p.click('[data-wd-pick-cat="Animals"]'); await p.click('[data-wd-pick-level="h"]'); await p.waitForTimeout(500);
+  const pickState = await p.evaluate(() => { const s = AuraGames.wdState(); return { cat: s.g.weCat, level: s.g.weLevel, step: s.g.weStep, text: document.querySelector('.wd-picker').textContent }; });
+  console.log('ladder pick', JSON.stringify(pickState));
+  if (pickState.cat !== 'Animals' || pickState.level !== 'h' || pickState.step !== 0 || !/\+50%/.test(pickState.text)) throw new Error('ladder pick or multiplier failed');
+  await p.screenshot({ path: path.join(O, '01-picker.png') });
+  await p.screenshot({ path: path.join(O, '02-player-start.png') });
+  await p.evaluate(() => AuraGames.endless(false)); await p.click('[data-cat="sprint"]'); await p.click('[data-cat="word"]'); await p.waitForTimeout(300);
   if (await p.$('[data-wdclue]') === null) throw new Error('clue button missing');
   const locked = await p.evaluate(() => document.querySelector('[data-wdclue]').disabled); if (!locked) throw new Error('clue unlocked early');
   const wrongGuess = await p.evaluate(() => { const w = AuraGames.wdState().t.word; return w.split('').map(() => 'Z').join('') === w ? 'A'.repeat(w.length) : 'Z'.repeat(w.length); });
@@ -33,6 +42,7 @@ const O = path.join(__dirname, '../output/p36/'); fs.mkdirSync(O, { recursive: t
   if (await p.$('[data-chk="eco.word.categories.Animals"]') === null) throw new Error('category controls missing');
   if (!/Next seven days/.test(await p.textContent('#cc-root'))) throw new Error('preview missing');
   await p.screenshot({ path: path.join(O, '03-admin-word.png') });
+  const adminText = await p.textContent('#cc-root'); if (!/Levels players can pick/.test(adminText) || !/Categories players can pick/.test(adminText) || /Ladder level/.test(adminText)) throw new Error('admin ladder controls wrong');
   const errs = h.errors.filter(e => !/qr.png|404|giphy|429/i.test(e)); console.log('ERR', JSON.stringify(errs));
   if (errs.length) throw new Error('page errors ' + JSON.stringify(errs));
   console.log('PASS p36'); await h.close(); process.exit(0);

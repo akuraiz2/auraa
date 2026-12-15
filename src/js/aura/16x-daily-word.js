@@ -2,7 +2,7 @@
       const WD_FALLBACK = ["LIDAR", "FRAME", "LABEL", "TRUCK", "SHIFT", "QUEUE", "AUDIT", "SCENE", "TRACK", "POINT", "CLOUD", "BRAKE", "LIGHT", "SPEED", "PITCH", "WHEEL", "ROUTE", "CRANE", "TRAIN", "CABLE", "VISOR", "GUARD", "CROSS", "SLOPE", "CURVE", "NOISE", "PIXEL", "FOCUS", "DEPTH", "ANGLE", "SCALE", "VALUE", "ERROR", "CHECK", "TOKEN", "STAMP", "TIMER", "BADGE", "SPARK", "FLARE", "LASER", "ORBIT", "PRISM", "OCEAN", "RIVER", "STORM", "QUEST", "BLOOM", "EMBER", "FROST"];
       const WD_BANK = window.AuraWordBank || { categories: { General: WD_FALLBACK.map(function (w) { return { w: w, cat: "General", lvl: "e", clue: "A useful word in daily life", fact: "This word is used in everyday English." }; }) }, cats: ["General"] };
       const WD_CATS = ["General", "Animals", "Food", "Cambodia", "MCU & Movies", "Sports", "Tech", "Work"];
-      let WD_SCHED = {}, WD_CAT_SCHED = {}, WD_WEEK = [], WD_PINS = {}, WD_ENABLED = WD_CATS.slice(), WD_ROTATE = WD_CATS.slice(), WD_CUSTOM = [], WD_ONLY = false, WD_SET = "easy", WD_MIN = 5, WD_MAX = 5, WD_TRIES = 6, WD_LEVEL = "mixed", WD_LADDER_LEVEL = "mixed", WD_HINTS = 2, WD_HCOST = 0.25, WD_HFREE = 1, WD_ENDLESS = true, WD_CLUE = true, WD_CLUE_AFTER = 2, WD_FACT = true, WD_NAMES = true, WD_RETIRED = {};
+      let WD_SCHED = {}, WD_CAT_SCHED = {}, WD_WEEK = [], WD_PINS = {}, WD_ENABLED = WD_CATS.slice(), WD_ROTATE = WD_CATS.slice(), WD_CUSTOM = [], WD_ONLY = false, WD_SET = "easy", WD_MIN = 5, WD_MAX = 5, WD_TRIES = 6, WD_LEVEL = "mixed", WD_LADDER_LEVELS = ["e", "m", "h", "mixed"], WD_LADDER_CATS = WD_CATS.slice(), WD_LADDER_DEFAULT = "mixed", WD_LADDER_MULT = { e: 1, m: 1.25, h: 1.5, mixed: 1.2 }, WD_HINTS = 2, WD_HCOST = 0.25, WD_HFREE = 1, WD_ENDLESS = true, WD_CLUE = true, WD_CLUE_AFTER = 2, WD_FACT = true, WD_NAMES = true, WD_RETIRED = {};
       const WD_PAY = [5000, 4000, 3000, 2200, 1500, 1000]; let WD_STEP = 0.1, WD_SMAX = 0.5;
       function wdNorm(v) { return String(v || "").toUpperCase().replace(/[^A-Z]/g, ""); }
       function wdLevelOK(x, level) { return level === "mixed" || !level || x.lvl === level; }
@@ -11,9 +11,13 @@
         (G.pay || []).forEach(function (x, i) { if (i < 6 && isFinite(x) && x >= 0) WD_PAY[i] = Math.min(50000, Number(x)); });
         WD_STEP = Math.max(0, Math.min(0.5, (Number(G.step) >= 0 ? Number(G.step) : 10) / 100)); WD_SMAX = Math.max(0, Math.min(2, (Number(G.smax) >= 0 ? Number(G.smax) : 50) / 100));
         const cl = function (v, lo, hi, d) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : d; };
-        WD_MIN = cl(G.minLen, 4, 8, 5); WD_MAX = Math.max(WD_MIN, cl(G.maxLen, 4, 8, 5)); WD_TRIES = cl(G.tries, 4, 8, 6); WD_LEVEL = /^(e|m|h|mixed)$/.test(G.level) ? G.level : "mixed"; WD_LADDER_LEVEL = /^(e|m|h|mixed)$/.test(G.ladderLevel) ? G.ladderLevel : "mixed";
+        WD_MIN = cl(G.minLen, 4, 8, 5); WD_MAX = Math.max(WD_MIN, cl(G.maxLen, 4, 8, 5)); WD_TRIES = cl(G.tries, 4, 8, 6); WD_LEVEL = /^(e|m|h|mixed)$/.test(G.level) ? G.level : "mixed";
         WD_CUSTOM = String(G.custom || "").toUpperCase().split(/[^A-Z]+/).filter(function (w) { return /^[A-Z]{4,8}$/.test(w); }).map(function (w) { return { w: w, cat: "General", lvl: "e", clue: "A word chosen for this team", fact: "This word was added to the team's Daily Word list." }; }); WD_ONLY = !!G.only; WD_SET = /^(easy|work|both)$/.test(G.set) ? G.set : "easy";
         WD_ENABLED = (Array.isArray(G.categories) ? G.categories : WD_CATS).filter(function (x) { return WD_CATS.indexOf(x) >= 0; }); if (!WD_ENABLED.length) WD_ENABLED = ["General"];
+        WD_LADDER_CATS = (Array.isArray(G.ladderCategories) ? G.ladderCategories : WD_ENABLED).filter(function (x) { return WD_ENABLED.indexOf(x) >= 0; }); if (!WD_LADDER_CATS.length) WD_LADDER_CATS = WD_ENABLED.slice();
+        WD_LADDER_LEVELS = (Array.isArray(G.ladderLevels) ? G.ladderLevels : ["e", "m", "h", "mixed"]).filter(function (x) { return ["e", "m", "h", "mixed"].indexOf(x) >= 0; }); if (!WD_LADDER_LEVELS.length) WD_LADDER_LEVELS = ["mixed"];
+        WD_LADDER_DEFAULT = WD_LADDER_LEVELS.indexOf(G.ladderDefault) >= 0 ? G.ladderDefault : WD_LADDER_LEVELS[0];
+        WD_LADDER_MULT = { e: Math.max(0, Math.min(3, Number(G.ladderMultE) / 100 || 1)), m: Math.max(0, Math.min(3, Number(G.ladderMultM) / 100 || 1.25)), h: Math.max(0, Math.min(3, Number(G.ladderMultH) / 100 || 1.5)), mixed: Math.max(0, Math.min(3, Number(G.ladderMultMixed) / 100 || 1.2)) };
         WD_ROTATE = (Array.isArray(G.rotation) ? G.rotation : WD_ENABLED).filter(function (x) { return WD_ENABLED.indexOf(x) >= 0; }); if (!WD_ROTATE.length) WD_ROTATE = WD_ENABLED.slice();
         WD_PINS = G.weekdayPins && typeof G.weekdayPins === "object" ? G.weekdayPins : {}; WD_WEEK = Array.isArray(G.weeklyTheme) ? G.weeklyTheme : [];
         WD_RETIRED = G.retired && typeof G.retired === "object" ? G.retired : {}; WD_NAMES = G.names !== false; WD_CLUE = G.clue !== false; WD_CLUE_AFTER = cl(G.clueAfter, 0, 8, 2); WD_FACT = G.fact !== false;
@@ -39,17 +43,17 @@
       function wdDailyDone() { const g = gmToday(); return !!(g.wd && g.wd.d === wDay() && g.wd.done); }
       // v5.73 Word Ladder: every win in a row makes the next word one letter longer (4 to 8) and adds +10% reward per step. A loss goes back to 4 letters.
       function wdLadderLen(step) { return Math.min(8, 4 + step); }
-      function wdLadderPool(len) {
-        const cat = wdCategory(wDay()), all = (WD_BANK.categories[cat] || []).concat(WD_BANK.categories.General || []), level = WD_LADDER_LEVEL;
-        for (let d = 0; d < 5; d++) { const a = all.filter(function (x) { return x && x.w.length === len - d || x && x.w.length === len + d; }).filter(function (x) { return !WD_RETIRED[x.w] && wdLevelOK(x, level); }); if (a.length) return a.map(function (x) { return x.w; }); }
+      function wdPlayerPick() { const g = gmToday(), cat = WD_LADDER_CATS.indexOf(g.weCat) >= 0 ? g.weCat : "all", level = WD_LADDER_LEVELS.indexOf(g.weLevel) >= 0 ? g.weLevel : WD_LADDER_DEFAULT; return { cat: cat, level: level }; }
+      function wdLadderPool(len, pick) {
+        const cats = pick.cat === "all" ? WD_LADDER_CATS : [pick.cat], all = cats.reduce(function (a, c) { return a.concat(WD_BANK.categories[c] || []); }, []).concat(WD_BANK.categories.General || []), level = pick.level;
+        for (let d = 0; d < 5; d++) { const a = all.filter(function (x) { return x && (x.w.length === len - d || x.w.length === len + d); }).filter(function (x) { return !WD_RETIRED[x.w] && wdLevelOK(x, level); }); if (a.length) return a.map(function (x) { return x.w; }); }
         return all.filter(function (x) { return x && !WD_RETIRED[x.w]; }).map(function (x) { return x.w; });
       }
-      function wdEndlessNew() {
-        const g = gmToday(), step = Math.max(0, Number(g.weStep) || 0), prev = wd.endless ? wd.endless.word : "", today = wdFor(wDay()).word, P = wdLadderPool(wdLadderLen(step));
-        let w = prev; for (let i = 0; i < 20 && (w === prev || w === today); i++) w = P[Math.floor(Math.random() * P.length)];
-        wd.endless = { word: w, g: [], done: false, win: false, fs: 1 + Math.floor(Math.random() * 1e9), step: step }; wd.buf = ""; wd.msg = ""; wd.paid = 0; wd.resSeen = false; wd.fresh = -1;
-      }
-      function wdState() { if (wd.endless) { const g = gmToday(); return { g: g, t: { word: wd.endless.word, twist: WD_TWISTS[0], no: "∞" }, s: wd.endless, max: WD_TRIES, endless: true }; } const g = gmToday(), t = wdFor(wDay()), s = g.wd && g.wd.d === wDay() ? g.wd : { d: wDay(), g: [], done: false, win: false };
+      function wdPickerHTML(pick, note) { const cats = ['all'].concat(WD_LADDER_CATS), labs = { all: 'All', e: 'Easy', m: 'Medium', h: 'Hard', mixed: 'Mixed' }; return '<div class="wd-picker"><span class="hc-k">Choose your ladder</span><div class="wd-pick-group"><b>Category</b><div>' + cats.map(function (c) { return '<button type="button" class="wd-pick' + (pick.cat === c ? ' on' : '') + '" data-wd-pick-cat="' + esc(c) + '">' + esc(c === 'all' ? 'All' : c) + '</button>'; }).join('') + '</div></div><div class="wd-pick-group"><b>Difficulty</b><div>' + WD_LADDER_LEVELS.map(function (l) { return '<button type="button" class="wd-pick' + (pick.level === l ? ' on' : '') + '" data-wd-pick-level="' + l + '">' + labs[l] + ' · +' + Math.round((WD_LADDER_MULT[l] - 1) * 100) + '%</button>'; }).join('') + '</div></div>' + (note ? '<p class="wd-pick-note">' + esc(note) + '</p>' : '') + '</div>'; }
+      function wdSavePick(cat, level) { const g = gmToday(), changed = g.weCat !== cat || g.weLevel !== level; if (changed) { g.weCat = cat; g.weLevel = level; g.weStep = 0; g.weBest = 0; GM.data = g; gmCommit(function (x) { x.weCat = cat; x.weLevel = level; x.weStep = 0; x.weBest = 0; return 0; }); } return changed; }
+      function wdChoose(cat, level) { const changed = wdSavePick(cat, level); if (changed) wd.msg = "New ladder choice · restarting at step 0."; wd.endless = null; wdEndlessNew(); rmRedraw(); }
+      function wdEndlessNew() { const g = gmToday(), pick = wdPlayerPick(), step = pick.cat === g.weCat && pick.level === g.weLevel ? Math.max(0, Number(g.weStep) || 0) : 0, prev = wd.endless ? wd.endless.word : "", today = wdFor(wDay()).word, P = wdLadderPool(wdLadderLen(step), pick); let w = prev; for (let i = 0; i < 20 && (w === prev || w === today); i++) w = P[Math.floor(Math.random() * P.length)]; wd.endless = { word: w, g: [], done: false, win: false, fs: 1 + Math.floor(Math.random() * 1e9), step: step, cat: pick.cat, level: pick.level }; wd.buf = ""; wd.msg = ""; wd.paid = 0; wd.resSeen = false; wd.fresh = -1; }
+      function wdState() { if (wd.endless) { const g = gmToday(); return { g: g, t: { word: wd.endless.word, twist: WD_TWISTS[0], no: "∞", category: wd.endless.cat }, s: wd.endless, max: WD_TRIES, endless: true }; } const g = gmToday(), t = wdFor(wDay()), s = g.wd && g.wd.d === wDay() ? g.wd : { d: wDay(), g: [], done: false, win: false };
         if (s.w) t.word = s.w; if (s.tw) t.twist = WD_TWISTS.filter(function (x) { return x.id === s.tw; })[0] || t.twist;
         return { g: g, t: t, s: s, max: s.max || wdTries(t.twist) }; }
       function wdHardOk(guess, S) {
@@ -110,7 +114,7 @@
         setTimeout(function () { wd.fresh = -1; const kb = document.querySelector(".wd-kb"); if (kb) kb.innerHTML = wdKeys(wdState(), false); }, 120 * L + 560);
         if (!E.done) return;
         wd.busy = true;
-        gmCommit(function (g) { const st0 = Math.max(0, Number(g.weStep) || 0), amt = E.win ? gmEarn(g, "we", WD_PAY[Math.min(n - 1, 5)] * gmPay(Number(g.we) || 0) * wdHintMult((E.h || []).length) * (1 + 0.1 * st0)) : 0; g.we = (Number(g.we) || 0) + 1; g.weStep = E.win ? Math.min(4, st0 + 1) : 0; if (E.win) g.weBest = Math.max(Number(g.weBest) || 0, st0 + 1); E.next = g.weStep; return amt; })
+        gmCommit(function (g) { const st0 = Math.max(0, Number(g.weStep) || 0), pick = wdPlayerPick(), amt = E.win ? gmEarn(g, "we", WD_PAY[Math.min(n - 1, 5)] * gmPay(Number(g.we) || 0) * wdHintMult((E.h || []).length) * (1 + 0.1 * st0) * (WD_LADDER_MULT[pick.level] || 1)) : 0; g.weCat = pick.cat; g.weLevel = pick.level; g.we = (Number(g.we) || 0) + 1; g.weStep = E.win ? Math.min(4, st0 + 1) : 0; if (E.win) g.weBest = Math.max(Number(g.weBest) || 0, st0 + 1); E.next = g.weStep; return amt; })
           .then(function (r) {
             wd.busy = false; if (wd.endless !== E) return; wd.paid = r ? r.add : 0; rmRedraw();
             if (E.win) setTimeout(function () { const el = document.querySelector(".wd-res b"); if (el && window.AuraFX) { AuraFX.burst(el, 12, "goal"); if (wd.paid) AuraFX.plus(el, "+" + fmt(wd.paid)); } }, 120 * L + 450);
@@ -144,6 +148,7 @@
       function wdClueUnlocked(S) { return WD_CLUE && (S.s.wrong || 0) >= WD_CLUE_AFTER; }
       function wdShowClue() { const S = wdState(); if (!wdClueUnlocked(S)) return wdNope("Clue unlocks after " + WD_CLUE_AFTER + " wrong guesses."); if (S.s.clue) return; S.s.clue = true; wd.msg = "Clue used · reward −" + Math.round(WD_HCOST * 100) + "%"; rmRedraw(); }
       window.__wdClue = wdShowClue;
+      window.__wdChoose = wdChoose;
       function wdNope(m) { wd.msg = m; const row = document.querySelector(".wd-row.cur"); if (row) { row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake"); } const e = document.querySelector(".wd-msg"); if (e) e.textContent = m; }
       function wdRowHTML(S, r) {
         const L = S.t.word.length, pre = S.t.twist.id === "start" ? S.t.word[0] : "", hs = {}; (S.s.h || []).forEach(function (i) { hs[i] = S.t.word[i]; }); wdFree(S).forEach(function (i) { hs[i] = S.t.word[i]; }); if (pre) hs[0] = pre;
@@ -167,14 +172,16 @@
         const S = wdState(), L = S.t.word.length; let rows = "";
         for (let r = 0; r < S.max; r++) rows += wdRowHTML(S, r);
         const n = S.s.g.length, streak = S.g.wdStreak || 0;
-        const catHead = '<div class="wd-cat">Today: <b>' + esc(S.t.category || "General") + '</b></div>';
+        const catHead = '<div class="wd-cat">Today: <b>' + esc(S.t.category || "General") + ' · ' + String((S.t.item && S.t.item.lvl) || WD_LEVEL || "mixed").toUpperCase() + '</b></div>';
         const clue = !S.endless && WD_CLUE ? '<div class="wd-clue"><span>' + (S.s.clue ? esc(wdClue(S)) : (wdClueUnlocked(S) ? "Clue unlocked" : "Clue after " + WD_CLUE_AFTER + " wrong guesses")) + '</span>' + (S.s.clue ? '' : '<button type="button" class="hc-btn rm-go" data-wdclue' + (!wdClueUnlocked(S) ? ' disabled' : '') + '>Show clue · −' + Math.round(WD_HCOST * 100) + '%</button>') + '</div>' : '';
         const head = catHead + '<div class="rm-head wd-head"><div><span class="hc-k">Word</span><b>#' + S.t.no + '</b></div><div><span class="hc-k">Letters</span><b>' + L + '</b></div><div><span class="hc-k">Twist</span><b>' + esc(S.t.twist.n) + '</b></div><div><span class="hc-k">Streak</span><b>' + streak + (streak > 1 ? ' <em>+' + Math.round(Math.min(WD_SMAX, (streak - 1) * WD_STEP) * 100) + '%</em>' : '') + '</b></div></div>';
         const resIn = S.s.done && !wd.resSeen; if (S.s.done) wd.resSeen = true;
         if (S.endless) {
           const we = Number(S.g.we) || 0, capL = gmLeft(S.g, "we");
           const eres = S.s.done ? '<div class="wd-res' + (S.s.win ? " won" : "") + (resIn ? " in" : "") + '" style="--rd:' + (wd.fresh >= 0 ? 120 * L + 500 : 0) + 'ms"><span class="hc-k">' + (S.s.win ? "Solved in " + n + " / 6" : "The word was") + '</span><b>' + (S.s.win ? (wd.busy ? "Saving…" : wd.paid ? "+" + fmt(wd.paid) + " aura" : capL > 0 ? "Solved" : "Solved · daily aura done") : esc(S.t.word)) + '</b><span>' + (S.s.win ? (S.s.next != null ? "Next word: " + wdLadderLen(S.s.next) + " letters." : "") : "Ladder back to 4 letters.") + ' Round ' + we + ' today.</span></div>' : "";
-          return '<div class="rm wd" data-live="' + (S.s.done ? 0 : 1) + '" style="--wl:' + L + '">' + head +
+          const pick = wdPlayerPick(), pickNote = wd.msg && /restarting/.test(wd.msg) ? wd.msg : "";
+          const ladderHead = '<div class="rm-head wd-head"><div><span class="hc-k">Word Ladder</span><b>Step ' + ((S.s.step || 0) + 1) + '</b></div><div><span class="hc-k">Category</span><b>' + esc(pick.cat) + '</b></div><div><span class="hc-k">Difficulty</span><b>' + pick.level.toUpperCase() + ' · +' + Math.round(((WD_LADDER_MULT[pick.level] || 1) - 1) * 100) + '%</b></div><div><span class="hc-k">Aura left today</span><b>' + fmt(capL) + '</b></div></div>';
+          return '<div class="rm wd" data-live="' + (S.s.done ? 0 : 1) + '" style="--wl:' + L + '">' + wdPickerHTML(pick, pickNote) + ladderHead +
             '<div class="wd-play"><div class="wd-grid">' + rows + '</div>' + (S.s.done ? eres : '<div class="wd-kb">' + wdKeys(S, wd.fresh >= 0 && wd.fresh === S.s.g.length - 1) + '</div>') + '</div><p class="wd-msg" aria-live="polite">' + esc(wd.msg || "") + '</p>' +
             '<p class="wd-ladder">' + [0, 1, 2, 3, 4].map(function (i) { return '<i class="' + (i < (S.s.step || 0) ? "on" : i === (S.s.step || 0) ? "cur" : "") + '">' + wdLadderLen(i) + '</i>'; }).join("") + '</p><p class="hc-promise">Word Ladder: win to climb (each step +1 letter, +10% reward), lose and you drop to 4 letters. Free letters at the start. Win pays like the daily word at 100%, 60%, 30%, then 15% until round 10, then 5%. Up to ' + fmt(GM_CAP) + ' aura a day here.</p>' +
             '<div class="rm-acts">' + (S.s.done ? '<button type="button" class="hc-btn go rm-go" data-wdnext>Next word</button>' : "") + (!S.s.done && WD_HINTS ? '<button type="button" class="hc-btn rm-go wd-hint" data-wdhint' + ((S.s.h || []).length >= WD_HINTS || wdHintNext(S) < 0 ? " disabled" : "") + '>Hint · ' + wdHintCostText() + ' · <em>' + Math.max(0, WD_HINTS - (S.s.h || []).length) + ' left</em></button>' : "") + '<button type="button" class="hc-btn rm-go" data-wdback>Back to today\'s word</button></div></div>';

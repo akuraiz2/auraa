@@ -222,6 +222,8 @@
           if (e.target.closest("[data-wdnext]")) { AuraGames.endless(true); return; }
           if (e.target.closest("[data-wdhint]")) { window.__wdHint(); return; }
           if (e.target.closest("[data-wdclue]")) { window.__wdClue(); return; }
+          const wpc = e.target.closest("[data-wd-pick-cat]"); if (wpc) { const p = AuraGames.wdState(), cat = wpc.getAttribute("data-wd-pick-cat"); window.__wdChoose(cat, p.g.weLevel || "mixed"); return; }
+          const wpl = e.target.closest("[data-wd-pick-level]"); if (wpl) { const p = AuraGames.wdState(), level = wpl.getAttribute("data-wd-pick-level"); window.__wdChoose(p.g.weCat || "all", level); return; }
           if (e.target.closest("[data-wdback]")) { AuraGames.endless(false); return; }
           if (e.target.closest("[data-rmpeek]")) { rmPeek(); return; }
           const ls = e.target.closest("[data-losave]"); if (ls) { loSave(+ls.getAttribute("data-losave")); return; }

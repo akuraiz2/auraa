@@ -1,7 +1,7 @@
 # Daily Word W1 log
 
 ## Morning report
-Phase W1 is built on `daily-word-w1`. Targeted tests pass. Full release suite and visual review completed below.
+Phase W1 correction is built on `daily-word-w1`. Ladder picker, saved player choices, multiplier display, restart note, admin menu limits, and screenshots are complete. Targeted tests pass; full release result is below.
 
 ## Done
 - Added reviewed built-in banks in `src/js/aura/data/word-bank.js` for eight categories with level, clue, and fact fields.
@@ -9,7 +9,8 @@ Phase W1 is built on `daily-word-w1`. Targeted tests pass. Full release suite an
 - Added clue unlock after configurable wrong guesses, reward cost, and fun fact after completed daily games.
 - Added Word Ladder category and level filtering.
 - Added Control Center controls for categories, rotation, pins, schedules, weekly theme, daily/Ladder levels, clue, facts, names, and seven-day category preview.
-- Added p36 regression coverage and phone-sized player/admin screenshots.
+- Added p36 coverage for the player picker, multiplier labels, saved choice, restart on change, and admin limits.
+- Screenshots: `tests/output/p36/01-picker.png`, `02-player-start.png`, `03-admin-word.png`.
 
 ## Tests
 - `npm run check` — passed.
