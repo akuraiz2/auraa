@@ -4,6 +4,11 @@ Date: 15 Dec 2026
 Branch: `vfx-pass`  
 Scope: visual and motion only. Daily Spin motion in `src/js/aura/04-daily-spin.js` is locked and was not changed.
 
+## Progress log (Claude in chat, 15 Dec)
+- Fixed: the screenshot runner works in the cloud harness (`node tests/audit/visual-audit.cjs full|reduced|off`): 13 screens per mode, no errors. On Reaksa's PC it timed out waiting for `#chat-fab`: likely a stale `dist/` or a Windows-only harness issue; run `npm run build` first.
+- Batch 1 done (v5.68): items 1, 3, 4 (partly), 5, 2 (toast tint). Motion kit tokens in `aurafx.css` (`--mk-tap/ui/panel`, `--mk-ease/spring`), helpers in `AuraFX` (`logged`, `bought`, particle cap 30). Bug fixed: the old "logged" check never showed.
+- Next: batch 2 = items 6-10 (reveals for Epic+, achievements claim, page/tab switch, settings drawer, feed posts/reactions).
+
 ## Status
 
 - **Done:** Read `CLAUDE.md`, project rules, data model, code map, design system, changelog, and `docs/art-ref/README.md`.

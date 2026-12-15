@@ -1619,9 +1619,12 @@
 
             // v3.77h: drop the task from saved drafts only after the log write is on disk
             Promise.resolve(window.__logWrite).then(function () { persistDrafts(); }, function () { toast("Log write failed. Task kept in drafts.", "warn"); });
+            // v5.68: remember where the Log button was; the card is gone after renderQueue.
+            const fxBtn = !opts.silent ? document.querySelector('.task-card[data-id="' + CSS.escape(taskId) + '"] [data-action="mark-logged"]') : null, fxRect = fxBtn ? fxBtn.getBoundingClientRect() : null;
             renderQueue();
             renderDashboard();
             renderSessionNote();
+            if (fxRect && window.AuraFX) { try { AuraFX.logged(fxRect); } catch (_) {} }
             if (!opts.silent && window.innerWidth >= 768) setTimeout(focusUrlInput, 60);
 
             if (!opts.silent) {

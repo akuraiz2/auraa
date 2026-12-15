@@ -3,8 +3,9 @@
   const H = document.documentElement;
   function lvl() { const p = H.getAttribute("data-perf"); if (p === "off" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return 0; return p === "reduced" ? 1 : 2; }
   const PAL = { rar: ["#5fb4ff", "#bfe2ff", "#ffffff"], epi: ["#a77bff", "#d9c6ff", "#ffffff"], leg: ["#f5b942", "#ffe29a", "#ffffff", "#ff9d3c"], myt: ["#2dd4bf", "#8b5cf6", "#f5b942", "#ffffff", "#ff7ad9"], ach: ["#f5b942", "#ffffff", "#2dd4bf"], goal: ["#2dd4bf", "#f5b942", "#8b5cf6", "#ffffff"] };
+  let live = 0; const CAP = 30; // v5.68: never more than 30 particles on screen
   function burst(x, y, n, pal, spread) {
-    const L = lvl(); if (!L) return; n = L === 1 ? Math.ceil(n / 3) : n; spread = spread || 220;
+    const L = lvl(); if (!L) return; n = L === 1 ? 0 : n; n = Math.min(n, CAP - live); if (n <= 0) return; spread = spread || 220; live += n;
     const f = document.createDocumentFragment(), nodes = [];
     for (let i = 0; i < n; i++) {
       const p = document.createElement("i"), a = Math.random() * Math.PI * 2, d = spread * (.45 + Math.random() * .75), s = 4 + Math.random() * 7;
@@ -13,7 +14,7 @@
       f.appendChild(p); nodes.push(p);
     }
     document.body.appendChild(f);
-    setTimeout(function () { nodes.forEach(function (p) { p.remove(); }); }, 1900);
+    setTimeout(function () { nodes.forEach(function (p) { p.remove(); }); live = Math.max(0, live - nodes.length); }, 1900);
   }
   function center(el) { if (!el || !el.getBoundingClientRect) return [innerWidth / 2, innerHeight * .46]; const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
   function plus(el, text) {
@@ -51,6 +52,7 @@
     if (from == null || !lvl()) return;
     [".hc-bal > b", ".sp-wallet > b"].forEach(function (s) {
       const e = document.querySelector(s); if (!e) return; const txt = e.textContent, to = Number(txt.replace(/[^\d]/g, "")); if (!isFinite(to) || to === from) return;
+      const host = e.parentElement; if (host) { host.classList.remove("fx-up", "fx-down"); void host.offsetWidth; host.classList.add(to > from ? "fx-up" : "fx-down"); setTimeout(function () { host.classList.remove("fx-up", "fx-down"); }, 1100); }
       const t0 = performance.now(), D = 750, fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
       const step = function (now) { if (!e.isConnected) return; const k = Math.min(1, (now - t0) / D), v = from + (to - from) * (1 - Math.pow(1 - k, 3)); e.textContent = k < 1 ? fmt(v) : txt; if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
@@ -61,5 +63,23 @@
     b.classList.remove("fx-done"); void b.offsetWidth; b.classList.add("fx-done"); setTimeout(function () { b.classList.remove("fx-done"); }, 3200);
     const c = center(b); burst(c[0], c[1], 30, PAL.goal, 200);
   }
-  window.AuraFX = { level: lvl, burst: function (el, n, kind) { const c = center(el); burst(c[0], c[1], n || 18, PAL[kind] || PAL.ach); }, plus: plus, reveal: reveal, close: close, snap: snap, roll: roll, goal: goal };
+  // v5.68: task logged. The task card is gone after the re-render, so the check is drawn at the saved spot.
+  function logged(rect) {
+    if (!lvl() || !rect) return;
+    const c = document.createElement("div"); c.className = "fx-check"; c.setAttribute("aria-hidden", "true");
+    c.innerHTML = '<svg viewBox="0 0 24 24"><polyline points="5 12.5 10 17.5 19 7.5"/></svg>';
+    c.style.left = (rect.left + rect.width / 2) + "px"; c.style.top = (rect.top + rect.height / 2) + "px";
+    document.body.appendChild(c); setTimeout(function () { c.remove(); }, 900);
+    burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 8, PAL.goal, 90);
+    const g = document.getElementById("goal-text"); if (g) { g.classList.remove("fx-tick"); void g.offsetWidth; g.classList.add("fx-tick"); setTimeout(function () { g.classList.remove("fx-tick"); }, 700); }
+  }
+  // v5.68: shop purchase success at the clicked button, in the item's rarity colours.
+  function bought(rect, tier) {
+    if (!lvl() || !rect) return;
+    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    burst(x, y, tier === "myt" || tier === "leg" ? 26 : 16, PAL[tier] || PAL.ach, 160);
+    const p = document.createElement("div"); p.className = "fx-plus fx-owned"; p.textContent = "Owned"; p.style.left = x + "px"; p.style.top = y + "px";
+    document.body.appendChild(p); setTimeout(function () { p.remove(); }, 1400);
+  }
+  window.AuraFX = { logged: logged, bought: bought, level: lvl, burst: function (el, n, kind) { const c = center(el); burst(c[0], c[1], n || 18, PAL[kind] || PAL.ach); }, plus: plus, reveal: reveal, close: close, snap: snap, roll: roll, goal: goal };
 })();

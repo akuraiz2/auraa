@@ -49,3 +49,29 @@ html[data-hud] .fx-card{border-radius:2px} html:not([data-hud]) .fx-card{border-
 html[data-perf="off"] .fx-rev,html[data-perf="off"] .fx-rev *,html[data-perf="off"] .hc-main.fx-enter *,html[data-perf="off"] .wh.spinning *,html[data-perf="off"] .wh-res::after,html[data-perf="off"] .ac-card,html[data-perf="off"] [data-ach],html[data-perf="off"] .hc-card::after{animation:none!important}
 html[data-perf="reduced"] .fx-rays{animation:fxFade .6s ease-out both}
 @media (prefers-reduced-motion:reduce){.fx-rev,.fx-rev *,.hc-main.fx-enter *,.wh.spinning *,.wh-res::after,.ac-card,[data-ach],.hc-card::after,#goal-bar{animation:none!important}}
+/* v5.68 motion kit, batch 1: transform and opacity only. Off in data-perf="off" and reduced motion. */
+:root{--mk-tap:120ms;--mk-ui:180ms;--mk-panel:280ms;--mk-ease:cubic-bezier(.2,.9,.3,1);--mk-spring:cubic-bezier(.34,1.56,.64,1)}
+.fx-check{position:fixed;z-index:2147482002;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--success,#22c55e);display:grid;place-items:center;pointer-events:none;animation:mkCheck .85s var(--mk-spring) both}
+.fx-check svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@keyframes mkCheck{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.08)}60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9) translateY(-14px)}}
+#goal-text.fx-tick{display:inline-block;animation:mkTick .6s var(--mk-spring)}
+@keyframes mkTick{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
+.hc-bal{position:relative}
+.hc-bal::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:0 0 0 2px var(--mk-glow,#22c55e),0 0 24px -4px var(--mk-glow,#22c55e)}
+.hc-bal.fx-up{--mk-glow:var(--success,#22c55e)}.hc-bal.fx-down{--mk-glow:var(--warning,#f59e0b)}
+.hc-bal.fx-up::after,.hc-bal.fx-down::after{animation:mkGlow 1s ease-out}
+@keyframes mkGlow{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.fx-owned{font-size:15px;color:var(--success,#22c55e)}
+.hc-btn.is-loading,.btn.is-loading{position:relative;color:transparent!important;pointer-events:none}
+.hc-btn.is-loading::after,.btn.is-loading::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid currentColor;border-color:var(--text,#fff) transparent var(--text,#fff) transparent;animation:mkSpin .7s linear infinite}
+@keyframes mkSpin{to{transform:rotate(360deg)}}
+.hc-btn{transition:transform var(--mk-tap) ease}.hc-btn:active:not(:disabled){transform:scale(.97)}
+html[data-hud] .hc-card{transition:transform var(--mk-ui) var(--mk-ease)}
+html[data-hud] .hc-card:hover{transform:translateY(-2px)}
+.toast.success{border-color:color-mix(in srgb,var(--success) 45%,var(--glass-line))}
+.toast.error{border-color:color-mix(in srgb,var(--error) 50%,var(--glass-line))}
+.toast.warn{border-color:color-mix(in srgb,var(--warning) 50%,var(--glass-line))}
+.toast.info{border-color:color-mix(in srgb,var(--accent) 40%,var(--glass-line))}
+html[data-perf="off"] .fx-check,html[data-perf="off"] .hc-bal::after{display:none}
+html[data-perf="off"] #goal-text.fx-tick,html[data-perf="off"] .hc-card,html[data-perf="off"] .hc-btn{animation:none;transition:none}
+@media (prefers-reduced-motion:reduce){.fx-check,.hc-bal::after{display:none}#goal-text.fx-tick{animation:none}.hc-card,.hc-btn{transition:none}}

@@ -240,7 +240,13 @@
             if (balance() < pr) { toast("You need " + fmt(pr - balance()) + " more aura.", "info", 2600); return; }
             if (pending !== it.id) { pending = it.id; clearTimeout(pT); pT = setTimeout(function () { pending = null; if (!root.hidden) draw(); }, 3500); return draw(); }
             busy = true; pending = null;
-            buyItem(it).catch(function () { toast("Could not complete that. Try again.", "error", 3000); }).then(function () { busy = false; if (!root.hidden) draw(); });
+            // v5.68: loading state, then a success burst at the button and a balance roll.
+            const fxR = b.getBoundingClientRect(), fxCard = b.closest(".hc-card"), fxT = fxCard && (/\bt-(\w+)/.exec(fxCard.className) || [])[1], fxB = window.AuraFX ? AuraFX.snap() : null, had = owns(it.id);
+            b.classList.add("is-loading"); b.disabled = true; b.setAttribute("aria-busy", "true");
+            buyItem(it).catch(function () { toast("Could not complete that. Try again.", "error", 3000); }).then(function () {
+              busy = false; if (!root.hidden) draw();
+              if (window.AuraFX && !had && owns(it.id)) { try { AuraFX.bought(fxR, fxT); AuraFX.roll(fxB); } catch (_) {} }
+            });
           }
         };
       }
