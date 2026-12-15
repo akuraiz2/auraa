@@ -26,8 +26,8 @@
         function move(e) {
           if (!allowed()) return; if (!cv) mk();
           const now = performance.now(), x = e.clientX, y = e.clientY, pv = pts[pts.length - 1], sp = pv ? Math.hypot(x - pv.x, y - pv.y) : 0;
-          pts.push({ x: x, y: y, t: now }); if (pts.length > 22) pts.shift();
-          if (kind === "x_comet") { if (Math.random() < .55) add({ k: "ember", x: x, y: y, vx: (Math.random() - .5) * .8 - (pv ? (x - pv.x) * .04 : 0), vy: (Math.random() - .5) * .8 - (pv ? (y - pv.y) * .04 : 0), l: 1, d: .022 + Math.random() * .02, s: 1 + Math.random() * 1.6 }); if (sp > 14 && Math.random() < .3) add({ k: "star", x: x + (Math.random() - .5) * 18, y: y + (Math.random() - .5) * 18, l: 1, d: .018, s: 2 + Math.random() * 2.5, r: Math.random() * 3 }); }
+          pts.push({ x: x, y: y, t: now }); if (pts.length > (kind === "x_comet" ? 28 : 22)) pts.shift();
+          if (kind === "x_comet") { if (Math.random() < .3) add({ k: "ember", x: x, y: y, vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6 + .15, l: 1, d: .03, s: .5 + Math.random() * .6 }); }
           else if (kind === "x_glitch") { if (Math.random() < .5) add({ k: "px", x: x + (Math.random() - .5) * 26, y: y + (Math.random() - .5) * 26, l: 1, d: .035, w: 3 + Math.floor(Math.random() * 3) * 3, c: Math.floor(Math.random() * 3) }); }
           else { if (Math.random() < .7) { const a = Math.random() * 6.283, r = 26 + Math.random() * 30; add({ k: "orb", a: a, r: r, cx: x, cy: y, l: 1, d: .02, s: .9 + Math.random() * 1.4, w: .09 + Math.random() * .06 }); } }
           last = now; kick();
@@ -45,23 +45,24 @@
         function trail(now) {
           const n = pts.length; if (!n) return; const h = pts[n - 1];
           if (kind === "x_glitch") {
-            for (let i = 0; i < n - 1; i += 3) { const p = pts[i], k = (i + 1) / n, jit = (Math.random() < .25 ? (Math.random() - .5) * 14 : 0); arrow(p.x + jit, p.y, -3, "255,42,109", k * .7); arrow(p.x + jit, p.y, 3, "45,226,230", k * .7); }
-            if (Math.random() < .3) { cx.fillStyle = "rgba(45,226,230,.55)"; cx.fillRect(h.x - 40, h.y + (Math.random() - .5) * 30, 80, 2); }
+            for (let i = 0; i < n - 1; i += 5) { const p = pts[i], k = (i + 1) / n, jit = (Math.random() < .15 ? (Math.random() - .5) * 8 : 0); arrow(p.x + jit, p.y, -2, "255,42,109", k * .16); arrow(p.x + jit, p.y, 2, "45,226,230", k * .16); }   // v5.75: faint ghosts so the real cursor stays clear
+            if (Math.random() < .2) { cx.fillStyle = "rgba(45,226,230,.3)"; cx.fillRect(h.x - 30, h.y + (Math.random() - .5) * 24, 60, 1); }
             cx.globalCompositeOperation = "lighter"; glow("45,226,230", h.x, h.y, 16, .5); cx.globalCompositeOperation = "source-over";
-            arrow(h.x, h.y, -2, "255,42,109", .95); arrow(h.x, h.y, 2, "45,226,230", .95);
+            arrow(h.x, h.y, -1.5, "255,42,109", .55); arrow(h.x, h.y, 1.5, "45,226,230", .55);
           } else if (kind === "x_void") {
             for (let i = 1; i < n; i++) { const p = pts[i], k = i / n; cx.fillStyle = "rgba(10,2,24," + (k * .8).toFixed(2) + ")"; cx.beginPath(); cx.arc(p.x, p.y, 2 + k * 8, 0, 6.283); cx.fill(); }
             cx.globalCompositeOperation = "lighter"; glow("155,92,255", h.x, h.y, 30, .75); cx.globalCompositeOperation = "source-over";
             cx.save(); cx.translate(h.x, h.y); cx.rotate(now / 380); cx.strokeStyle = "rgba(196,160,255,.8)"; cx.lineWidth = 1.4; cx.beginPath(); cx.ellipse(0, 0, 17, 6, 0, 0, 6.283); cx.stroke(); cx.rotate(1.2); cx.strokeStyle = "rgba(255,122,217,.45)"; cx.beginPath(); cx.ellipse(0, 0, 21, 5, 0, 0, 6.283); cx.stroke(); cx.restore();
             cx.fillStyle = "#000"; cx.beginPath(); cx.arc(h.x, h.y, 7, 0, 6.283); cx.fill(); cx.strokeStyle = "rgba(220,190,255,.9)"; cx.lineWidth = 1.2; cx.stroke();
           } else {
-            cx.lineCap = "round"; cx.globalCompositeOperation = "lighter";
-            for (let pass = 0; pass < 2; pass++) for (let i = 1; i < n; i++) {
-              const a = pts[i - 1], b = pts[i], k = i / n, col = k < .45 ? "45,212,191" : k < .8 ? "139,92,246" : "245,185,66";
-              cx.strokeStyle = "rgba(" + col + "," + (pass ? k * .95 : k * .25).toFixed(2) + ")"; cx.lineWidth = pass ? 1 + k * 6 : 4 + k * 16;
-              cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
+            // v5.75 Comet back to the slim v1 look (thin, fast), the trail lasts a little longer
+            cx.lineCap = "round";
+            for (let i = 1; i < n; i++) {
+              const a = pts[i - 1], b = pts[i], k = i / n;
+              cx.strokeStyle = k < .5 ? "rgba(45,212,191," + (k * 1.4).toFixed(2) + ")" : k < .85 ? "rgba(139,92,246," + (k * .9).toFixed(2) + ")" : "rgba(245,185,66," + (k * .95).toFixed(2) + ")";
+              cx.lineWidth = 1 + k * 4; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
             }
-            glow("245,185,66", h.x, h.y, 26, .9, "rgba(255,250,235,1)"); glow("255,214,120", h.x, h.y, 9, 1, "rgba(255,255,255,1)");
+            cx.globalCompositeOperation = "lighter"; glow("245,185,66", h.x, h.y, 11, .9, "rgba(255,236,190,1)");
             cx.globalCompositeOperation = "source-over";
           }
         }
@@ -106,7 +107,7 @@
         }
         function frame(now) {
           raf = 0; if (!cx) return; cx.clearRect(0, 0, innerWidth, innerHeight);
-          pts = pts.filter(function (p) { return now - p.t < 460; });
+          pts = pts.filter(function (p) { return now - p.t < (kind === "x_comet" ? 620 : 460); });
           trail(now); bits(); effects(now);
           if (now - last < 900 || parts.length || pts.length || fx.length) raf = requestAnimationFrame(frame); else cx.clearRect(0, 0, innerWidth, innerHeight);
         }
