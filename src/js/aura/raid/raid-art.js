@@ -17,6 +17,6 @@
     return '<section class="raid-page"><div class="raid-page-head"><div><span class="raid-eyebrow">TEAM RAID / ART PREVIEW</span><h2>Choose a boss. Hold the line.</h2><p>Four shared fights are being prepared. This preview shows the arena language, boss states and attack warnings before the live raid engine arrives.</p></div><div class="raid-page-mark">R0<br><small>ART PORT</small></div></div><div class="raid-legend"><span><i class="raid-dot calm"></i>Calm</span><span><i class="raid-dot angry"></i>Angry</span><span><i class="raid-dot break"></i>Break window</span></div><div class="raid-boss-grid">' + bosses.map(card).join("") + '</div></section>';
   }
   window.AuraRaidArt = { bosses: bosses, html: html, renderPreview: function (root) { if (root) root.innerHTML = html(); } };
-  window.__raidMount = function (root, tab) { if (tab === "raid" && root) { var main = root.querySelector(".hc-main"); if (main) AuraRaidArt.renderPreview(main); } };
+
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest('[data-admin-tab="raid-preview"]'); if (b) { var p = document.getElementById("admin-panel-raid-preview"); if (p) AuraRaidArt.renderPreview(p); } });
 })();

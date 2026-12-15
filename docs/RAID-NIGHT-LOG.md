@@ -22,3 +22,11 @@ R0 is in progress. The local art port and admin preview are wired; live raid pha
 - Fake-harness smoke: **Blocked** before launch because this checkout has no installed `playwright` package (`Cannot find module 'playwright'`). No dependency was installed; no real Firebase or Google login was used.
 - Screenshot capture: **Blocked** by the same fake-harness dependency. The live unauthenticated page was not a valid Raid preview and was not saved as a misleading screenshot.
 - Self-audit: code/build pass complete; signed-in visual audit pending when the harness dependency is available.
+
+## 2026-12-16 — R1 host and lobby
+
+- Added the player Team Raid lobby with boss picker, difficulty picker, practice label, host action, open-room list, join action, and lobby room screen.
+- Added the local RTDB adapter boundary and a 3-second offline fallback. R1 does not issue Aura or write Firestore rewards.
+- Added `database.rules.json` as a full local rules file. It is not published.
+- Added the admin-configurable R1 defaults to `config/app` defaults: enabled, player minimum, invite expiry, countdown, duration, practice, and allowed difficulties.
+- Self-audit: build/style pass complete. Fake-harness execution is blocked by missing `playwright`; signed-in screenshots are pending. Offline handling is covered by the code path, but untested in the harness.

@@ -2,29 +2,29 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "u": {
-      "$uid": {
-        ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && (auth.token.email.matches(/.*@digitaldividedata[.]com$/) || auth.token.email === 'reaksaheng555@gmail.com')",
-        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && (auth.token.email.matches(/.*@digitaldividedata[.]com$/) || auth.token.email === 'reaksaheng555@gmail.com')",
-        "q": {
-          "t": {
-            "$task": {
-              ".validate": "newData.hasChild('id') && newData.child('id').isString() && newData.child('id').val().length < 80"
-            }
-          },
-          "del": {
-            "$task": { ".validate": "newData.isNumber()" }
-          },
-          "$other": { ".validate": false }
-        },
-        "l": {
-          "$day": {
-            ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
-            "$entry": { ".validate": "newData.hasChild('entryId')" }
+    "raids": {
+      "$raidId": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() ? newData.child('host').val() == auth.uid && newData.child('state').val() == 'lobby' : (data.child('host').val() == auth.uid || (data.child('state').val() == 'lobby' && newData.child('players').child(auth.uid).exists())))",
+        "host": { ".validate": "newData.isString() && newData.val() == (data.exists() ? data.val() : auth.uid)" },
+        "state": { ".validate": "newData.isString() && (newData.val() == 'lobby' || newData.val() == 'countdown' || newData.val() == 'live' || newData.val() == 'won' || newData.val() == 'lost' || newData.val() == 'ended')" },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && ($uid == auth.uid || data.parent().parent().child('host').val() == auth.uid)",
+            ".validate": "newData.hasChildren(['name','ready','joinedAt']) && newData.child('name').isString() && newData.child('name').val().length <= 80"
           }
         },
-        "$other": { ".validate": false }
+        "hits": {
+          "$uid": {
+            ".write": "auth != null && $uid == auth.uid && data.parent().parent().child('state').val() == 'live'",
+            ".validate": "newData.hasChildren(['dmg','n','t']) && newData.child('dmg').isNumber() && newData.child('dmg').val() >= 0 && newData.child('dmg').val() <= 1000000 && newData.child('t').isNumber()"
+          }
+        },
+        "invited": { "$uid": { ".write": "auth != null && data.parent().parent().child('host').val() == auth.uid", ".validate": "newData.val() == true" } }
       }
+    },
+    "invites": {
+      "$uid": { "$raidId": { ".read": "auth != null && auth.uid == $uid", ".write": "auth != null && newData.child('from').val() == auth.uid" } }
     }
   }
 }

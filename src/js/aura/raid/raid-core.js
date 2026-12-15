@@ -1,0 +1,49 @@
+/* Team Raid R1: lobby and local RTDB boundary. No rewards are issued in R1. */
+(function () {
+  var DEFAULT = { enabled: true, minPlayers: 1, inviteExpiryMs: 600000, startDelayMs: 3000, durationMs: 240000, practiceAllowed: true, difficulties: ["easy", "normal", "hard"] };
+  var BOSS = (window.AuraRaidArt && AuraRaidArt.bosses) || [];
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
+  var uid = function () { return String((window.state && state.user && (state.user.email || state.user.uid)) || "guest").toLowerCase().replace(/[^a-z0-9]/g, "_"); };
+  var name = function () { return String((window.state && state.user && state.user.name) || "You"); };
+  var cfg = function () { var x = window.AuraApp && AuraApp.eco ? AuraApp.eco() : {}; return Object.assign({}, DEFAULT, x && x.raid || {}); };
+  function ref(path) { try { return window.firebase && firebase.database ? firebase.database().ref(path) : null; } catch (e) { return null; } }
+  function offline(root, text) { root.innerHTML = '<section class="raid-offline"><b>Raids are offline right now.</b><span>' + esc(text || "Try again later.") + '</span></section>'; }
+  function bossCard(b, on) { return '<button type="button" class="raid-pick' + (on ? " on" : "") + ' raid-' + b.tone + '" data-raid-boss="' + esc(b.id) + '"><span class="raid-pick-art">' + b.art + '</span><span><b>' + esc(b.name) + '</b><small>' + esc(b.role) + '</small></span></button>'; }
+  function shell(root, model) {
+    var c = cfg(), boss = BOSS.find(function (x) { return x.id === model.boss; }) || BOSS[0];
+    root.innerHTML = '<section class="raid-lobby-page"><header class="raid-lobby-head"><div><span class="raid-eyebrow">TEAM RAID</span><h2>Hold the line together.</h2><p>Host a shared boss fight. Everyone sees the same room and the same boss.</p></div><span class="raid-live-pill"><i></i>LIVE ROOMS</span></header>' +
+      '<div class="raid-lobby-grid"><div class="raid-panel"><div class="raid-panel-title"><span>01 / Choose a boss</span><small>Each fight has one rule</small></div><div class="raid-picks">' + BOSS.map(function (b) { return bossCard(b, b.id === model.boss); }).join("") + '</div><div class="raid-panel-title raid-diff-title"><span>02 / Difficulty</span><small>Reward multiplier appears before the fight</small></div><div class="raid-diffs">' + c.difficulties.map(function (d) { return '<button type="button" class="raid-diff' + (d === model.diff ? " on" : "") + '" data-raid-diff="' + esc(d) + '"><b>' + esc(d.charAt(0).toUpperCase() + d.slice(1)) + '</b><small>' + (d === "easy" ? "0.8× HP" : d === "hard" ? "1.5× HP" : "1× HP") + '</small></button>'; }).join("") + '</div></div>' +
+      '<aside class="raid-panel raid-start-panel"><div class="raid-panel-title"><span>ROOM</span><small>Nothing starts until you press host</small></div><div class="raid-selected-art raid-' + boss.tone + '">' + boss.art + '</div><h3>' + esc(boss.name) + '</h3><p class="raid-rule"><b>Rule card</b>' + esc(boss.rule) + '</p><label class="raid-check"><input type="checkbox" data-raid-practice' + (model.practice ? ' checked' : '') + (c.practiceAllowed ? '' : ' disabled') + '> <span>Practice room <small>No rewards</small></span></label><button type="button" class="raid-host-btn" data-raid-host>Host raid <span>→</span></button><button type="button" class="raid-secondary-btn" data-raid-refresh>Refresh open rooms</button></aside></div><div class="raid-open-panel"><div class="raid-panel-title"><span>OPEN ROOMS</span><small>Invite-only rooms appear after an invite</small></div><div class="raid-open-list" data-raid-open><span class="raid-muted">Checking for open rooms…</span></div></div></section>';
+  }
+  function mount(root) {
+    var model = { boss: "storm", diff: "normal", practice: false }, timer = null;
+    function draw() { shell(root, model); bind(); loadRooms(); }
+    function loadRooms() {
+      var r = ref("raids"); if (!r) return offline(root.querySelector("[data-raid-open]"), "Realtime Database is not available in this build.");
+      var list = root.querySelector("[data-raid-open]"); var done = false;
+      timer = setTimeout(function () { if (!done) offline(list); }, 3000);
+      r.once("value").then(function (snap) { done = true; clearTimeout(timer); var v = snap.val() || {}; var rows = Object.keys(v).map(function (id) { return Object.assign({ id: id }, v[id]); }).filter(function (x) { return x.state === "lobby" && x.privacy === "team"; }); list.innerHTML = rows.length ? rows.map(function (x) { return '<div class="raid-open-row"><span><b>' + esc(x.hostName || "A teammate") + '</b><small>' + esc(x.boss || "Storm Titan") + ' · ' + Object.keys(x.players || {}).length + ' players</small></span><button type="button" class="raid-join-btn" data-raid-join="' + esc(x.id) + '">Join</button></div>'; }).join("") : '<span class="raid-muted">No open rooms yet. Host the first one.</span>'; }).catch(function () { clearTimeout(timer); offline(list); });
+    }
+    function bind() {
+      root.querySelectorAll("[data-raid-boss]").forEach(function (b) { b.onclick = function () { model.boss = b.getAttribute("data-raid-boss"); draw(); }; });
+      root.querySelectorAll("[data-raid-diff]").forEach(function (b) { b.onclick = function () { model.diff = b.getAttribute("data-raid-diff"); draw(); }; });
+      var p = root.querySelector("[data-raid-practice]"); if (p) p.onchange = function () { model.practice = p.checked; };
+      var refresh = root.querySelector("[data-raid-refresh]"); if (refresh) refresh.onclick = loadRooms;
+      var host = root.querySelector("[data-raid-host]"); if (host) host.onclick = function () { create(model); };
+      root.querySelectorAll("[data-raid-join]").forEach(function (b) { b.onclick = function () { join(b.getAttribute("data-raid-join")); }; });
+    }
+    function create(m) {
+      var r = ref("raids"); if (!r) return offline(root, "Realtime Database is not available in this build.");
+      var id = "raid_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7), now = Date.now();
+      var boss = BOSS.find(function (x) { return x.id === m.boss; }) || BOSS[0]; var data = { host: uid(), hostName: name(), boss: boss.id, diff: m.diff, privacy: "team", invited: {}, practice: !!m.practice, state: "lobby", createdAt: now, seed: now % 2147483647, players: {} };
+      data.players[uid()] = { name: name(), ready: true, joinedAt: now, ping: 0 };
+      r.child(id).set(data).then(function () { renderRoom(root, id, data); }).catch(function () { offline(root); });
+    }
+    function join(id) { var r = ref("raids/" + id); if (!r) return offline(root); r.once("value").then(function (s) { var x = s.val(); if (!x || x.state !== "lobby") return loadRooms(); x.players = x.players || {}; x.players[uid()] = { name: name(), ready: false, joinedAt: Date.now(), ping: 0 }; return r.update({ players: x.players }); }).then(function () { loadRooms(); }).catch(function () { offline(root); }); }
+    function renderRoom(target, id, data) { target.innerHTML = '<section class="raid-room"><header class="raid-lobby-head"><div><span class="raid-eyebrow">ROOM READY</span><h2>' + esc((BOSS.find(function (x) { return x.id === data.boss; }) || BOSS[0]).name) + '</h2><p>Share this room with your team. The host starts when everyone is ready.</p></div><span class="raid-live-pill">LOBBY</span></header><div class="raid-room-card"><div><span class="raid-eyebrow">PLAYERS</span><div class="raid-player-list"><div class="raid-open-row"><span><b>' + esc(name()) + '</b><small>Host · Ready</small></span><i class="raid-ready">✓</i></div></div></div><div class="raid-room-actions"><button type="button" class="raid-host-btn" data-raid-start>Start raid <span>→</span></button><button type="button" class="raid-secondary-btn" data-raid-back>Back to open rooms</button></div></div></section>'; var start = target.querySelector("[data-raid-start]"); start.onclick = function () { rstart(id, data); }; target.querySelector("[data-raid-back]").onclick = draw; }
+    function rstart(id, data) { var r = ref("raids/" + id); if (!r) return offline(root); r.update({ state: "countdown", startAt: Date.now() + 3000, endAt: Date.now() + cfg().durationMs }).then(function () { renderRoom(root, id, Object.assign({}, data, { state: "countdown" })); }); }
+    draw();
+  }
+  window.AuraRaid = { mount: mount, config: cfg };
+  window.__raidMount = function (root, tab) { if (tab === "raid" && root) { var main = root.querySelector(".hc-main"); if (main) AuraRaid.mount(main); } };
+})();
