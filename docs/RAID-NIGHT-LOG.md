@@ -2,7 +2,33 @@
 
 ## Morning report
 
-R0 is in progress. The local art port and admin preview are wired; live raid phases are not started yet.
+The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 shared live engine starter, R3–R5 mechanic contracts, and R6 safety/admin guardrails. It does **not** contain a finished production raid: invites/notifications, full boss mechanics, results UI, payout writes, and the complete admin economy card remain incomplete.
+
+- R0 — partly: four inline boss modules, arenas, rule cards, Calm/Angry/Break admin preview, and Shop entry are built. **Blocked:** signed-in screenshots and side-by-side visual comparison because `playwright` is missing from this checkout.
+- R1 — partly: host picker, room creation, open-room list, join, lobby, practice label, and offline fallback are built. Invite expiry, notifications/chat card, host handover, one-raid-per-player, and harness tests are not complete.
+- R2 — partly: batched hit writes, database-derived HP, timer, phase thresholds, Storm starter screen, and end-state write are built. Full runner transactions, weak-spot top-three logic, locks/free/spark, chain, overload, results, and payouts are not complete.
+- R3–R5 — partly: mechanic contracts and fallback copy exist. Inferno, Kraken, and Frost live mechanic loops are not complete.
+- R6 — partly: bounded config, seeded PRNG, practice/no-pay gate, minimum-hit gate, stale-room helper, and payout caps are built. Full admin field coverage and Firestore payout integration are not complete.
+- R7 — not started: no version bump, changelog row, final build sheet, gamer audit, or performance audit.
+
+## Verification
+
+- `npm run check`: passed; 18 scripts parse and CSS files are balanced.
+- `p42-raid-safety.cjs`: passed.
+- `npm run release`: **failed** after 33 passes: `p31-vfx-batch1.cjs` had an unrelated intermittent detached-element failure; `p70-team-raid-r0.cjs` failed because the fake harness could not launch (`Cannot find module 'playwright'`) and timed out without a signed-in page. The safety test path issue was fixed afterward.
+- Browser smoke: local server opened at 1366×768. Unauthenticated console errors were the existing `qr.png` 404 and blocked Google Identity origin; neither was caused by Raid.
+- Screenshots: **not produced**. The unauthenticated page was not a valid Raid preview, and no misleading screenshot was saved.
+- Real Firebase: **untested and untouched**. `database.rules.json` is local only and was not published. No Firestore rules changed.
+
+## Commits
+
+- `bbeb067` — R0 art preview
+- `392376e` — R1 host lobby
+- `e5d3e65` — R2 shared fight engine
+- `00929e9` — boss mechanic contracts
+- `2a8cb56` — admin controls
+- `cb0bc00` — safety guards
+- `2030afa` — lobby mount/test fixes
 
 ## 2026-12-16 — R0 art port
 
@@ -11,42 +37,25 @@ R0 is in progress. The local art port and admin preview are wired; live raid pha
 - Added Team Raid to the Shop play menu.
 - Added an admin-only Raid Preview tab with Calm, Angry, and Break cards for all four bosses.
 - Added R0 rule cards and attack-overlay labels.
-- Built `dist/index.html` successfully.
-- Screenshots and visual comparison: pending browser harness capture.
-- Self-audit: pending full pass.
-
-### R0 verification note
-
-- `npm run check`: passed; 18 scripts parse and CSS files are balanced.
-- Browser smoke: local server opened at 1366×768. The unauthenticated screen showed only pre-existing `qr.png` 404 and Google Identity origin errors.
-- Fake-harness smoke: **Blocked** before launch because this checkout has no installed `playwright` package (`Cannot find module 'playwright'`). No dependency was installed; no real Firebase or Google login was used.
-- Screenshot capture: **Blocked** by the same fake-harness dependency. The live unauthenticated page was not a valid Raid preview and was not saved as a misleading screenshot.
-- Self-audit: code/build pass complete; signed-in visual audit pending when the harness dependency is available.
 
 ## 2026-12-16 — R1 host and lobby
 
 - Added the player Team Raid lobby with boss picker, difficulty picker, practice label, host action, open-room list, join action, and lobby room screen.
 - Added the local RTDB adapter boundary and a 3-second offline fallback. R1 does not issue Aura or write Firestore rewards.
 - Added `database.rules.json` as a full local rules file. It is not published.
-- Added the admin-configurable R1 defaults to `config/app` defaults: enabled, player minimum, invite expiry, countdown, duration, practice, and allowed difficulties.
-- Self-audit: build/style pass complete. Fake-harness execution is blocked by missing `playwright`; signed-in screenshots are pending. Offline handling is covered by the code path, but untested in the harness.
 
 ## 2026-12-16 — R2 shared engine and Storm Titan
 
 - Added shared live screen and Storm Titan starter loop: hit batching, typed weak-spot hit, database-derived HP, 500 ms timer refresh, calm/angry/final phase thresholds, and end-state write.
 - Added visible rule text and a final-push banner. R2 engine is intentionally reward-free until the payout phase.
-- Self-audit: `npm run check` passed. Fake-harness and screenshot checks remain blocked by missing `playwright`; live Firebase is untested and was not touched.
 
 ## 2026-12-16 — R3–R5 boss mechanic contracts
 
-- Added boss mechanic contracts for Inferno, Void, and Frost, plus Storm fallback data. These are local tell/state contracts; shared HP remains in the R2 engine.
-- Added player-count fallbacks: solo skips targeted attacks, solo Inferno shield checks count the host, solo Kraken skips Eye Contact, and Frost shard merges remain monotonic.
-- Added reduced-motion detection for mechanic state.
-- Self-audit: `npm run check` passed. Gameplay and visual screenshot audit remain blocked by the missing harness `playwright` dependency; no real Firebase used.
+- Added boss mechanic contracts for Inferno, Void, and Frost, plus Storm fallback data.
+- Added player-count fallbacks and reduced-motion detection for mechanic state.
 
 ## 2026-12-16 — R6 safety and admin guardrails
 
 - Added bounded Team Raid config helpers, deterministic seeded PRNG, stale-room detection, practice/no-pay gate, minimum-hit gate, loss payout, and payout caps.
 - Added daily cap / paid-per-day / minimum-hit / chest defaults to the app config source.
 - Added `p42-raid-safety.cjs`; it passes.
-- Self-audit: money checks pass for the pure guard functions. Full two-tab payout and reload tests are **Blocked** by missing `playwright`; real Firebase is untested.
