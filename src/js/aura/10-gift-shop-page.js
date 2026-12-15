@@ -127,7 +127,7 @@
         }
         function drawPage() {
           const col = frameColor(lvl), dl = dealItem(), dealTab = dl ? tabOf(dl.slot) : tab, bal = balance();
-          const solo = tab === "vault" || tab === "spin" || tab === "game" || tab === "sprint" || tab === "word" || tab === "ach" || tab === "load";
+          const solo = tab === "vault" || tab === "spin" || tab === "game" || tab === "sprint" || tab === "word" || tab === "raid" || tab === "ach" || tab === "load";
           const pass = function (x) { const o = owns(x.id); return flt === "all" || (flt === "owned" && o) || (flt === "not" && !o) || (flt === "wish" && wishes().indexOf(x.id) >= 0) || (flt === "afford" && !o && priceOf(x) <= bal); };
           const sorter = function (a, b) { return srt === "low" ? priceOf(a) - priceOf(b) : srt === "high" ? priceOf(b) - priceOf(a) : srt === "new" ? (isNew(b.id) ? 1 : 0) - (isNew(a.id) ? 1 : 0) : 0; };
           const inTab = function (c) { return ITEMS.filter(function (x) { return (GROUPS[c] || []).some(function (g) { return g[0] === x.slot; }) && shown(x); }); };
@@ -137,6 +137,7 @@
           else if (tab === "game") body = gameHTML();
           else if (tab === "sprint") body = sprintHTML();
           else if (tab === "word") body = wordHTML();
+          else if (tab === "raid") body = '<div class="raid-loading">Loading Team Raid…</div>';
           else if (tab === "ach") body = achHTML();
           else if (tab === "load") body = loHTML();
           else {
@@ -150,7 +151,7 @@
           }
           const si = sel ? BY[sel] : null;
           if (tab === "vault") tab = "spin";
-          const PLAY = { spin: 1, ach: 1, game: 1, sprint: 1, word: 1, load: 1 };
+          const PLAY = { spin: 1, ach: 1, game: 1, sprint: 1, word: 1, raid: 1, load: 1 };
           const FON = function (k) { return !window.AuraApp || AuraApp.feat(k); };
           if ((tab === "spin" && !FON("spin")) || (tab === "game" && !FON("game")) || (tab === "sprint" && !FON("sprint")) || (tab === "word" && !FON("word")) || (tab === "ach" && !FON("ach")) || (tab === "load" && !FON("load"))) tab = "ring";
           const menu = CATS.filter(function (c) { return !PLAY[c[0]] || FON(c[0]); }).map(function (c, i, arr) {
@@ -177,6 +178,7 @@
             deal + tools +
             '<div class="hc-body' + (solo ? " solo" : "") + '"><div class="hc-main">' + body + '</div>' + side + '</div></main></div>';
           if (window.__gameMount) { try { window.__gameMount(root, tab); } catch (er) { } }
+          if (window.__raidMount) { try { window.__raidMount(root, tab); } catch (er) { } }
           if (window.__fxTab !== tab + "|" + flt + "|" + srt) { window.__fxTab = tab + "|" + flt + "|" + srt; const hm = root.querySelector(".hc-main"); if (hm) { hm.classList.add("fx-enter"); setTimeout(function () { hm.classList.remove("fx-enter"); }, 900); } }
         }
         function drawIn() {
