@@ -30,10 +30,11 @@
       let wS = null, wSpin = false, wRot = 0, wLast = null, wLoad = false, wJust = false, wMotion = null, wMotionSeq = 0, wWinIndex = -1, wReelWinIndex = -1;
       const wMotionMode = function () { const p = document.documentElement.getAttribute("data-perf"); return p === "off" || p === "reduced" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "still" : p === "full" ? "full" : "reduced"; };
       const wCurves = [function (t) { return t * t; }, function (t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }, function (t) { return 1 - Math.pow(1 - t, 3); }, function (t) { return t * t * (3 - 2 * t); }, function (t) { return t < .65 ? t / .65 * .78 : .78 + (1 - Math.pow(1 - (t - .65) / .35, 2)) * .22; }, function (t) { return 1 - Math.pow(1 - t, 4); }];
-      function wNextMotion() {
+      function wNextMotion(tier) {
         let last = [], curves = [];
         try { const x = JSON.parse(localStorage.getItem("aura.spinmotion") || "{}"); last = Array.isArray(x.styles) ? x.styles : []; curves = Array.isArray(x.curves) ? x.curves : []; } catch (e) {}
-        const styles = ["crawl", "bounce", "false", "pin", "double", "glide"].filter(function (x) { return last.indexOf(x) < 0; });
+        const blocked = tier === "leg" || tier === "myt" ? ["double"] : [];
+        const styles = ["crawl", "bounce", "false", "pin", "double", "glide"].filter(function (x) { return blocked.indexOf(x) < 0 && last.indexOf(x) < 0; });
         const style = styles[Math.floor(Math.random() * styles.length)] || "glide";
         const available = wCurves.map(function (_, i) { return i; }).filter(function (i) { return curves.indexOf(i) < 0; });
         const n = available.length ? available[Math.floor(Math.random() * available.length)] : wCurves.length - 1;
@@ -48,7 +49,7 @@
           const tickStill = function (now) { if (seq !== wMotionSeq) return; if (document.hidden) { wMotion = { el: el, to: to, done: done, seq: seq, kind: kind }; return; } const p = Math.min(1, (now - started) / 1200); apply(from + (to - from) * p); if (p < 1) wMotion.raf = requestAnimationFrame(tickStill); else { wMotion = null; done(); } };
           wMotion = { raf: requestAnimationFrame(tickStill), el: el, to: to, done: done, seq: seq, kind: kind }; return;
         }
-        const plan = wNextMotion(), sign = to >= from ? 1 : -1, epic = tier === "epi" || tier === "leg" || tier === "myt";
+        const plan = wNextMotion(tier), sign = to >= from ? 1 : -1, epic = tier === "epi" || tier === "leg" || tier === "myt";
         const launch = .25, cruise = .8 + Math.random() * .8, brake = (epic ? 3.35 : 2.6) + Math.random() * .65, creep = epic ? .85 : .5;
         const endExtra = { crawl: .5, bounce: .75, false: .65, pin: .8, double: .8, glide: .35 }[plan.style] || .35;
         const total = (launch + cruise + brake + creep + endExtra) * 1000;
