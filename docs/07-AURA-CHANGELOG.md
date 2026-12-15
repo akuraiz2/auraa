@@ -1,11 +1,12 @@
 # Aura changelog
 
-**Current release: v5.64** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v564'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
+**Current release: v5.66** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v566'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
 Add a row at the top of the table for every release. Keep each row to one or two lines.
 
 | Version | What changed |
 |---|---|
-| **5.64** | Daily Spin stop rework: phased wheel/reel slowing and creep, varied 5–9-turn finishes with remembered styles and brake curves, exact measured reward highlights, reel centering, Minimal/reduced 1.2-second motion, hidden-tab and reload recovery, headed visual review hooks, and CPU-throttle regression coverage. |
+| **5.66** | Daily Spin motion correction: wheel and reel now use one shared analytic launch/ease-out curve over the full duration, with no waypoints, restarts, finish styles, or per-segment easing. Motion varies only turns, duration, easing k, and landing position; paid Spent/Won/Net accounting remains covered. |
+| **5.64** | Daily Spin stop rework: phased wheel/reel slowing, exact measured reward highlights, reel centering, Minimal/reduced motion, hidden-tab/reload recovery, headed review hooks, and CPU-throttle coverage. |
 | **5.63** | Part B spin motion pass: transform-only requestAnimationFrame wheel/reel motion, hidden-tab completion, varied non-repeating motion plans, safe wheel landing, and contained winner highlights. Added headed fake-Firebase screenshot coverage at 100%, 125%, and 150% zoom. |
 | **5.62** | Part A spin trust pass: max 50 free spins, unlimited paid spins after the first three at an admin-set price, visible duplicate-to-Aura payouts, 30-spin history, six spin-exclusive Legendary items with an 80/20 exclusive/shop split, shared rarity map, and admin spin log. Rules updated in the full `firestore.rules`. Tested with the full harness (26 tests). |
 

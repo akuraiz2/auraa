@@ -97,6 +97,7 @@ function seedScript(o) {
     seed['config/media'] = { enabled: true, gifEnabled: true, maxKB: 180, ttlDays: 7, perUserPerDay: 20, giphyKey: '', stopAtMB: 700 };
     seed['config/shop'] = { enabled: true };
     seed['config/aura'] = {};
+    seed['config/app'] = Object.assign({}, o.configApp || {});
     // v3.77 Relic Vault: live config + a tester with 37/50 pity and 428 shards (per the design board)
     seed['config/vault'] = { enabled: true, seed: 7, pityMax: 50, pitySoft: 35, softMythic: 5, cost1: 1200, cost10: 10800,
       rates: { common: 55, rare: 28, epic: 12, legendary: 4, mythic: 1 },
@@ -107,7 +108,7 @@ function seedScript(o) {
     seed['config/chat'] = {};
     seed['users/' + o.p.chenda.email] = { aura: 900000, auraSpent: 250000, auraOwned: ['b_gold'], auraRing: 'hanko', auraEq: {}, lastSeen: ts(now - 7200000) };
     seed['shopLog/sl1'] = { email: o.p.chenda.email, name: o.p.chenda.name, item: 'b_gold', itemName: 'Gilded', price: 250000, deal: false, day: 'seed', at: ts(now - 2 * 24 * HOUR) };
-    seed['users/' + o.me] = { aura: 2000000, auraSpent: 590000, auraOwned: ['halo', 'b_sakura', 'n_sky', 'g_fox', 't_early'], auraRing: 'halo', auraEq: { bub: 'b_sakura', nm: 'n_sky', bd: 'g_fox', tt: 't_early' }, lastSeen: ts(now - 3600000) };
+    seed['users/' + o.me] = Object.assign({ aura: 2000000, auraSpent: 590000, auraOwned: ['halo', 'b_sakura', 'n_sky', 'g_fox', 't_early'], auraRing: 'halo', auraEq: { bub: 'b_sakura', nm: 'n_sky', bd: 'g_fox', tt: 't_early' }, lastSeen: ts(now - 3600000) }, o.userDoc || {});
     function photoMsg(id, who, at, kind, text) {
       const full = photo(1280, 720, kind), thumb = photo(320, 180, kind), mid = 'media_' + id;
       seed['chatMedia/' + mid] = { d: full, w: 1280, h: 720, b: Math.round(full.length * 0.75), email: who.email, name: who.name, createdAt: ts(at), expireAt: ts(at + 7 * 86400000) };
