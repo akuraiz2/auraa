@@ -84,7 +84,7 @@
           shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
         };
         const spi = function (k, w) { return '<svg viewBox="0 0 24 24" width="' + (w || 16) + '" height="' + (w || 16) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SP_I[k] + '</svg>'; };
-        const tierOf = function (it) { const b = Number(it.price) || 0; return b >= 600000 ? ["leg", "Legendary"] : b >= 300000 ? ["epi", "Epic"] : b >= 120000 ? ["rar", "Rare"] : ["com", "Common"]; };
+        const tierOf = function (it) { if (window.AuraRarity) { const r = AuraRarity.fromItem(it); return [r.id, r.label]; } const b = Number(it.price) || 0; return b >= 600000 ? ["leg", "Legendary"] : b >= 300000 ? ["epi", "Epic"] : b >= 120000 ? ["rar", "Rare"] : ["com", "Common"]; };
         const shown = function (x) { return offList().indexOf(x.id) < 0 || owns(x.id); };
         function spCard(it, col, dealId) {
           const o = owns(it.id), eq = isEq(it), pr = priceOf(it), deal = dealId === it.id && !o, tr0 = tierOf(it), bal = balance(), trying = tr[it.slot] === it.id;
@@ -109,6 +109,7 @@
           const o = owns(it.id), eq = isEq(it), pr = priceOf(it), bal = balance(), c = "hc-btn" + (big ? " big" : "");
           if (eq) return it.slot === "ring" ? '<button type="button" class="' + c + '" disabled>Equipped</button>' : '<button type="button" class="' + c + '" data-un="' + it.slot + '">Unequip</button>';
           if (o) return '<button type="button" class="' + c + ' go" data-eq="' + it.id + '">Equip</button>';
+          if (it.spinOnly) return '<button type="button" class="' + c + ' sx" data-goto="spin">Win in Daily Spin</button>';
           if (!shopOpen()) return '<button type="button" class="' + c + '" disabled>Shop closed</button>';
           if (pending === it.id) return '<button type="button" class="' + c + ' go hot" data-buy="' + it.id + '">Confirm buy</button>';
           if (bal < pr) return '<button type="button" class="' + c + '" disabled>Save ' + compact(pr - bal) + ' more</button>';
@@ -116,7 +117,7 @@
         }
         function hcCard(it, col, dealId) {
           const o = owns(it.id), eq = isEq(it), pr = priceOf(it), deal = dealId === it.id && !o, t0 = tierOf(it);
-          const price = o ? '<span class="hc-own">' + (eq ? "Equipped" : "Owned") + '</span>' : '<span class="hc-pr">' + fmt(pr) + (deal ? ' <s>' + fmt(it.price) + '</s>' : "") + '</span>';
+          const price = o ? '<span class="hc-own">' + (eq ? "Equipped" : "Owned") + '</span>' : it.spinOnly ? '<span class="hc-pr hc-sx">Spin exclusive</span>' : '<span class="hc-pr">' + fmt(pr) + (deal ? ' <s>' + fmt(it.price) + '</s>' : "") + '</span>';
           const wl = wishes().indexOf(it.id) >= 0;
           return '<article class="hc-card t-' + t0[0] + (sel === it.id ? " on" : "") + (eq ? " eq" : "") + '" data-pick="' + it.id + '">' +
             '<div class="hc-stage inv-prev">' + preview(it, col) + '</div><span class="hc-tier">' + t0[1] + (isNew(it.id) ? ' <b class="hc-new">New</b>' : "") + '</span>' + (deal ? '<span class="hc-deal">-' + dealPct() + '%</span>' : "") +

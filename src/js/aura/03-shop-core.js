@@ -103,6 +103,7 @@
       function queueLookSync() { lookChanged(); clearTimeout(lookT); lookT = setTimeout(syncLook, 900); }
       function buyItem(it) {
         const m = meE(); if (!m || typeof db === "undefined") return Promise.reject();
+        if (!it || it.spinOnly) return Promise.reject(new Error("spin only"));
         const ref = db.collection("users").doc(m), price = priceOf(it);
         return db.runTransaction(function (tx) {
           return tx.get(ref).then(function (snap) {

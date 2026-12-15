@@ -108,6 +108,8 @@
       }
       function wPool(owned, min, max, slots) { return ITEMS.filter(function (x) { return x.id !== "hanko" && x.slot !== "cursor" && (Number(x.price) || 0) > min && (Number(x.price) || 0) <= max && (!slots || slots.indexOf(x.slot) >= 0); }); }
       function wItemPool(owned, list) { return list.filter(function (x) { return owned.indexOf(x.id) < 0 && offList().indexOf(x.id) < 0; }); }
+      // v5.69: the real items (with looks) once the shop registered them; the plain list is the fallback.
+      function wSpinLeg() { return SPIN_LEG.map(function (x) { return BY[x.id] || x; }).filter(function (x) { return x.spinOnly; }); }
       function wPick(a) { return a[Math.floor(Math.random() * a.length)]; }
       function wPts(lo, hi) { return Math.round((lo + Math.random() * (hi - lo)) / 500) * 500; }
       function wRoll(v, owned) {
@@ -117,11 +119,11 @@
         tier = tier || "com";
         let item = null, pts = 0;
         if (tier === "com") pts = wPts(2000, 8000);
-        else if (tier === "unc") { const all = wPool(owned, 0, 120000, ["nm", "bd", "tt", "bub"]), c = wItemPool(owned, all); if (c.length && Math.random() < 0.3) item = wPick(c); else if (!c.length && all.length && Math.random() < 0.3) item = wPick(all); else pts = wPts(10000, 25000); }
+        else if (tier === "unc") { const all = wPool(owned, 59999, 119999, ["nm", "bd", "tt", "bub"]), c = wItemPool(owned, all); if (c.length && Math.random() < 0.3) item = wPick(c); else if (!c.length && all.length && Math.random() < 0.3) item = wPick(all); else pts = wPts(10000, 25000); }
         else if (tier === "rar") pts = wPts(40000, 80000);
-        else if (tier === "epi") { const all = wPool(owned, 300000, 600000, ["ring", "deco"]), c = wItemPool(owned, all); if (c.length && Math.random() < 0.5) item = wPick(c); else if (!c.length && all.length && Math.random() < 0.5) item = wPick(all); else pts = 150000; }
+        else if (tier === "epi") { const all = wPool(owned, 299999, 599999, ["ring", "deco"]), c = wItemPool(owned, all); if (c.length && Math.random() < 0.5) item = wPick(c); else if (!c.length && all.length && Math.random() < 0.5) item = wPick(all); else pts = 150000; }
         else if (tier === "leg") {
-          const exclusive = wItemPool(owned, SPIN_LEG), exclusiveAll = SPIN_LEG, shopAll = wPool(owned, 300000, 900000, ["ring", "pg", "deco"]), shop = wItemPool(owned, shopAll);
+          const legs = wSpinLeg(), exclusive = wItemPool(owned, legs), exclusiveAll = legs, shopAll = wPool(owned, 599999, Infinity, ["ring", "pg", "deco"]), shop = wItemPool(owned, shopAll);
           if (exclusive.length && Math.random() < 0.8) item = wPick(exclusive);
           else if (shop.length) item = wPick(shop);
           else if (exclusive.length) item = wPick(exclusive);
@@ -206,14 +208,18 @@
           '<div class="wn-hub"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 90,27 90,73 50,96 10,73 10,27"/></svg><b>SPIN</b><span>' + (a.free > 0 ? a.free + " FREE" : a.nextPrice ? compact(a.nextPrice) : "DONE") + '</span></div>' +
           '<div class="wn-ptr"><svg viewBox="0 0 40 50" aria-hidden="true"><path d="M20 48 2 6 20 16 38 6Z" fill="var(--accent)"/><path d="M20 38 10 12 20 18 30 12Z" fill="#fff"/></svg></div>';
       }
+      // v5.69: the reel shows only prizes you can really win now, at the real odds (eco.odds), from the same pools as the roll.
       function reelName(t) {
-        if (t === "myt") return mythName(wPick(MYTH_ID));
-        const pools = { unc: [0, 120000], epi: [120000, 300000], leg: [300000, 900000] };
-        if (pools[t] && Math.random() < .6) { const c = ITEMS.filter(function (x) { const p = Number(x.price) || 0; return x.id !== "hanko" && p > pools[t][0] && p <= pools[t][1]; }); if (c.length) return wPick(c).name; }
-        const amt = { com: [2000, 8000], unc: [10000, 25000], rar: [40000, 80000], epi: [150000, 150000], leg: [500000, 500000] }[t];
-        return "+" + fmt(wPts(amt[0], amt[1]));
+        const owned = st.owned || [];
+        if (t === "myt") { const fm = MYTH_ID.filter(function (id) { return owned.indexOf(id) < 0; }); return fm.length ? mythName(wPick(fm)) : "+" + fmt(W_DUPE.myt); }
+        if (t === "leg") { const ex = wItemPool(owned, wSpinLeg()), sh = wItemPool(owned, wPool(owned, 599999, Infinity, ["ring", "pg", "deco"])); const c = ex.length && Math.random() < .8 ? ex : sh.length ? sh : ex; return c.length ? wPick(c).name : "+" + fmt(W_DUPE.leg); }
+        if (t === "epi") { const c = wItemPool(owned, wPool(owned, 299999, 599999, ["ring", "deco"])); return c.length && Math.random() < .5 ? wPick(c).name : "+150,000"; }
+        if (t === "unc") { const c = wItemPool(owned, wPool(owned, 59999, 119999, ["nm", "bd", "tt", "bub"])); if (c.length && Math.random() < .3) return wPick(c).name; return "+" + fmt(wPts(10000, 25000)); }
+        if (t === "rar") return "+" + fmt(wPts(40000, 80000));
+        return "+" + fmt(wPts(2000, 8000));
       }
-      function reelFill(n) { const out = []; for (let i = 0; i < n; i++) { const r = Math.random() * 100, t = r < 50 ? "com" : r < 74 ? "unc" : r < 87 ? "rar" : r < 94 ? "epi" : r < 98 ? "leg" : "myt"; out.push([t, reelName(t)]); } return out; }
+      function reelFill(n) { const out = []; for (let i = 0; i < n; i++) { let r = Math.random() * 100, t = "com"; for (let j = 0; j < W_TIERS.length; j++) { r -= W_TIERS[j][2]; if (r < 0) { t = W_TIERS[j][0]; break; } } out.push([t, reelName(t)]); } return out; }
+      window.__auraSpinProbe = { reelFill: function (n) { return reelFill(n); }, roll: function (owned) { return wRoll({ pL: 0, pM: 0 }, owned || []); }, items: function () { const o = {}; ITEMS.forEach(function (x) { const v = { id: x.id, tier: AuraRarity.fromItem(x).id, spinOnly: !!x.spinOnly }; if (!o[x.name]) o[x.name] = v; (o[x.name].all = o[x.name].all || []).push(v); }); MYTH_ID.forEach(function (id) { o[mythName(id)] = { id: id, tier: "myt" }; }); return o; } };
       function reelCard(c, i) { return '<div class="wr-card t-' + c[0] + '" data-wcard="' + i + '"><i class="wr-orb"></i><span>' + (W_TIERS.filter(function (x) { return x[0] === c[0]; })[0] || ["", ""])[1] + '</span><b>' + esc(c[1]) + '</b></div>'; }
       function reelHTML() {
         if (!wReel) wReel = reelFill(14);

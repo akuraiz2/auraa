@@ -1,10 +1,11 @@
 # Aura changelog
 
-**Current release: v5.68** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v568'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
+**Current release: v5.69** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v569'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
 Add a row at the top of the table for every release. Keep each row to one or two lines.
 
 | Version | What changed |
 |---|---|
+| **5.69** | Spin items fixed: the 6 spin-exclusive Legendary items (Golden Halo, Storm Crown, Prism Orbit, Ember Name, Aurora Page, Crown Badge) now really exist with animated looks, show in the shop as "Spin exclusive" (no Buy), and can be equipped. Before, winning one added an id the shop did not know. Rarity is one rule everywhere (shop cards used their own; pack items showed as Mythic). Spin pools match the labels (Uncommon 60K-120K, Epic 300K-600K, Legendary 600K+). The reel shows only real, winnable prizes at the real odds. Test p32. |
 | **5.68** | VFX batch 1 (branch vfx-pass): task logged check pop + goal counter tick (the old check never showed: the card was removed before it drew); shop buy loading spinner, success burst in the item's rarity colours, "Owned" pop, balance glow; toasts tinted by type; button press and HUD card hover; particle cap 30; Office PC mode no particles, Minimal none. Test p31. |
 | **5.67** | Daily Spin feel restored: the v5.66 curve was nearly linear and stopped dead. Wheel and reel now use the original v5.61 cubic-bezier feel in JS (wheel .12,.72,.04,1; reel .08,.75,.06,1) with a longer tail: 6-8 turns, 5.6-7 s, speed falls smoothly and keeps creeping to the end. Pointer still. |
 | **5.66** | Daily Spin motion correction: wheel and reel now use one shared analytic launch/ease-out curve over the full duration, with no waypoints, restarts, finish styles, or per-segment easing. Motion varies only turns, duration, easing k, and landing position; paid Spent/Won/Net accounting remains covered. |
