@@ -87,10 +87,11 @@
               // v5.74 pixel bloom: a tiny RGB-split square snaps open in steps, one short scan flick, a white pixel core. ~40 px, 0.45 s.
               const pp = Math.min(1, p * 1.3), st = Math.ceil(pp * 6) / 6, s2 = 6 + st * 30, a = (1 - pp);
               if (pp < 1) {
-                cx.lineWidth = 1.5;
-                cx.strokeStyle = "rgba(255,42,109," + (a * .9).toFixed(2) + ")"; cx.strokeRect(Math.round(f.x - s2 / 2) - 2, Math.round(f.y - s2 / 2), Math.round(s2), Math.round(s2));
-                cx.strokeStyle = "rgba(45,226,230," + (a * .9).toFixed(2) + ")"; cx.strokeRect(Math.round(f.x - s2 / 2) + 2, Math.round(f.y - s2 / 2), Math.round(s2), Math.round(s2));
-                const s1 = s2 * .45; cx.strokeStyle = "rgba(255,255,255," + (a * .8).toFixed(2) + ")"; cx.lineWidth = 1; cx.strokeRect(Math.round(f.x - s1 / 2), Math.round(f.y - s1 / 2), Math.round(s1), Math.round(s1));
+                // v5.75 pixel circle: a ring of square pixels, red/blue split, with a smaller white ring inside
+                const ring = function (r, dx, col, al, px) { const n = Math.max(8, Math.round(r * 0.9)); cx.fillStyle = "rgba(" + col + "," + al.toFixed(2) + ")"; for (let j = 0; j < n; j++) { const t = j / n * 6.2832; cx.fillRect(Math.round((f.x + dx + Math.cos(t) * r) / 2) * 2 - px / 2, Math.round((f.y + Math.sin(t) * r) / 2) * 2 - px / 2, px, px); } };
+                const r2 = 4 + st * 16;
+                ring(r2, -1.5, "255,42,109", a * .85, 2); ring(r2, 1.5, "45,226,230", a * .85, 2);
+                if (r2 > 8) ring(r2 * .5, 0, "255,255,255", a * .7, 2);
                 if (pp < .35) { cx.fillStyle = "rgba(255,255,255," + (1 - pp / .35).toFixed(2) + ")"; cx.fillRect(f.x - 2, f.y - 2, 4, 4); glow("45,226,230", f.x, f.y, 18, .6 * (1 - pp / .35)); }
                 if (pp > .15 && pp < .5) { const yy = Math.round(f.y + (pp < .3 ? -6 : 5)); cx.fillStyle = "rgba(45,226,230," + (.7 * a).toFixed(2) + ")"; cx.fillRect(f.x - 26, yy, 52, 1); cx.fillStyle = "rgba(255,42,109," + (.5 * a).toFixed(2) + ")"; cx.fillRect(f.x - 18 + 3, yy + 2, 36, 1); }
               }
