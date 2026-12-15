@@ -25,7 +25,7 @@
         const G = E.game || {}, cl = function (v, a, b, d) { v = Math.round(Number(v)); return isFinite(v) && v >= a ? Math.min(b, v) : d; };
         let busy = false; try { busy = !!(rm && !rm.over); } catch (e) { }
         if (!busy) { RM_MS = cl(G.secs, 20, 180, 60) * 1000; RM_N = cl(G.pairs, 3, 10, 6); }
-        RM_PLAYS = cl(G.plays, 0, 5, 3); RM_HINT = !!G.hint; RM_EASY = !!G.easy;
+        RM_PLAYS = cl(G.plays, 0, 5, 3); RM_HINT = !!G.hint; RM_EASY = !!G.easy; RM_PEN = cl(G.pen, 0, 10, 0) * 1000;
       }
       let wS = null, wSpin = false, wRot = 0, wLast = null, wLoad = false, wJust = false, wMotion = null, wMotionSeq = 0, wWinIndex = -1, wReelWinIndex = -1, wPaidBalance = null;
       const wMotionMode = function () { const p = document.documentElement.getAttribute("data-perf"); return p === "off" || p === "reduced" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "still" : p === "full" ? "full" : "reduced" };

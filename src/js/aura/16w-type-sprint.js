@@ -22,8 +22,9 @@
       // v5.70 endless games: play as much as you like. Rewards fall after the first plays and stop at a daily cap per game.
       // first plays use the game's own list (default 100%, 60%, 30%), then 15% until play 10, then 5% forever. Never 0.
       let GM_CAP = 30000;
-      function gmCapSync() { const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null; const c = E && Number(E.gameCap); if (isFinite(c) && c >= 0) GM_CAP = Math.min(500000, c); }
-      function gmPay(n, head) { head = head || [1, 0.6, 0.3]; return n < head.length ? Number(head[n]) || 0 : n < 10 ? 0.15 : 0.05; }
+      let GM_TAIL = [0.15, 0.05], GM_TAIL_AT = 10;
+      function gmCapSync() { const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null; if (!E) return; const c = Number(E.gameCap); if (isFinite(c) && c >= 0) GM_CAP = Math.min(500000, c); const t = E.gameTail || []; [0, 1].forEach(function (i) { const v = Number(t[i]); if (isFinite(v) && v >= 0 && v <= 1) GM_TAIL[i] = v; }); const a = Number(E.gameTailAt); if (isFinite(a) && a >= 4 && a <= 50) GM_TAIL_AT = Math.round(a); }
+      function gmPay(n, head) { gmCapSync(); head = head || [1, 0.6, 0.3]; return n < head.length ? Number(head[n]) || 0 : n < GM_TAIL_AT ? GM_TAIL[0] : GM_TAIL[1]; }
       function gmLeft(g, k) { gmCapSync(); return Math.max(0, GM_CAP - (Number(g[k + "A"]) || 0)); }
       function gmEarn(g, k, amt) { const a = Math.max(0, Math.min(Math.round(amt / 50) * 50, gmLeft(g, k))); g[k + "A"] = (Number(g[k + "A"]) || 0) + a; return a; }
       function gmNote(g, k, head) { const n = Number(g[k]) || 0, left = gmLeft(g, k); return left <= 0 ? "Daily aura done · playing for score" : Math.round(gmPay(n, head) * 100) + "% reward · " + fmt(left) + " aura left today"; }
@@ -65,12 +66,15 @@
       let ts = null;
       function tsEco() {
         const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null, G = (E && E.sprint) || {}, cl = function (v, a, b, d) { v = Number(v); return isFinite(v) && v >= a ? Math.min(b, v) : d; };
-        TS_MAX = cl(G.max, 0, 20000, 3000); TS_PLAYS = Math.round(cl(G.plays, 0, 5, 3)); TS_SECS = Math.round(cl(G.secs, 15, 90, 30)); TS_TOP = cl(G.top, 30, 200, 75); TS_CAP = cl(G.cap, 120, 300, 230); TS_CLEAN = cl(G.clean, 0, 100, 15) / 100;
+        TS_MAX = cl(G.max, 0, 20000, 3000); TS_PLAYS = Math.round(cl(G.plays, 0, 5, 3)); TS_SECS = Math.round(cl(G.secs, 15, 90, 30)); TS_TOP = cl(G.top, 30, 200, 75); TS_CAP = cl(G.cap, 120, 300, 230); TS_CLEAN = cl(G.clean, 0, 100, 15) / 100; TS_DIFF = /^(easy|normal|hard)$/.test(G.diff) ? G.diff : "normal";
         (G.mult || []).forEach(function (x, i) { if (i < 3 && isFinite(x)) TS_MULT[i] = Math.max(0, Math.min(1, Number(x))); });
         TS_TW = G.tw || null;
       }
       function tsPlays() { return gmToday().ts || 0; }
       function tsMult(p) { return gmPay(p, TS_MULT); }
+      let TS_DIFF = "normal";
+      // v5.71 word difficulty (admin): easy = short words (6 letters or less), hard = long words (7+), normal = all
+      function tsWords() { const w = TS_WORDS.filter(function (x) { return TS_DIFF === "easy" ? x.length <= 6 : TS_DIFF === "hard" ? x.length >= 7 : true; }); return w.length >= 12 ? w : TS_WORDS; }
       function tsText(mut) {
         const reasons = (typeof SKIP_REASONS !== "undefined" ? SKIP_REASONS : []).filter(function (r) { return r.length < 42 && r !== "Others"; });
         const out = []; let guard = 0;
@@ -78,9 +82,9 @@
           const k = Math.random();
           let chunk;
           if (k < 0.18 && reasons.length) chunk = gmRand(reasons).split(/\s+/);
-          else if (k < 0.45) chunk = [gmRand(TS_VERBS), "the", gmRand(TS_WORDS)];
-          else if (k < 0.6) chunk = [gmRand(TS_WORDS), "on", "frame", String(1 + Math.floor(Math.random() * 199))];
-          else chunk = gmShuffle(TS_WORDS).slice(0, 2 + Math.floor(Math.random() * 3));
+          else if (k < 0.45) chunk = [gmRand(TS_VERBS), "the", gmRand(tsWords())];
+          else if (k < 0.6) chunk = [gmRand(tsWords()), "on", "frame", String(1 + Math.floor(Math.random() * 199))];
+          else chunk = gmShuffle(tsWords()).slice(0, 2 + Math.floor(Math.random() * 3));
           if (mut.id === "numbers" && Math.random() < 0.45) chunk.push(String(1000000 + Math.floor(Math.random() * 8999999)));
           chunk.forEach(function (w) { if (w && out.length < 90) out.push(w); });
         }

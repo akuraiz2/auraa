@@ -15,6 +15,7 @@ window.AuraCC = (function () {
   var ACH = [["first", "First task", 1000], ["goal1", "Goal reached", 5000], ["t100", "Hundred club", 10000], ["clean1", "Clean day", 8000], ["s7", "One week strong", 20000], ["t500", "Five hundred", 40000], ["clean5", "Careful hands", 30000], ["own10", "Collector", 15000], ["s30", "Unbreakable", 80000], ["t1000", "Thousand", 100000], ["myth", "Mythic luck", 50000]];
   function seg(path, opts) { var v = getP(path); return '<span class="cc-seg" role="group">' + opts.map(function (o) { return '<button type="button" class="' + (v === o[0] ? "on" : "") + (o[0] === "off" ? " off" : "") + '" data-set="' + path + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + '</button>'; }).join("") + '</span>'; }
   function num(path, cls, step, min, max) { return '<input class="cc-num ' + (cls || "") + '" type="number" data-num="' + path + '" value="' + esc2(getP(path)) + '"' + (step ? ' step="' + step + '"' : "") + (min != null ? ' min="' + min + '"' : "") + (max != null ? ' max="' + max + '"' : "") + '>'; }
+  function selP(path, opts) { var v = getP(path); return '<select class="cc-num" data-sel="' + path + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(v) === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; }
   function chk(path, label) { return '<label class="cx-chk"><input type="checkbox" data-chk="' + path + '"' + (getP(path) ? " checked" : "") + '> <span><b>' + label + '</b></span></label>'; }
   function estimate() {
     var E = dr.eco, sumO = E.odds.reduce(function (a, b) { return a + Number(b || 0); }, 0), per = 0;
@@ -33,16 +34,19 @@ window.AuraCC = (function () {
       '<div class="cc-row"><span><b>Legendary pity</b><em>spins</em></span>' + num("eco.pityL", "sm", 1, 10, 500) + '</div>' +
       '<div class="cc-row"><span><b>Mythic pity</b><em>spins</em></span>' + num("eco.pityM", "sm", 1, 50, 2000) + '</div>' +
       '<div class="cc-row"><span><b>Spin look</b><em>Default for everyone. People can switch.</em></span>' + seg("eco.spinView", [["wheel", "Wheel"], ["reel", "Reel"]]) + '</div></div>' + estimate() + '</div>' +
-      '<div class="cc-sec"><h3>Games: daily cap</h3><p>Games are endless. After the first 3 plays a game pays 15% until play 10, then 5%. This is the most aura one person can earn per game per day.</p><div class="cc-grid"><div class="cc-row"><span><b>Daily cap per game</b><em>Aura</em></span>' + num("eco.gameCap", "", 1000, 0, 500000) + '</div></div></div>' +
+      '<div class="cc-sec"><h3>Games: daily cap</h3><p>Games are endless. After the first 3 plays a game pays 15% until play 10, then 5%. This is the most aura one person can earn per game per day.</p><div class="cc-grid"><div class="cc-row"><span><b>Daily cap per game</b><em>Aura</em></span>' + num("eco.gameCap", "", 1000, 0, 500000) + '</div>' +
+      '<div class="cc-row"><span><b>After play 3 pays</b><em>0 to 1 (0.15 = 15%)</em></span>' + num("eco.gameTail.0", "sm", "0.05", 0, 1) + '</div>' +
+      '<div class="cc-row"><span><b>From play</b><em>4 to 50</em></span>' + num("eco.gameTailAt", "sm", 1, 4, 50) + '</div>' +
+      '<div class="cc-row"><span><b>Then pays</b><em>0 to 1 (0.05 = 5%)</em></span>' + num("eco.gameTail.1", "sm", "0.05", 0, 1) + '</div></div></div>' +
       '<div class="cc-sec"><h3>Reason match</h3><p>Best possible reward, and how much of it the 1st, 2nd and 3rd play of the day pays.</p><div class="cc-grid"><div class="cc-row"><span><b>Top reward</b><em>Aura</em></span>' + num("eco.gameMax", "", 100, 0, 50000) + '</div><div class="cc-row wide"><span><b>Plays 1, 2, 3</b><em>0 to 1 (1 = 100%)</em></span><span style="flex-direction:row;gap:6px">' + [0, 1, 2].map(function (i) { return num("eco.gameMult." + i, "sm", "0.1", 0, 1); }).join("") + '</span></div>' +
       '<div class="cc-row"><span><b>Time limit</b><em>seconds, 20 to 180</em></span>' + num("eco.game.secs", "sm", 5, 20, 180) + '</div>' +
       '<div class="cc-row"><span><b>Pairs to find</b><em>3 to 10</em></span>' + num("eco.game.pairs", "sm", 1, 3, 10) + '</div>' +
-      '<div class="cc-row"><span><b>Rewarded plays a day</b><em>0 to 5. After 3 the last % repeats.</em></span>' + num("eco.game.plays", "sm", 1, 0, 5) + '</div></div>' +
+      '<div class="cc-row"><span><b>Wrong pair costs</b><em>seconds, 0 to 10</em></span>' + num("eco.game.pen", "sm", 1, 0, 10) + '</div></div>' +
       chk("eco.game.hint", "Peek button (show every card once, costs 5 s)") + chk("eco.game.easy", "Easy mode (see all cards for 3 s, wrong pairs stay up longer)") + '</div>' +
       '<div class="cc-sec"><h3>Type Sprint</h3><p>Typing race. Score = words per minute x accuracy squared x the twist bonus. A run that reaches the "score for top reward" pays the top reward.</p><div class="cc-grid">' +
       '<div class="cc-row"><span><b>Top reward</b><em>Aura</em></span>' + num("eco.sprint.max", "", 100, 0, 20000) + '</div>' +
       '<div class="cc-row wide"><span><b>Runs 1, 2, 3</b><em>0 to 1 (1 = 100%)</em></span><span style="flex-direction:row;gap:6px">' + [0, 1, 2].map(function (i) { return num("eco.sprint.mult." + i, "sm", "0.1", 0, 1); }).join("") + '</span></div>' +
-      '<div class="cc-row"><span><b>Rewarded runs a day</b><em>0 to 5</em></span>' + num("eco.sprint.plays", "sm", 1, 0, 5) + '</div>' +
+      '<div class="cc-row"><span><b>Word difficulty</b><em>Easy = short words</em></span>' + selP("eco.sprint.diff", [["easy", "Easy"], ["normal", "Normal"], ["hard", "Hard"]]) + '</div>' +
       '<div class="cc-row"><span><b>Run length</b><em>seconds, 15 to 90</em></span>' + num("eco.sprint.secs", "sm", 5, 15, 90) + '</div>' +
       '<div class="cc-row"><span><b>Score for top reward</b><em>about WPM at 100%</em></span>' + num("eco.sprint.top", "sm", 5, 30, 200) + '</div>' +
       '<div class="cc-row"><span><b>Speed limit</b><em>WPM above this pays 0</em></span>' + num("eco.sprint.cap", "sm", 10, 120, 300) + '</div>' +
@@ -52,6 +56,18 @@ window.AuraCC = (function () {
       '<div class="cc-row wide"><span><b>Reward by guesses 1-6</b><em>Aura</em></span><span style="flex-direction:row;gap:6px;flex-wrap:wrap">' + [0, 1, 2, 3, 4, 5].map(function (i) { return num("eco.word.pay." + i, "sm", 100, 0, 50000); }).join("") + '</span></div>' +
       '<div class="cc-row"><span><b>Streak bonus</b><em>% per day in a row</em></span>' + num("eco.word.step", "sm", 5, 0, 50) + '</div>' +
       '<div class="cc-row"><span><b>Streak bonus max</b><em>%</em></span>' + num("eco.word.smax", "sm", 5, 0, 200) + '</div></div>' +
+      '<p class="cc-sub">Difficulty (a change starts with the next word; a word already being played keeps its settings):</p><div class="cc-grid">' +
+      '<div class="cc-row"><span><b>Shortest word</b><em>letters, 4 to 8</em></span>' + num("eco.word.minLen", "sm", 1, 4, 8) + '</div>' +
+      '<div class="cc-row"><span><b>Longest word</b><em>letters, 4 to 8</em></span>' + num("eco.word.maxLen", "sm", 1, 4, 8) + '</div>' +
+      '<div class="cc-row"><span><b>Guesses</b><em>4 to 8</em></span>' + num("eco.word.tries", "sm", 1, 4, 8) + '</div>' +
+      '<div class="cc-row"><span><b>Word set</b><em>Easy = everyday words</em></span>' + selP("eco.word.set", [["easy", "Easy words"], ["work", "Work words"], ["both", "Both"]]) + '</div></div>' +
+      '<div class="cc-row wide"><span><b>Your own words</b><em>Any words, 4 to 8 letters, separated by spaces. Added to the set.</em></span><textarea class="cc-num" rows="3" style="width:100%;min-width:240px" data-txt="eco.word.custom">' + esc2(getP("eco.word.custom") || "") + '</textarea></div>' +
+      '<div class="cc-row wide"><span><b>Pick the word for a day</b><em>One per line: 2026-12-20 HAPPY (4 to 8 letters). Players who dig into the app data could see it.</em></span><textarea class="cc-num" rows="2" style="width:100%;min-width:240px" data-txt="eco.word.sched" placeholder="2026-12-20 HAPPY">' + esc2(getP("eco.word.sched") || "") + '</textarea></div>' +
+      '<div class="cc-chks">' + chk("eco.word.only", "Use only my own words") + chk("eco.word.endless", "Endless Words after the daily word") + '</div>' +
+      '<p class="cc-sub">Hints (show one letter in its place):</p><div class="cc-grid">' +
+      '<div class="cc-row"><span><b>Hints per word</b><em>0 to 4 (0 = off)</em></span>' + num("eco.word.hints", "sm", 1, 0, 4) + '</div>' +
+      '<div class="cc-row"><span><b>Each hint costs</b><em>% of this word\'s reward</em></span>' + num("eco.word.hcost", "sm", 5, 0, 100) + '</div>' +
+      '<div class="cc-row"><span><b>Free hints</b><em>on the daily word, 0 to 4</em></span>' + num("eco.word.hfree", "sm", 1, 0, 4) + '</div></div>' +
       '<p class="cc-sub">Daily twists that can roll (the same for everyone each day):</p><div class="cc-chks">' + [["plain", "Classic"], ["start", "Head start (first letter shown, pays x0.8)"], ["hard", "Hard mode (pays x1.25)"], ["five", "Five tries (pays x1.3)"]].map(function (t) { return chk("eco.word.tw." + t[0], t[1]); }).join("") + '</div></div>' +
       '<div class="cc-sec"><h3>Achievement rewards</h3><p>Aura paid once per badge. Empty = the default.</p><div class="cc-grid">' + ACH.map(function (a) { var v = (dr.eco.ach || {})[a[0]]; return '<div class="cc-row"><span><b>' + a[1] + '</b><em>Default ' + n(a[2]) + '</em></span><input class="cc-num" type="number" step="1000" min="0" data-num="eco.ach.' + a[0] + '" value="' + (v == null ? "" : esc2(v)) + '" placeholder="' + a[2] + '"></div>'; }).join("") + '</div></div>';
   }

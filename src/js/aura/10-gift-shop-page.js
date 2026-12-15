@@ -220,6 +220,7 @@
           const wk = e.target.closest("[data-wdk]"); if (wk) { wdType(wk.getAttribute("data-wdk")); return; }
           if (e.target.closest("[data-wdshare]")) { wdShare(); return; }
           if (e.target.closest("[data-wdnext]")) { AuraGames.endless(true); return; }
+          if (e.target.closest("[data-wdhint]")) { window.__wdHint(); return; }
           if (e.target.closest("[data-wdback]")) { AuraGames.endless(false); return; }
           if (e.target.closest("[data-rmpeek]")) { rmPeek(); return; }
           const ls = e.target.closest("[data-losave]"); if (ls) { loSave(+ls.getAttribute("data-losave")); return; }

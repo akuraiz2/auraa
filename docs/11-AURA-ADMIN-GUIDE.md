@@ -75,3 +75,10 @@ New pages, new item types, layout changes, rules changes. These need a code upda
 
 ## Games (v5.61)
 Control Center > Economy > Type Sprint / Daily Word. Change numbers, tick which twists can roll, then Preview on my screen or Publish to everyone. Daily Word twists are picked from the ticked list by date, so everyone gets the same one. Turning a game off: Features > Type Sprint / Daily Word.
+
+## Games (v5.71), Control Center > Economy
+- **Games: daily cap**: most aura one person earns per game per day; after play 3 a game pays the "after play 3" rate until "from play", then the "then pays" rate.
+- **Daily Word**: shortest/longest word, guesses, word set (Easy, Work, Both), your own words (space separated), "use only my own words", pick the word for a day (`2026-12-20 HAPPY`, one per line), Endless Words on/off, hints per word, hint cost (% of that word's reward), free hints. A change starts with the next word; a word already started keeps its settings. If the team finds it too hard: 4-5 letters, 7 guesses, Easy words, Head start on, Hard mode off.
+- **Type Sprint**: word difficulty (Easy = short words).
+- **Reason Match**: wrong pair costs seconds.
+- Note: if you published Economy settings before v5.71, Hard mode and Five tries may still be ticked: untick them for an easier word.

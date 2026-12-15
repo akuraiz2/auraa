@@ -1,5 +1,5 @@
       // ===== v4.01 Reason Match: 60 s memory game with the real skip reasons. 3 rewarded plays a day, less each time. =====
-      const RM_MULT = [1, 0.6, 0.3]; let RM_MAX = 3000, RM_N = 6, RM_MS = 60000, RM_PLAYS = 3, RM_HINT = false, RM_EASY = false;
+      const RM_MULT = [1, 0.6, 0.3]; let RM_MAX = 3000, RM_N = 6, RM_MS = 60000, RM_PLAYS = 3, RM_HINT = false, RM_EASY = false, RM_PEN = 0;
       // v5.40 admin can set time, pairs, rewarded plays, a Peek button and an easy mode (config/app.eco.game)
       function rmMult(p) { return gmPay(p, RM_MULT); }
       let rm = null;
@@ -23,6 +23,7 @@
         if (rm.first < 0) { rm.first = i; return rmRedraw(); }
         const a = rm.cards[rm.first]; rm.first = -1; rm.moves++;
         if (a.r === c.r) { a.done = c.done = true; rm.pairs++; if (rm.pairs === rm.n) return rmEnd(); return rmRedraw(); }
+        if (RM_PEN) { rm.start -= RM_PEN; rm.pen = (rm.pen || 0) + 1; clearTimeout(rm.to); rm.to = setTimeout(rmEnd, Math.max(0, RM_MS - (Date.now() - rm.start))); }   // v5.71 wrong pair costs seconds (admin)
         rm.lock = true; rmRedraw();
         setTimeout(function () { if (!rm) return; a.open = false; c.open = false; rm.lock = false; rmRedraw(); }, RM_EASY ? 1300 : 650);
       }
