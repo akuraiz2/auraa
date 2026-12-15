@@ -12,7 +12,7 @@
 .wn-disc text { font: 700 7.8px Outfit, Inter, sans-serif; letter-spacing: .14em; }
 .wn-win { display: none; }
 .wn-hit { opacity: 0; animation: wnWin 1.1s ease-in-out 3 both; fill: var(--tc, #fff); fill-opacity: .28; stroke: var(--tc, #fff); stroke-width: 1.2; pointer-events: none; }
-.wn-win.on, .wr-hit.on { animation: wnWin 1.1s ease-in-out 3 both; }
+.wh-paid-ledger { display: block; margin-top: 5px; color: var(--accent); font: 700 11px Outfit, Inter, sans-serif; letter-spacing: .04em; }
 @keyframes wnWin { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
 .wn-hub { position: absolute; left: 37%; top: 37%; width: 26%; aspect-ratio: 1; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; color: #fff; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 32%, #1b1638), #0a0a14 72%); box-shadow: 0 0 0 2px var(--accent), 0 0 26px color-mix(in srgb, var(--accent) 55%, transparent); }
 .wn-hub svg { position: absolute; inset: 9%; width: 82%; height: 82%; fill: none; stroke: var(--accent); stroke-opacity: .55; stroke-width: 1.5; }

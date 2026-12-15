@@ -21,7 +21,7 @@ Admin > Aura > Levels and effects. 1 to 8 levels, each with a task count per day
 
 ## Daily spin
 - Free spins: 1 after the first task of the day, +1 per 15 tasks, max 50 a day by default (admin can change this from 1 to 50).
-- Paid spins: 25,000 / 40,000 / 60,000 for the first three, then unlimited spins at 60,000 each by default (`paidMore`).
+- Paid spins: 25,000 / 40,000 / 60,000 for the first three, then unlimited spins at 60,000 each by default (`paidMore`). Paid result cards show the charge, prize value, and net Aura; the visible balance drops by the charge before the prize is counted up.
 - Odds: Common 60, Uncommon 25, Rare 10, Epic 4, Legendary 0.9, Mythic 0.1 (%).
 - Pity: a Legendary by spin 60, a Mythic by spin 300 (`pityL`, `pityM`). Legendary or Mythic resets the Legendary counter.
 - Duplicates return Aura visibly: Uncommon 25,000; Epic 150,000; Legendary 500,000; Mythic 1,000,000. History keeps the last 30 spins.
