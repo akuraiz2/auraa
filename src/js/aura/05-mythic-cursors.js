@@ -36,7 +36,7 @@
           if (e.button || !allowed()) return; if (!cv) mk();
           const x = e.clientX, y = e.clientY; fx.push({ x: x, y: y, t: performance.now(), k: kind, rot: Math.random() * 6.283 });
           if (kind === "x_comet") for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + Math.random() * .2, v = 2.5 + Math.random() * 4; add({ k: "streak", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: .024, c: i % 3 }); }
-          else if (kind === "x_glitch") for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .39, v = 1.6 + (i % 2) * .9; add({ k: "bit", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: .045, c: i % 2, w: 3 }); }   // v5.74: small, crisp pixel pop
+          else if (kind === "x_glitch") { }   // v5.75 Orbit dots are drawn in effects(), no extra particles
           else for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = 110 + Math.random() * 50; add({ k: "orb", a: a, r: r, cx: x, cy: y, l: 1, d: .028, s: 1.2 + Math.random() * 1.6, w: .16, fast: 1 }); }
           last = performance.now(); kick();
         }
@@ -84,17 +84,14 @@
             const f = fx[i], p = (now - f.t) / 900; if (p >= 1) { fx.splice(i, 1); continue; }
             cx.globalCompositeOperation = "lighter";
             if (f.k === "x_glitch") {
-              // v5.74 pixel bloom: a tiny RGB-split square snaps open in steps, one short scan flick, a white pixel core. ~40 px, 0.45 s.
-              const pp = Math.min(1, p * 1.3), st = Math.ceil(pp * 6) / 6, s2 = 6 + st * 30, a = (1 - pp);
-              if (pp < 1) {
-                // v5.75 pixel circle: a ring of square pixels, red/blue split, with a smaller white ring inside
-                const ring = function (r, dx, col, al, px) { const n = Math.max(8, Math.round(r * 0.9)); cx.fillStyle = "rgba(" + col + "," + al.toFixed(2) + ")"; for (let j = 0; j < n; j++) { const t = j / n * 6.2832; cx.fillRect(Math.round((f.x + dx + Math.cos(t) * r) / 2) * 2 - px / 2, Math.round((f.y + Math.sin(t) * r) / 2) * 2 - px / 2, px, px); } };
-                const r2 = 4 + st * 16;
-                ring(r2, -1.5, "255,42,109", a * .85, 2); ring(r2, 1.5, "45,226,230", a * .85, 2);
-                if (r2 > 8) ring(r2 * .5, 0, "255,255,255", a * .7, 2);
-                if (pp < .35) { cx.fillStyle = "rgba(255,255,255," + (1 - pp / .35).toFixed(2) + ")"; cx.fillRect(f.x - 2, f.y - 2, 4, 4); glow("45,226,230", f.x, f.y, 18, .6 * (1 - pp / .35)); }
-                if (pp > .15 && pp < .5) { const yy = Math.round(f.y + (pp < .3 ? -6 : 5)); cx.fillStyle = "rgba(45,226,230," + (.7 * a).toFixed(2) + ")"; cx.fillRect(f.x - 26, yy, 52, 1); cx.fillStyle = "rgba(255,42,109," + (.5 * a).toFixed(2) + ")"; cx.fillRect(f.x - 18 + 3, yy + 2, 36, 1); }
+              // v5.75 Orbit dots: 12 pink/blue pixels spin round the click, widen, then drift out in a spiral. About 0.7 s, under 60 px.
+              const pp = Math.min(1, p * 1.3), sq = function (x, y, z, col, al) { cx.fillStyle = "rgba(" + col + "," + Math.max(0, al).toFixed(3) + ")"; cx.fillRect(Math.round(x / 2) * 2 - z / 2, Math.round(y / 2) * 2 - z / 2, z, z); };
+              if (pp < 1) for (let j = 0; j < 12; j++) {
+                const t = j / 12 * 6.283 + pp * 7 + f.rot, r = pp < .55 ? 6 + pp / .55 * 14 : 20 + Math.pow((pp - .55) / .45, 1.6) * 40, al = pp < .55 ? 1 : 1 - (pp - .55) / .45;
+                sq(f.x + Math.cos(t) * r, f.y + Math.sin(t) * r, j % 3 ? 2 : 3, j % 2 ? "45,226,230" : "255,42,109", al);
+                if (pp > .55) sq(f.x + Math.cos(t - .25) * (r - 5), f.y + Math.sin(t - .25) * (r - 5), 2, "255,255,255", al * .4);
               }
+              if (pp < .3) { sq(f.x, f.y, 4, "255,255,255", 1 - pp / .3); glow("45,226,230", f.x, f.y, 12, .45 * (1 - pp / .3)); }
             } else if (f.k === "x_void") {
               if (p < .45) { const r = 14 * Math.sin(p / .45 * 3.1416); glow("155,92,255", f.x, f.y, 60, .7); cx.globalCompositeOperation = "source-over"; cx.fillStyle = "#000"; cx.beginPath(); cx.arc(f.x, f.y, r + 2, 0, 6.283); cx.fill(); cx.globalCompositeOperation = "lighter"; }
               else { const k = (p - .45) / .55; cx.strokeStyle = "rgba(196,160,255," + (1 - k).toFixed(2) + ")"; cx.lineWidth = 3 * (1 - k) + .5; cx.beginPath(); cx.arc(f.x, f.y, 10 + k * 170, 0, 6.283); cx.stroke(); cx.strokeStyle = "rgba(255,122,217," + (.6 * (1 - k)).toFixed(2) + ")"; cx.beginPath(); cx.arc(f.x, f.y, 6 + k * 110, 0, 6.283); cx.stroke(); glow("139,92,246", f.x, f.y, 70, (1 - k) * .6); }
