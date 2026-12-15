@@ -33,8 +33,8 @@
         let last = [], plan = null;
         try { const x = JSON.parse(localStorage.getItem("aura.spinmotion") || "{}"); last = Array.isArray(x.plans) ? x.plans : []; } catch (e) {}
         for (let n = 0; n < 12; n++) {
-          plan = { turns: 5 + Math.floor(Math.random() * 5), cruise: .6 + Math.random() * .8, crawl: 2.5 + Math.random() * 2, k: 4.5 + Math.random() * 2.5 };
-          plan.key = [plan.turns, plan.cruise.toFixed(3), plan.crawl.toFixed(3), plan.k.toFixed(3)].join("/");
+          plan = { turns: 5 + Math.floor(Math.random() * 5), duration: 3.4 + Math.random() * 2.2, k: 4.5 + Math.random() * 2.5 };
+          plan.key = [plan.turns, plan.duration.toFixed(3), plan.k.toFixed(3)].join("/");
           if (!last.length || last[last.length - 1] !== plan.key) break;
         }
         last.push(plan.key);
@@ -54,17 +54,17 @@
           };
           wMotion = { raf: requestAnimationFrame(tickStill), el: el, to: to, done: done, seq: seq, kind: kind }; return;
         }
-        const motion = plan || wMotionPlan(), launch = .3, cruise = motion.cruise, crawl = motion.crawl, launchEnd = from + (to - from) * .1, cruiseEnd = from + (to - from) * .82, total = launch + cruise + crawl, started = performance.now();
+        const motion = plan || wMotionPlan(), total = motion.duration, launchPower = 1.25, started = performance.now();
         const tick = function (now) {
           if (seq !== wMotionSeq) return;
           if (document.hidden) { wMotion = { el: el, to: to, done: done, seq: seq, kind: kind }; return; }
-          const sec = Math.min(total, (now - started) / 1000), u = Math.max(0, Math.min(1, (sec - launch - cruise) / crawl));
-          let value;
-          if (sec < launch) value = from + (launchEnd - from) * Math.pow(sec / launch, 2);
-          else if (sec < launch + cruise) value = launchEnd + (cruiseEnd - launchEnd) * ((sec - launch) / cruise);
-          else value = cruiseEnd + (to - cruiseEnd) * (1 - Math.pow(1 - u, motion.k));
+          const u = Math.max(0, Math.min(1, (now - started) / 1000 / total));
+          // One analytic curve: a short launch blends into a long easing tail.
+          // k controls the tail shape while keeping visible motion until the final 0.3 s.
+          const tailK = 1.18 + (motion.k - 4.5) * .04;
+          const value = from + (to - from) * (1 - Math.pow(1 - Math.pow(u, 1.25), tailK));
           apply(value);
-          if (sec < total) wMotion.raf = requestAnimationFrame(tick); else { apply(to); wMotion = null; done(); }
+          if (u < 1) wMotion.raf = requestAnimationFrame(tick); else { apply(to); wMotion = null; done(); }
         };
         wMotion = { raf: requestAnimationFrame(tick), el: el, to: to, done: done, seq: seq, kind: kind };
       }

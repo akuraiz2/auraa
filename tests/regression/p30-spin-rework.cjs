@@ -23,12 +23,13 @@ const path = require('path');
   if (!during || !wheel.hit || !Array.isArray(wheel.stored.plans) || wheel.stored.plans.length < 1) throw new Error('wheel stop marker or motion plan history missing');
   const physics = await p.evaluate(() => {
     const plans = JSON.parse(localStorage.getItem('aura.spinmotion') || '{}').plans || [];
-    const invalid = plans.some(key => { const a = key.split('/').map(Number); return a[0] < 5 || a[0] > 9 || a[1] < .6 || a[1] > 1.4 || a[2] < 2.5 || a[2] > 4.5 || a[3] < 4.5 || a[3] > 7; });
+    const invalid = plans.some(key => { const a = key.split('/').map(Number); return a[0] < 5 || a[0] > 9 || a[1] < 3.4 || a[1] > 5.6 || a[2] < 4.5 || a[2] > 7; });
     return { count: plans.length, invalid };
   });
   if (physics.invalid) throw new Error('motion plan outside requested ranges');
   if (process.env.VIDEO === '1') {
-    for (let n = 0; n < 4; n++) { await p.click('[data-wmode="wheel"]'); await p.waitForTimeout(250); await p.click('[data-spin]'); await p.waitForTimeout(7600); }
+    const extra = process.env.SMOOTH_CAPTURE === '1' ? 2 : 4;
+    for (let n = 0; n < extra; n++) { await p.click('[data-wmode="wheel"]'); await p.waitForTimeout(250); await p.click('[data-spin]'); await p.waitForTimeout(7600); }
   }
   await p.evaluate(() => document.querySelector('[data-wmode="reel"]').click()); await p.waitForTimeout(400);
   const reelMounted = await p.evaluate(() => document.querySelectorAll('.wr-card[data-wcard]').length);
