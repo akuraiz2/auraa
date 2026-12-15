@@ -12,6 +12,13 @@ Read with 01 (incl. "Admin control"), 02, 03, 04, 07, 11. Nothing here is built 
 | Category of the day | Default: rotates by itself. Admin can pin weekdays ("MCU Friday"), schedule dates, or set a weekly theme. |
 | Team Raid | Its own phase after the word phases, focused only on it, visual polish at the end (see `15-GAMES-ENDLESS-AND-TEAM-RAID.md`, Phase R). |
 
+## Correction (16 Dec, Reaksa): players choose
+Category and difficulty are the **player's choice**, not only admin's.
+- **Daily team word:** stays ONE shared word for everyone (category of the day from the admin rotation/schedule). Shows its category and level.
+- **Word Ladder / endless:** before playing (and any time between rounds) the player picks **category** (chips: All + each category admin offers) and **difficulty** (Easy / Medium / Hard / Mixed). Remembered per player (saved in `auraGames`, synced across PCs). Changing it mid-climb restarts the ladder at step 0 (say so in one line).
+- **Harder pays more** so not everyone picks Easy: reward multiplier per level (admin, defaults Easy 100%, Medium 125%, Hard 150%, Mixed 120%). Daily Aura cap unchanged.
+- **Admin decides the menu, players decide the order:** which categories and levels are offered, the default pick for new players, the multipliers. Admin does not force a player's pick.
+
 ## Clue rules (what "not too obvious" means)
 - Never the word, part of it, a rhyme, a translation, or its letter count / first letter.
 - No dictionary definitions. Hint at a use, a place, a habit, a feeling, or a famous moment. 2 to 6 words.
