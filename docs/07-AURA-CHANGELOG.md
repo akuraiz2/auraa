@@ -1,10 +1,11 @@
 # Aura changelog
 
-**Current release: v5.75** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v575'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
+**Current release: v5.76** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v576'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
 Add a row at the top of the table for every release. Keep each row to one or two lines.
 
 | Version | What changed |
 |---|---|
+| **5.76** | Comet Trail: trail length back to the first version (0.42 s, 16 points) so it follows the mouse tightly; colours now blend smoothly teal to violet to gold instead of three blocks; small twinkling stars with a soft glow spark off the trail as you move, plus the dust specks. Neon Glitch: ghost arrows more visible again (38%), the pointer itself 80%, scan flicks a little brighter. |
 | **5.75** | Comet Trail "v1 enhanced": the slim, fast first-version line, now drawn as one smooth curve (teal to violet to gold, max 5 px), a soft glow just behind the head, a tiny turning star at the tip and a few twinkling dust specks; the trail lasts a little longer (0.62 s). Click is the v1 gold ring again, plus a faint teal ring, a small flash and 12 short sparks (no long rays). Neon Glitch: the ghost copies of the cursor arrow are faint and fewer (16% instead of 70%), scan flicks thinner, so the real pointer is never confused. |
 | **5.74** | Neon Glitch click is now "Orbit dots": 12 small pink and blue pixels spin round the click, widen, then drift out in a spiral, with a brief white pixel at the centre. About 0.7 s and under 60 px; no lines across the screen and no extra particles (was a large burst with long slices and 24 bits). Picked from 6 mockups. |
 | **5.73** | Economy page fills the width (sections flow in 2 columns). Daily Word: free letters show by themselves at the start (first letter, then random ones; admin 1-3); paid hints show a random letter. Head start twist removed (always on now). Endless Words became Word Ladder: each win in a row adds a letter (4 to 8) and +10% reward, a loss drops to 4. Mythic cursors redrawn (comet glow ribbon, embers, supernova; RGB glitch arrows, slices, data bits; void accretion disk, pull, implosion), still one canvas, max 60 particles. Guards: game day follows the server clock (PC date change no longer resets), two paid game results within 4 s pay once, admin publish warns about mistakes, test probes only exist in automated tests. Tests p33-p35. Rules unchanged. |
