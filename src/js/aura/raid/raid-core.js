@@ -16,6 +16,7 @@
       '<aside class="raid-panel raid-start-panel"><div class="raid-panel-title"><span>ROOM</span><small>Nothing starts until you press host</small></div><div class="raid-selected-art raid-' + boss.tone + '">' + boss.art + '</div><h3>' + esc(boss.name) + '</h3><p class="raid-rule"><b>Rule card</b>' + esc(boss.rule) + '</p><label class="raid-check"><input type="checkbox" data-raid-practice' + (model.practice ? ' checked' : '') + (c.practiceAllowed ? '' : ' disabled') + '> <span>Practice room <small>No rewards</small></span></label><button type="button" class="raid-host-btn" data-raid-host>Host raid <span>→</span></button><button type="button" class="raid-secondary-btn" data-raid-refresh>Refresh open rooms</button></aside></div><div class="raid-open-panel"><div class="raid-panel-title"><span>OPEN ROOMS</span><small>Invite-only rooms appear after an invite</small></div><div class="raid-open-list" data-raid-open><span class="raid-muted">Checking for open rooms…</span></div></div></section>';
   }
   function mount(root) {
+    if (!root) return;
     var model = { boss: "storm", diff: "normal", practice: false }, timer = null;
     function draw() { shell(root, model); bind(); loadRooms(); }
     function loadRooms() {

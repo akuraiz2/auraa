@@ -137,7 +137,7 @@
           else if (tab === "game") body = gameHTML();
           else if (tab === "sprint") body = sprintHTML();
           else if (tab === "word") body = wordHTML();
-          else if (tab === "raid") body = '<div class="raid-loading">Loading Team Raid…</div>';
+          else if (tab === "raid") body = '<div class="raid-loading" data-raid-shell>Loading Team Raid…</div>';
           else if (tab === "ach") body = achHTML();
           else if (tab === "load") body = loHTML();
           else {
