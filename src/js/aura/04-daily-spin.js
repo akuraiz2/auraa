@@ -95,8 +95,10 @@
       function wPrizeText(r) { return r && r.dupe ? "Duplicate → " + fmt(r.dupe) + " aura" : r && r.item ? r.item.name : r ? fmt(r.pts) + " aura" : ""; }
       function wPaidText() { return wPaidBalance ? '<span class="wh-paid-ledger">Spent ' + fmt(wPaidBalance.cost) + ', won ' + fmt(wPaidBalance.won) + ', net ' + fmt(wPaidBalance.won - wPaidBalance.cost) + ' Aura</span>' : ""; }
       function wRestorePending() {
-        try { const p = JSON.parse(localStorage.getItem(wSpinKey()) || "null"), seen = localStorage.getItem(wSpinKey() + ".seen"); if (p && String(p.at) !== String(seen) && p.res) { wLast = p.res; wJust = true; toast("Your last spin: " + wPrizeText(p.res), "info", 5000); } } catch (e) {}
+        try { const p = JSON.parse(localStorage.getItem(wSpinKey()) || "null"), seen = localStorage.getItem(wSpinKey() + ".seen"); if (p && String(p.at) !== String(seen) && p.res) { wLast = p.res; wJust = true; toast("Your last spin: " + wPrizeText(p.res), "info", 5000); localStorage.setItem(wSpinKey() + ".seen", String(p.at)); } } catch (e) {}
       }
+      // v5.69: show a spin that was cut off by a reload or a closed tab as soon as the app opens, not only on the spin page.
+      (function () { let n = 0; const t = setInterval(function () { if (++n > 40) return clearInterval(t); if (!meE()) return; clearInterval(t); setTimeout(function () { if (!wJust) wRestorePending(); }, 1500); }, 500); })();
       function wMarkSeen() { try { const p = JSON.parse(localStorage.getItem(wSpinKey()) || "null"); if (p && p.at) localStorage.setItem(wSpinKey() + ".seen", String(p.at)); } catch (e) {} }
       function wDay() { return tzDateKey(Date.now()); }
       function wTasksToday() { const k = wDay(); return (state.logEntries || []).filter(function (e) { return e && e.syncStatus !== "Voided" && tzDateKey(Date.parse(e.loggedAtISO || e.startISO) || 0) === k; }).length; }
