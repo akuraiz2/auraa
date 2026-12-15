@@ -91,3 +91,7 @@ Written from many hours of working together in Claude chat (Dec 2026). Keep it u
 3. How it was tested (tests + what you looked at) and what is untested.
 4. Files to look at (screenshot names).
 5. The question, if any ("Push to main? Rules did not change.").
+
+
+## Standing rule: admin controls everything (16 Dec 2026)
+Every user-side update must be wired to admin: a Control Center setting (safe default, plain label, live summary) for every number, cost, schedule and on/off switch players feel. Build and test the admin side in the same release, never "later".

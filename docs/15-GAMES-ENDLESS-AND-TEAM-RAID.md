@@ -37,6 +37,16 @@ Logging a real task during the raid = a big "work strike" (keeps it tied to work
 Performance: boss is CSS/SVG, hit sparks pooled (max 20 on screen), Office PC mode = no shake, fewer sparks.
 Tests: fake RTDB with 3 simulated players: HP adds up, combo fires, cap blocks spam, a player leaving mid-raid, timer handover, reward paid once.
 
+### Phase R: Team Raid build (decided 16 Dec 2026: its own phase, full focus, visual polish last)
+Art reference: `docs/art-ref/06-team-raid-boss.jpg` (not cutesy). Every number below is a Control Center setting (rule "Admin control").
+| Step | What | Done when |
+|---|---|---|
+| R1 | Data + RTDB rules + admin: schedule times, "Start raid now" / "Stop", duration, boss HP (or HP per online player), damage caps, rewards, titles, on/off | ONE full `database.rules.json` + Firestore rules if needed; admin can start/stop a raid in the fake harness |
+| R2 | Play: hit (batched every 500 ms), weak-spot word (first 3 typists crit x10), team combo meter + super attack, "work strike" for a task logged during the raid | 3 fake players: HP adds up, combo fires, caps block spam |
+| R3 | Boss phases (angry at 50%, final push at 10%), timer handover when the runner leaves, win/lose, rewards once per raid (`raidPaid`), Top 3 titles | tests: leave mid-raid, handover, paid once, two tabs can't double-pay |
+| R4 | Gamer audit: try to break it like a naughty player (spam, console writes, late joins, reload mid-raid, clock skew) | audit list in AUDIT-LOG.md, all fixed or listed |
+| R5 | **Visual polish:** boss art (CSS/SVG from ref 06), idle/hit/angry/defeat states, HP bar with damage ghost, hit sparks (pooled, max 20), crit numbers, combo meter, super attack, win/lose reveal with AuraFX, Office PC + Minimal modes | phone-friendly screenshot sheet of every state for Reaksa |
+
 ### Other ideas (if Reaksa wants a second one later)
 - **Word Relay:** the team builds a chain of words; each word starts with the last letter of the previous one; 60 s timer resets on each word; the chain length is the team score.
 - **Sky Lantern:** everyone holds a button to keep a lantern up; it rises only while 3+ people hold; reach the stars before time ends.

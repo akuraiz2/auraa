@@ -8,6 +8,9 @@ Break none of these without Reaksa saying so.
 - Firebase compat SDK 10.8.0 from gstatic. **No new libraries, no frameworks, no bundler.**
 - Free tools only.
 
+## Admin control (Reaksa, 16 Dec 2026)
+- **Every user-side feature is wired to admin.** Anything players see or earn (games, rewards, costs, hints, categories, timers, schedules, on/off) gets a setting in Control Center with a safe default, a short label, and a live summary. No hard-coded tuning numbers in user code. A feature is not done until its admin controls are built and tested.
+
 ## Users and hardware
 - Teammates are non-technical and use a mouse (do not depend on keyboard-only or touch-only flows). The average PC is a low-end Windows 11 office laptop (about 4-core i5 class, integrated graphics). Phones only use sign-in + team chat (phone mode).
 - **Never mention admin features to standard users** (no "ask your admin", no admin wording in their UI). Admin UI is hidden by `ADMIN_EMAILS` + rules.
