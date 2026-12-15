@@ -36,7 +36,7 @@
           if (e.button || !allowed()) return; if (!cv) mk();
           const x = e.clientX, y = e.clientY; fx.push({ x: x, y: y, t: performance.now(), k: kind, rot: Math.random() * 6.283 });
           if (kind === "x_comet") for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + Math.random() * .2, v = 2.5 + Math.random() * 4; add({ k: "streak", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: .024, c: i % 3 }); }
-          else if (kind === "x_glitch") for (let i = 0; i < 24; i++) { const a = Math.random() * 6.283, v = 2 + Math.random() * 5; add({ k: "bit", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: .028, c: i % 3, w: 3 + (i % 4) * 2 }); }
+          else if (kind === "x_glitch") for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .39, v = 1.6 + (i % 2) * .9; add({ k: "bit", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: .045, c: i % 2, w: 3 }); }   // v5.74: small, crisp pixel pop
           else for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = 110 + Math.random() * 50; add({ k: "orb", a: a, r: r, cx: x, cy: y, l: 1, d: .028, s: 1.2 + Math.random() * 1.6, w: .16, fast: 1 }); }
           last = performance.now(); kick();
         }
@@ -84,10 +84,16 @@
             const f = fx[i], p = (now - f.t) / 900; if (p >= 1) { fx.splice(i, 1); continue; }
             cx.globalCompositeOperation = "lighter";
             if (f.k === "x_glitch") {
-              const q = Math.floor(p * 8) / 8;
-              for (let b = 0; b < 6; b++) { const yy = f.y + ((b * 37 + Math.floor(p * 10) * 13) % 140) - 70, off = ((b * 53 + Math.floor(p * 12) * 29) % 60) - 30; cx.fillStyle = "rgba(" + (b % 2 ? "255,42,109" : "45,226,230") + "," + (.55 * (1 - p)).toFixed(2) + ")"; cx.fillRect(f.x - 90 + off, yy, 180 * (1 - q * .5), 3); }
-              const s = 18 + p * 120; cx.strokeStyle = "rgba(45,226,230," + (1 - p).toFixed(2) + ")"; cx.lineWidth = 2; cx.strokeRect(f.x - s / 2 - 3, f.y - s / 2, s, s); cx.strokeStyle = "rgba(255,42,109," + (1 - p).toFixed(2) + ")"; cx.strokeRect(f.x - s / 2 + 3, f.y - s / 2, s, s);
-              if (p < .2) glow("255,255,255", f.x, f.y, 40, 1 - p / .2);
+              // v5.74 pixel bloom: a tiny RGB-split square snaps open in steps, one short scan flick, a white pixel core. ~40 px, 0.45 s.
+              const pp = Math.min(1, p * 1.3), st = Math.ceil(pp * 6) / 6, s2 = 6 + st * 30, a = (1 - pp);
+              if (pp < 1) {
+                cx.lineWidth = 1.5;
+                cx.strokeStyle = "rgba(255,42,109," + (a * .9).toFixed(2) + ")"; cx.strokeRect(Math.round(f.x - s2 / 2) - 2, Math.round(f.y - s2 / 2), Math.round(s2), Math.round(s2));
+                cx.strokeStyle = "rgba(45,226,230," + (a * .9).toFixed(2) + ")"; cx.strokeRect(Math.round(f.x - s2 / 2) + 2, Math.round(f.y - s2 / 2), Math.round(s2), Math.round(s2));
+                const s1 = s2 * .45; cx.strokeStyle = "rgba(255,255,255," + (a * .8).toFixed(2) + ")"; cx.lineWidth = 1; cx.strokeRect(Math.round(f.x - s1 / 2), Math.round(f.y - s1 / 2), Math.round(s1), Math.round(s1));
+                if (pp < .35) { cx.fillStyle = "rgba(255,255,255," + (1 - pp / .35).toFixed(2) + ")"; cx.fillRect(f.x - 2, f.y - 2, 4, 4); glow("45,226,230", f.x, f.y, 18, .6 * (1 - pp / .35)); }
+                if (pp > .15 && pp < .5) { const yy = Math.round(f.y + (pp < .3 ? -6 : 5)); cx.fillStyle = "rgba(45,226,230," + (.7 * a).toFixed(2) + ")"; cx.fillRect(f.x - 26, yy, 52, 1); cx.fillStyle = "rgba(255,42,109," + (.5 * a).toFixed(2) + ")"; cx.fillRect(f.x - 18 + 3, yy + 2, 36, 1); }
+              }
             } else if (f.k === "x_void") {
               if (p < .45) { const r = 14 * Math.sin(p / .45 * 3.1416); glow("155,92,255", f.x, f.y, 60, .7); cx.globalCompositeOperation = "source-over"; cx.fillStyle = "#000"; cx.beginPath(); cx.arc(f.x, f.y, r + 2, 0, 6.283); cx.fill(); cx.globalCompositeOperation = "lighter"; }
               else { const k = (p - .45) / .55; cx.strokeStyle = "rgba(196,160,255," + (1 - k).toFixed(2) + ")"; cx.lineWidth = 3 * (1 - k) + .5; cx.beginPath(); cx.arc(f.x, f.y, 10 + k * 170, 0, 6.283); cx.stroke(); cx.strokeStyle = "rgba(255,122,217," + (.6 * (1 - k)).toFixed(2) + ")"; cx.beginPath(); cx.arc(f.x, f.y, 6 + k * 110, 0, 6.283); cx.stroke(); glow("139,92,246", f.x, f.y, 70, (1 - k) * .6); }
