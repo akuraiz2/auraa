@@ -33,13 +33,26 @@
         let last = [], plan = null;
         try { const x = JSON.parse(localStorage.getItem("aura.spinmotion") || "{}"); last = Array.isArray(x.plans) ? x.plans : []; } catch (e) {}
         for (let n = 0; n < 12; n++) {
-          plan = { turns: 5 + Math.floor(Math.random() * 5), duration: 3.4 + Math.random() * 2.2, k: 4.5 + Math.random() * 2.5 };
+          plan = { turns: 6 + Math.floor(Math.random() * 3), duration: 5.6 + Math.random() * 1.4, k: 0 };
           plan.key = [plan.turns, plan.duration.toFixed(3), plan.k.toFixed(3)].join("/");
           if (!last.length || last[last.length - 1] !== plan.key) break;
         }
         last.push(plan.key);
         try { localStorage.setItem("aura.spinmotion", JSON.stringify({ plans: last.slice(-4) })); } catch (e) {}
         return plan;
+      }
+      // Cubic-bezier timing function, same maths as CSS (x(t) solved by Newton, then bisection).
+      function wBezier(x1, y1, x2, y2) {
+        const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+        const X = function (t) { return ((ax * t + bx) * t + cx) * t; }, Y = function (t) { return ((ay * t + by) * t + cy) * t; }, dX = function (t) { return (3 * ax * t + 2 * bx) * t + cx; };
+        return function (x) {
+          if (x <= 0) return 0; if (x >= 1) return 1;
+          let t = x;
+          for (let i = 0; i < 8; i++) { const e = X(t) - x, d = dX(t); if (Math.abs(e) < 1e-6) return Y(t); if (Math.abs(d) < 1e-6) break; t -= e / d; }
+          let lo = 0, hi = 1; t = x;
+          for (let i = 0; i < 30; i++) { const v = X(t); if (Math.abs(v - x) < 1e-6) break; if (v < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+          return Y(t);
+        };
       }
       function wTween(el, from, to, ms, done, kind, plan) {
         if (wMotion && wMotion.raf) cancelAnimationFrame(wMotion.raf);
@@ -54,16 +67,15 @@
           };
           wMotion = { raf: requestAnimationFrame(tickStill), el: el, to: to, done: done, seq: seq, kind: kind }; return;
         }
-        const motion = plan || wMotionPlan(), total = motion.duration, launchPower = 1.25, started = performance.now();
+        // The v5.61 feel (CSS cubic-bezier) as one JS curve, with a longer tail:
+        // fast start, smooth continuous slowdown, a long crawl at the end, no stop-and-go.
+        const motion = plan || wMotionPlan(), total = motion.duration, started = performance.now();
+        const ease = kind === "x" ? wBezier(.08, .75, .06, 1) : wBezier(.12, .72, .04, 1);
         const tick = function (now) {
           if (seq !== wMotionSeq) return;
           if (document.hidden) { wMotion = { el: el, to: to, done: done, seq: seq, kind: kind }; return; }
           const u = Math.max(0, Math.min(1, (now - started) / 1000 / total));
-          // One analytic curve: a short launch blends into a long easing tail.
-          // k controls the tail shape while keeping visible motion until the final 0.3 s.
-          const tailK = 1.18 + (motion.k - 4.5) * .04;
-          const value = from + (to - from) * (1 - Math.pow(1 - Math.pow(u, 1.25), tailK));
-          apply(value);
+          apply(from + (to - from) * ease(u));
           if (u < 1) wMotion.raf = requestAnimationFrame(tick); else { apply(to); wMotion = null; done(); }
         };
         wMotion = { raf: requestAnimationFrame(tick), el: el, to: to, done: done, seq: seq, kind: kind };

@@ -18,28 +18,28 @@ const path = require('path');
   await p.evaluate(() => { window.__spinOldRandom = Math.random; Math.random = () => .9993; });
   await p.click('[data-spin]'); await p.waitForTimeout(300); await p.evaluate(() => { Math.random = window.__spinOldRandom; });
   const during = await p.evaluate(() => !!document.querySelector('.wh.spinning'));
-  await p.waitForTimeout(7600);
+  await p.waitForTimeout(8400);
   const wheel = await p.evaluate(() => ({ hit: !!document.querySelector('.wn-disc path.wn-hit'), stored: JSON.parse(localStorage.getItem('aura.spinmotion') || '{}') }));
   if (!during || !wheel.hit || !Array.isArray(wheel.stored.plans) || wheel.stored.plans.length < 1) throw new Error('wheel stop marker or motion plan history missing');
   const physics = await p.evaluate(() => {
     const plans = JSON.parse(localStorage.getItem('aura.spinmotion') || '{}').plans || [];
-    const invalid = plans.some(key => { const a = key.split('/').map(Number); return a[0] < 5 || a[0] > 9 || a[1] < 3.4 || a[1] > 5.6 || a[2] < 4.5 || a[2] > 7; });
+    const invalid = plans.some(key => { const a = key.split('/').map(Number); return a[0] < 6 || a[0] > 8 || a[1] < 5.6 || a[1] > 7; });
     return { count: plans.length, invalid };
   });
   if (physics.invalid) throw new Error('motion plan outside requested ranges');
   if (process.env.VIDEO === '1') {
     const extra = process.env.SMOOTH_CAPTURE === '1' ? 2 : 4;
-    for (let n = 0; n < extra; n++) { await p.click('[data-wmode="wheel"]'); await p.waitForTimeout(250); await p.click('[data-spin]'); await p.waitForTimeout(7600); }
+    for (let n = 0; n < extra; n++) { await p.click('[data-wmode="wheel"]'); await p.waitForTimeout(250); await p.click('[data-spin]'); await p.waitForTimeout(8400); }
   }
   await p.evaluate(() => document.querySelector('[data-wmode="reel"]').click()); await p.waitForTimeout(400);
   const reelMounted = await p.evaluate(() => document.querySelectorAll('.wr-card[data-wcard]').length);
   if (reelMounted !== 14) throw new Error('reel view did not mount');
   await p.screenshot({ path: path.join(out, 'reel-100.png') });
-  await p.click('[data-spin]'); await p.waitForTimeout(300); await p.waitForTimeout(7600);
+  await p.click('[data-spin]'); await p.waitForTimeout(300); await p.waitForTimeout(8400);
   const reel = await p.evaluate(() => { const c = document.querySelector('.wr-card.win'), box = document.querySelector('.wr'); if (!c || !box) return null; const a = c.getBoundingClientRect(), b = box.getBoundingClientRect(), mark = box.getBoundingClientRect().left + box.getBoundingClientRect().width / 2; return { inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom, centered: Math.abs((a.left + a.width / 2) - mark) < 3, plans: JSON.parse(localStorage.getItem('aura.spinmotion') || '{}').plans }; });
   if (!reel || !reel.inside || !reel.centered || !Array.isArray(reel.plans)) throw new Error('reel winner marker missing, off center, outside strip, or motion plans missing');
   if (process.env.VIDEO === '1') {
-    for (let n = 0; n < 4; n++) { await p.click('[data-spin]'); await p.waitForTimeout(7600); }
+    for (let n = 0; n < 4; n++) { await p.click('[data-spin]'); await p.waitForTimeout(8400); }
   }
   for (const width of [1366, 1024]) { await p.setViewportSize({ width, height: 768 }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(out, 'reel-' + width + '.png') }); }
   const pending = await p.evaluate(() => { const k = 'aura.spin.pending.' + state.user.email.toLowerCase(); localStorage.setItem(k, JSON.stringify({ at: Date.now(), res: { tier: 'rar', pts: 40000 } })); return k; });

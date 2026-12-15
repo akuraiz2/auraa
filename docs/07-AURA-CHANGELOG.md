@@ -1,10 +1,11 @@
 # Aura changelog
 
-**Current release: v5.66** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v566'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
+**Current release: v5.67** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v567'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
 Add a row at the top of the table for every release. Keep each row to one or two lines.
 
 | Version | What changed |
 |---|---|
+| **5.67** | Daily Spin feel restored: the v5.66 curve was nearly linear and stopped dead. Wheel and reel now use the original v5.61 cubic-bezier feel in JS (wheel .12,.72,.04,1; reel .08,.75,.06,1) with a longer tail: 6-8 turns, 5.6-7 s, speed falls smoothly and keeps creeping to the end. Pointer still. |
 | **5.66** | Daily Spin motion correction: wheel and reel now use one shared analytic launch/ease-out curve over the full duration, with no waypoints, restarts, finish styles, or per-segment easing. Motion varies only turns, duration, easing k, and landing position; paid Spent/Won/Net accounting remains covered. |
 | **5.64** | Daily Spin stop rework: phased wheel/reel slowing, exact measured reward highlights, reel centering, Minimal/reduced motion, hidden-tab/reload recovery, headed review hooks, and CPU-throttle coverage. |
 | **5.63** | Part B spin motion pass: transform-only requestAnimationFrame wheel/reel motion, hidden-tab completion, varied non-repeating motion plans, safe wheel landing, and contained winner highlights. Added headed fake-Firebase screenshot coverage at 100%, 125%, and 150% zoom. |
