@@ -30,6 +30,14 @@ const H = require('../harness/harness.cjs');
   console.log('endless word', word, 'paid', d3.auraGames.weA, 'rounds', d3.auraGames.we);
   if (d3.auraGames.we !== 1 || !(d3.auraGames.weA > 0)) fail('endless round not paid');
   if (!(await p.$('[data-wdnext]'))) fail('no Next word button');
+  if (d3.auraGames.weStep !== 1 || d3.auraGames.weBest !== 1) fail('ladder step not saved');
+  await p.click('[data-wdnext]'); await p.waitForTimeout(400);
+  const w2 = await p.evaluate(() => AuraGames.wdState().t.word); if (w2.length !== 5) fail('ladder step 2 should be 5 letters: ' + w2);
+  // lose: 6 wrong guesses (use a different real-length string)
+  for (let k = 0; k < 6; k++) { const bad = (w2[0] === 'Z' ? 'Y' : 'Z').repeat(w2.length - 1) + String.fromCharCode(65 + k); for (const c of bad) await p.keyboard.press(c); await p.keyboard.press('Enter'); await p.waitForTimeout(900); }
+  await p.waitForTimeout(1500);
+  const d4 = await p.evaluate((me) => window.__fake.getDoc('users/' + me), me);
+  console.log('after loss step', d4.auraGames.weStep); if (d4.auraGames.weStep !== 0) fail('ladder did not reset after a loss');
   await p.screenshot({ path: __dirname + '/../output/p33-endless.png' });
   const errs = h.errors.filter(e => !/qr.png|404|giphy|429/i.test(e)); if (errs.length) fail('page errors ' + JSON.stringify(errs));
   console.log('PASS p33'); await h.close(); process.exit(0);

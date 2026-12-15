@@ -176,3 +176,9 @@ html[data-perf="reduced"] .ts-w.cur i.car::before { animation: none; }
 html[data-perf="off"] :is(.rm.enter > *, .ts-mut, .ts-mut::after, .ts-board, .ts-w.just, #ts-time.tick, .ts-res.in, .ts-res.in .ts-rs > div, .ts-res.in .ts-sum, .wd-k.chg, .wd-res.in, .wd-res.in b) { animation: none !important; }
 html[data-perf="off"] .ts-mut::after { display: none; }
 @media (prefers-reduced-motion: reduce) { :is(.rm.enter > *, .ts-mut, .ts-mut::after, .ts-board, .ts-w.just, #ts-time.tick, .ts-res.in, .ts-res.in .ts-rs > div, .ts-res.in .ts-sum, .wd-k.chg, .wd-res.in, .wd-res.in b, .wd-row.new i, .wd-row.win i, .ts-grade b, .ts-cd b.pop) { animation: none !important; } }
+
+/* v5.73 Word Ladder steps */
+.wd-ladder{display:flex;gap:6px;margin:10px 0 4px}
+.wd-ladder i{font-style:normal;min-width:34px;padding:5px 8px;text-align:center;border-radius:8px;border:1px solid var(--glass-line);font:600 12px Outfit,Inter,sans-serif;color:var(--muted)}
+.wd-ladder i.on{background:color-mix(in srgb,var(--success,#22c55e) 22%,transparent);border-color:var(--success,#22c55e);color:var(--text)}
+.wd-ladder i.cur{border-color:var(--accent);color:var(--text);animation:mkTick .6s var(--mk-spring,ease)}

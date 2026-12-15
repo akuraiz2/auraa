@@ -13,11 +13,12 @@
         return db.runTransaction(function (tx) {
           return tx.get(ref).then(function (d) {
             const x = d.exists ? d.data() : {}; GM.data = x.auraGames || {};
-            const g = JSON.parse(JSON.stringify(gmToday())); const add = Math.max(0, Math.min(5000000, Math.round(mut(g) || 0)));
+            const g = JSON.parse(JSON.stringify(gmToday())); let add = Math.max(0, Math.min(5000000, Math.round(mut(g) || 0)));
+            if (add > 0 && Date.now() - (GM.lastPay || 0) < 4000) { add = 0; GM.fast = true; } else GM.fast = false;   // v5.73: two paid results within 4 s pay once (stops scripts)
             const upd = { auraGames: g }; if (add) upd.aura = (Number(x.aura) || 0) + add;
             tx.set(ref, upd, { merge: true }); return { g: g, add: add, total: upd.aura };
           });
-        }).then(function (r) { GM.data = r.g; if (r.add) { st.total = r.total; saveSt(); try { paintLife(); } catch (e) { } } return r; });
+        }).then(function (r) { GM.data = r.g; if (r.add) GM.lastPay = Date.now(); if (GM.fast) toast("Too fast: that round was saved without a reward.", "info", 2600); if (r.add) { st.total = r.total; saveSt(); try { paintLife(); } catch (e) { } } return r; });
       }
       // v5.70 endless games: play as much as you like. Rewards fall after the first plays and stop at a daily cap per game.
       // first plays use the game's own list (default 100%, 60%, 30%), then 15% until play 10, then 5% forever. Never 0.
@@ -28,7 +29,7 @@
       function gmLeft(g, k) { gmCapSync(); return Math.max(0, GM_CAP - (Number(g[k + "A"]) || 0)); }
       function gmEarn(g, k, amt) { const a = Math.max(0, Math.min(Math.round(amt / 50) * 50, gmLeft(g, k))); g[k + "A"] = (Number(g[k + "A"]) || 0) + a; return a; }
       function gmNote(g, k, head) { const n = Number(g[k]) || 0, left = gmLeft(g, k); return left <= 0 ? "Daily aura done · playing for score" : Math.round(gmPay(n, head) * 100) + "% reward · " + fmt(left) + " aura left today"; }
-      window.__gmProbe = { pay: function (n) { return gmPay(n); }, play: function (k, base) { return gmCommit(function (g) { const a = gmEarn(g, k, base * gmPay(Number(g[k]) || 0)); g[k] = (Number(g[k]) || 0) + 1; return a; }).then(function (r) { return r ? r.add : -1; }); } };
+      if (navigator.webdriver) window.__gmProbe = { pay: function (n) { return gmPay(n); }, play: function (k, base) { GM.lastPay = 0; return gmCommit(function (g) { const a = gmEarn(g, k, base * gmPay(Number(g[k]) || 0)); g[k] = (Number(g[k]) || 0) + 1; return a; }).then(function (r) { GM.lastPay = 0; return r ? r.add : -1; }); } };   // tests only
       function gmFx(el, grade, label, sub, add, icon) {
         if (!window.AuraFX) return;
         try {

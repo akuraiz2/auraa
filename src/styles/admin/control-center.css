@@ -50,17 +50,23 @@ html[data-nochat] #chat-fab, html[data-nochat] #chat-panel { display: none !impo
 .cc-eco .cc-ecotab em{font-style:normal;font-size:12px;color:var(--muted)}
 .cc-eco .cc-ecotab:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--glass-line))}
 .cc-eco .cc-ecotab.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
-.cc-eco .cc-sec{border-radius:14px;padding:20px 22px;max-width:980px;margin-bottom:14px}
+.cc-eco .cc-sec{border-radius:14px;padding:22px 26px;margin-bottom:16px}
 .cc-eco .cc-sec h3{font-size:13px;margin-bottom:6px}
 .cc-eco .cc-sec > p{font-size:13px;line-height:1.5;margin-bottom:14px}
-.cc-eco .cc-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 28px}
+.cc-eco .cc-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 32px}
 .cc-eco .cc-row{padding:12px 0}
 .cc-eco .cc-row b{font-size:13.5px}
 .cc-eco .cc-row em{font-size:12px;line-height:1.4}
 .cc-eco .cc-subh{margin:22px 0 8px;padding-top:16px;border-top:1px solid var(--glass-line);font:600 11.5px Outfit,Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .cc-eco .cc-chks{gap:10px 24px;margin-top:10px}
 .cc-eco textarea.cc-num{font:13px/1.5 Inter,sans-serif;padding:8px 10px;border-radius:8px}
-.cc-eco .cc-est{max-width:980px;border-radius:12px}
+.cc-eco .cc-est{border-radius:12px}
 .cc-eco .cc-sec[hidden],.cc-eco .cc-est[hidden]{display:none}
 .cc-note{margin:0 0 10px;font-size:12.5px;color:var(--muted)}
 .cc-eco .cc-subh + .cc-note{margin-top:-2px}
+/* v5.73 Economy uses the full width; small topic sections sit side by side on wide screens */
+.cc-eco .cc-ecogrid{columns:2 560px;column-gap:16px}
+.cc-eco .cc-ecogrid.one{columns:auto}
+.cc-eco .cc-ecogrid > .cc-sec{margin:0 0 16px;break-inside:avoid;display:inline-block;width:100%;box-sizing:border-box}
+.cc-eco .cc-row.wide{grid-column:span 2}
+.cc-eco textarea.cc-num{min-height:64px}

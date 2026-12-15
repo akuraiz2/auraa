@@ -1,6 +1,6 @@
 {
   "name": "aura",
-  "version": "5.72.0",
+  "version": "5.73.0",
   "private": true,
   "description": "Aura: task capture, team feed and rewards for the labeling team. Source is split into files; the build makes one index.html.",
   "type": "module",

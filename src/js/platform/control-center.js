@@ -63,12 +63,12 @@ window.AuraCC = (function () {
       '<div class="cc-row"><span><b>Word set</b><em>Easy = everyday words</em></span>' + selP("eco.word.set", [["easy", "Easy words"], ["work", "Work words"], ["both", "Both"]]) + '</div></div>' +
       '<div class="cc-row wide"><span><b>Your own words</b><em>Any words, 4 to 8 letters, separated by spaces. Added to the set.</em></span><textarea class="cc-num" rows="3" style="width:100%;min-width:240px" data-txt="eco.word.custom">' + esc2(getP("eco.word.custom") || "") + '</textarea></div>' +
       '<div class="cc-row wide"><span><b>Pick the word for a day</b><em>One per line: 2026-12-20 HAPPY (4 to 8 letters). Players who dig into the app data could see it.</em></span><textarea class="cc-num" rows="2" style="width:100%;min-width:240px" data-txt="eco.word.sched" placeholder="2026-12-20 HAPPY">' + esc2(getP("eco.word.sched") || "") + '</textarea></div>' +
-      '<div class="cc-chks">' + chk("eco.word.only", "Use only my own words") + chk("eco.word.endless", "Endless Words after the daily word") + '</div>' +
-      '<p class="cc-sub">Hints</p><p class="cc-note">Each hint shows one letter in its place. The first hint is always free.</p><div class="cc-grid">' +
-      '<div class="cc-row"><span><b>Hints per word</b><em>1 to 4</em></span>' + num("eco.word.hints", "sm", 1, 1, 4) + '</div>' +
+      '<div class="cc-chks">' + chk("eco.word.only", "Use only my own words") + chk("eco.word.endless", "Word Ladder after the daily word") + '</div>' +
+      '<p class="cc-sub">Hints</p><p class="cc-note">Free letters show by themselves when a word starts. A paid hint shows one more random letter and takes part of that word\'s reward.</p><div class="cc-grid">' +
+      '<div class="cc-row"><span><b>Paid hints per word</b><em>0 to 4</em></span>' + num("eco.word.hints", "sm", 1, 0, 4) + '</div>' +
       '<div class="cc-row"><span><b>Each hint costs</b><em>% of this word\'s reward</em></span>' + num("eco.word.hcost", "sm", 5, 0, 100) + '</div>' +
-      '<div class="cc-row"><span><b>Free hints</b><em>per word, 1 to 4 (the first is always free)</em></span>' + num("eco.word.hfree", "sm", 1, 1, 4) + '</div></div>' +
-      '<p class="cc-sub">Twists</p><p class="cc-note">One rolls each day, the same for everyone.</p><div class="cc-chks">' + [["plain", "Classic"], ["start", "Head start (first letter shown, pays x0.8)"], ["hard", "Hard mode (pays x1.25)"], ["five", "Five tries (pays x1.3)"]].map(function (t) { return chk("eco.word.tw." + t[0], t[1]); }).join("") + '</div></div>' +
+      '<div class="cc-row"><span><b>Free letters at the start</b><em>1 to 3: the first letter, then random ones</em></span>' + num("eco.word.hfree", "sm", 1, 1, 3) + '</div></div>' +
+      '<p class="cc-sub">Twists</p><p class="cc-note">One rolls each day, the same for everyone.</p><div class="cc-chks">' + [["plain", "Classic"], ["hard", "Hard mode (pays x1.25)"], ["five", "Five tries (pays x1.3)"]].map(function (t) { return chk("eco.word.tw." + t[0], t[1]); }).join("") + '</div></div>' +
       '<div class="cc-sec"><h3>Achievement rewards</h3><p>Aura paid once per badge. Empty = the default.</p><div class="cc-grid">' + ACH.map(function (a) { var v = (dr.eco.ach || {})[a[0]]; return '<div class="cc-row"><span><b>' + a[1] + '</b><em>Default ' + n(a[2]) + '</em></span><input class="cc-num" type="number" step="1000" min="0" data-num="eco.ach.' + a[0] + '" value="' + (v == null ? "" : esc2(v)) + '" placeholder="' + a[2] + '"></div>'; }).join("") + '</div></div>';
   }
   // v5.40 Team tab: team goal + chest, milestones, thank-you cards, good-drop alerts, photo safety and the review queue
@@ -162,6 +162,9 @@ window.AuraCC = (function () {
     nav.innerHTML = ECO_GROUPS.map(function (g) { return '<button type="button" role="tab" class="cc-ecotab' + (g[0] === ecoSec ? " on" : "") + '" data-ecosec="' + g[0] + '" aria-selected="' + (g[0] === ecoSec) + '"><b>' + g[1] + '</b><em>' + esc2(ecoSummary(g[0])) + '</em></button>'; }).join("");
     secs[0].parentNode.insertBefore(nav, secs[0]);
     if (est && ecoSec !== "spin") est.hidden = true;
+    // v5.73: wrap the visible sections in a grid so they fill the width; long sections span the full row
+    var vis = Array.prototype.filter.call(secs, function (x) { return !x.hidden; });
+    if (vis.length) { var grid = document.createElement("div"); grid.className = "cc-ecogrid"; vis[0].parentNode.insertBefore(grid, vis[0]); if (vis.length === 1) grid.classList.add("one"); vis.forEach(function (x) { grid.appendChild(x); }); }
     r.querySelector(".cc").classList.add("cc-eco");
   }
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-ecosec]"); if (!b || !$("cc-root") || !$("cc-root").contains(b)) return; ecoSec = b.getAttribute("data-ecosec"); render(); });
@@ -189,6 +192,18 @@ window.AuraCC = (function () {
   function summary(a, b) {
     var out = []; ["feat", "eco", "team", "look", "content", "health"].forEach(function (k) { if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push({ feat: "features", eco: "economy", team: "team", look: "team look", content: "content", health: "app health" }[k]); });
     return out.length ? "Changed " + out.join(", ") : "No change";
+  }
+  // v5.73 catch easy admin mistakes before they go live
+  function checkDraft() {
+    var E = dr.eco || {}, W = E.word || {}, out = [];
+    var sum = (E.odds || []).reduce(function (a, b) { return a + Number(b || 0); }, 0); if (Math.abs(sum - 100) > 0.05) out.push("Spin chances add up to " + Math.round(sum * 100) / 100 + "%, not 100%.");
+    if (Number(W.minLen) > Number(W.maxLen)) out.push("Daily Word: shortest word is longer than the longest word.");
+    var own = String(W.custom || "").toUpperCase().split(/[^A-Z]+/).filter(function (x) { return x.length >= (Number(W.minLen) || 5) && x.length <= (Number(W.maxLen) || 5); });
+    if (W.only && !own.length) out.push("Daily Word: \"only my own words\" is on, but none of your words have the right length.");
+    var bad = String(W.sched || "").split("\n").filter(function (l) { return l.trim() && !/^\s*\d{4}-\d{2}-\d{2}\s+[A-Za-z]{4,8}\s*$/.test(l); }); if (bad.length) out.push("Daily Word: " + bad.length + " picked-word line(s) are not like 2026-12-20 HAPPY and will be ignored.");
+    if (Number(E.gameCap) === 0) out.push("Games: the daily cap is 0, so games pay nothing.");
+    if (Number(W.hcost) >= 100) out.push("Daily Word: one paid hint takes the whole reward.");
+    return out;
   }
   async function publish(note) {
     busy = true; bar();
@@ -238,7 +253,7 @@ window.AuraCC = (function () {
     else if (w === "chestpv") { if (window.__tgChest) window.__tgChest(); }
     else if (w === "qok" || w === "qdel") { var qid = c.getAttribute("data-id"), ref = db.collection("board").doc(qid); (w === "qok" ? ref.update({ held: false, hid: false }) : ref.delete()).then(function () { rq = (rq || []).filter(function (x) { return x.id !== qid; }); render(); toast(w === "qok" ? "Shown to everyone." : "Deleted.", "success", 1600); }).catch(function (e) { toast("That did not work: " + (e && e.message || e), "error", 4000); }); }
     else if (w === "preview") { AuraApp.preview(AuraApp.previewing() ? null : dr); render(); }
-    else if (w === "publish") { AuraConfirm({ title: "Publish to everyone?", message: summary(AuraApp.raw(), dr) + ". Every open Aura updates within a few seconds.", confirmLabel: "Publish" }).then(function (y) { if (y) publish(); }); }
+    else if (w === "publish") { var warn = checkDraft(); AuraConfirm({ title: warn.length ? "Check before publishing" : "Publish to everyone?", message: (warn.length ? "Please check: " + warn.join(" ") + " " : "") + summary(AuraApp.raw(), dr) + ". Every open Aura updates within a few seconds.", confirmLabel: "Publish" }).then(function (y) { if (y) publish(); }); }
     else if (w === "reload") { AuraConfirm({ title: "Reload everyone now?", message: "Every open Aura reloads in about 10 seconds. Unsaved typing gets extra time.", confirmLabel: "Reload everyone", danger: true }).then(function (y) { if (!y) return; var now = Date.now(); db.collection("config").doc("app").set({ health: { reloadAt: now, reloadBy: String(state.user.email).toLowerCase() } }, { merge: true }).then(function () { toast("Everyone will reload in about 10 seconds.", "success", 3000); dr && (dr.health.reloadAt = now); }).catch(function (er) { toast("Could not send: " + (er && er.message || er), "error", 4000); }); }); }
     else if (w === "restore") { var h = (hist || []).filter(function (x) { return x.id === c.getAttribute("data-id"); })[0]; if (!h || !h.data) return; AuraConfirm({ title: "Bring back this version?", message: "From " + new Date(h.at).toLocaleString() + ". You can preview it, then publish.", confirmLabel: "Load it" }).then(function (y) { if (!y) return; dr = JSON.parse(JSON.stringify(h.data)); dirty = true; tab = "feat"; render(); toast("Loaded. Preview it, then publish.", "info", 3000); }); }
     else personAct(w);

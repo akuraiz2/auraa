@@ -100,7 +100,11 @@
       // v5.69: show a spin that was cut off by a reload or a closed tab as soon as the app opens, not only on the spin page.
       (function () { let n = 0; const t = setInterval(function () { if (++n > 40) return clearInterval(t); if (!meE()) return; clearInterval(t); setTimeout(function () { if (!wJust) wRestorePending(); }, 1500); }, 500); })();
       function wMarkSeen() { try { const p = JSON.parse(localStorage.getItem(wSpinKey()) || "null"); if (p && p.at) localStorage.setItem(wSpinKey() + ".seen", String(p.at)); } catch (e) {} }
-      function wDay() { return tzDateKey(Date.now()); }
+      // v5.73 game day follows the server clock, so changing the PC date does not reset free spins, games or the daily word
+      let wSkew = 0;
+      (function () { try { fetch(location.pathname + "?clock=" + Date.now(), { method: "HEAD", cache: "no-store" }).then(function (r) { const d = Date.parse(r.headers.get("date") || ""); if (isFinite(d) && Math.abs(d - Date.now()) > 120000) wSkew = d - Date.now(); }).catch(function () { }); } catch (e) { } })();
+      window.AuraClock = { now: function () { return Date.now() + wSkew; }, skew: function () { return wSkew; } };
+      function wDay() { return tzDateKey(Date.now() + wSkew); }
       function wTasksToday() { const k = wDay(); return (state.logEntries || []).filter(function (e) { return e && e.syncStatus !== "Voided" && tzDateKey(Date.parse(e.loggedAtISO || e.startISO) || 0) === k; }).length; }
       function wNorm(x) { x = x || {}; const today = wDay(); const o = { day: x.day || today, used: +x.used || 0, paid: +x.paid || 0, pL: +x.pL || 0, pM: +x.pM || 0, total: +x.total || 0, hist: Array.isArray(x.hist) ? x.hist.slice(0, 30) : [] }; if (o.day !== today) { o.day = today; o.used = 0; o.paid = 0; } return o; }
       function wAvail(x) { ecoSync(); const v = wNorm(x || wS), n = wTasksToday(), earned = n > 0 ? 1 + Math.min(W_MAXF - 1, Math.floor(n / W_PER)) : 0; return { tasks: n, earned: earned, free: Math.max(0, earned - v.used), paidUsed: v.paid, nextPrice: v.paid < W_PAID.length ? W_PAID[v.paid] : W_PAID_MORE, unlimited: v.paid >= W_PAID.length, toBonus: n > 0 && earned < W_MAXF ? W_PER - (n % W_PER) : 0, v: v }; }
@@ -224,7 +228,7 @@
         return "+" + fmt(wPts(2000, 8000));
       }
       function reelFill(n) { const out = []; for (let i = 0; i < n; i++) { let r = Math.random() * 100, t = "com"; for (let j = 0; j < W_TIERS.length; j++) { r -= W_TIERS[j][2]; if (r < 0) { t = W_TIERS[j][0]; break; } } out.push([t, reelName(t)]); } return out; }
-      window.__auraSpinProbe = { reelFill: function (n) { return reelFill(n); }, roll: function (owned) { return wRoll({ pL: 0, pM: 0 }, owned || []); }, items: function () { const o = {}; ITEMS.forEach(function (x) { const v = { id: x.id, tier: AuraRarity.fromItem(x).id, spinOnly: !!x.spinOnly }; if (!o[x.name]) o[x.name] = v; (o[x.name].all = o[x.name].all || []).push(v); }); MYTH_ID.forEach(function (id) { o[mythName(id)] = { id: id, tier: "myt" }; }); return o; } };
+      if (navigator.webdriver) window.__auraSpinProbe = { reelFill: function (n) { return reelFill(n); }, roll: function (owned) { return wRoll({ pL: 0, pM: 0 }, owned || []); }, items: function () { const o = {}; ITEMS.forEach(function (x) { const v = { id: x.id, tier: AuraRarity.fromItem(x).id, spinOnly: !!x.spinOnly }; if (!o[x.name]) o[x.name] = v; (o[x.name].all = o[x.name].all || []).push(v); }); MYTH_ID.forEach(function (id) { o[mythName(id)] = { id: id, tier: "myt" }; }); return o; } };
       function reelCard(c, i) { return '<div class="wr-card t-' + c[0] + '" data-wcard="' + i + '"><i class="wr-orb"></i><span>' + (W_TIERS.filter(function (x) { return x[0] === c[0]; })[0] || ["", ""])[1] + '</span><b>' + esc(c[1]) + '</b></div>'; }
       function reelHTML() {
         if (!wReel) wReel = reelFill(14);
