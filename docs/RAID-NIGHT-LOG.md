@@ -36,3 +36,10 @@ R0 is in progress. The local art port and admin preview are wired; live raid pha
 - Added shared live screen and Storm Titan starter loop: hit batching, typed weak-spot hit, database-derived HP, 500 ms timer refresh, calm/angry/final phase thresholds, and end-state write.
 - Added visible rule text and a final-push banner. R2 engine is intentionally reward-free until the payout phase.
 - Self-audit: `npm run check` passed. Fake-harness and screenshot checks remain blocked by missing `playwright`; live Firebase is untested and was not touched.
+
+## 2026-12-16 — R3–R5 boss mechanic contracts
+
+- Added boss mechanic contracts for Inferno, Void, and Frost, plus Storm fallback data. These are local tell/state contracts; shared HP remains in the R2 engine.
+- Added player-count fallbacks: solo skips targeted attacks, solo Inferno shield checks count the host, solo Kraken skips Eye Contact, and Frost shard merges remain monotonic.
+- Added reduced-motion detection for mechanic state.
+- Self-audit: `npm run check` passed. Gameplay and visual screenshot audit remain blocked by the missing harness `playwright` dependency; no real Firebase used.
