@@ -19,6 +19,15 @@
           });
         }).then(function (r) { GM.data = r.g; if (r.add) { st.total = r.total; saveSt(); try { paintLife(); } catch (e) { } } return r; });
       }
+      // v5.70 endless games: play as much as you like. Rewards fall after the first plays and stop at a daily cap per game.
+      // first plays use the game's own list (default 100%, 60%, 30%), then 15% until play 10, then 5% forever. Never 0.
+      let GM_CAP = 30000;
+      function gmCapSync() { const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null; const c = E && Number(E.gameCap); if (isFinite(c) && c >= 0) GM_CAP = Math.min(500000, c); }
+      function gmPay(n, head) { head = head || [1, 0.6, 0.3]; return n < head.length ? Number(head[n]) || 0 : n < 10 ? 0.15 : 0.05; }
+      function gmLeft(g, k) { gmCapSync(); return Math.max(0, GM_CAP - (Number(g[k + "A"]) || 0)); }
+      function gmEarn(g, k, amt) { const a = Math.max(0, Math.min(Math.round(amt / 50) * 50, gmLeft(g, k))); g[k + "A"] = (Number(g[k + "A"]) || 0) + a; return a; }
+      function gmNote(g, k, head) { const n = Number(g[k]) || 0, left = gmLeft(g, k); return left <= 0 ? "Daily aura done · playing for score" : Math.round(gmPay(n, head) * 100) + "% reward · " + fmt(left) + " aura left today"; }
+      window.__gmProbe = { pay: function (n) { return gmPay(n); }, play: function (k, base) { return gmCommit(function (g) { const a = gmEarn(g, k, base * gmPay(Number(g[k]) || 0)); g[k] = (Number(g[k]) || 0) + 1; return a; }).then(function (r) { return r ? r.add : -1; }); } };
       function gmFx(el, grade, label, sub, add, icon) {
         if (!window.AuraFX) return;
         try {
@@ -61,7 +70,7 @@
         TS_TW = G.tw || null;
       }
       function tsPlays() { return gmToday().ts || 0; }
-      function tsMult(p) { return p < TS_PLAYS ? TS_MULT[Math.min(p, TS_MULT.length - 1)] : 0; }
+      function tsMult(p) { return gmPay(p, TS_MULT); }
       function tsText(mut) {
         const reasons = (typeof SKIP_REASONS !== "undefined" ? SKIP_REASONS : []).filter(function (r) { return r.length < 42 && r !== "Others"; });
         const out = []; let guard = 0;
@@ -179,9 +188,10 @@
         const score = cheat ? 0 : Math.round((wpm * acc * acc * ts.mut.x + ts.golds * 4 + (ts.mut.id === "combo" ? ts.best * 0.6 : 0)) * 10) / 10;
         ts.res = { wpm: wpm, acc: Math.round(acc * 100), score: score, grade: cheat ? "D" : tsGrade(score), cheat: cheat, reward: 0 };
         rmRedraw();
-        const plays = tsPlays(), mult = tsMult(plays), base = Math.min(TS_MAX, Math.round(score / TS_TOP * TS_MAX)), amt = Math.round(base * mult / 50) * 50;
+        const base = Math.min(TS_MAX, Math.round(score / TS_TOP * TS_MAX));
         gmCommit(function (g) {
-          if (amt > 0) g.ts = (g.ts || 0) + 1;
+          let amt = 0;
+          if (base > 0) { amt = gmEarn(g, "ts", base * tsMult(Number(g.ts) || 0)); g.ts = (Number(g.ts) || 0) + 1; }
           if (score > (g.tsPb || 0)) { g.tsPb = score; ts.res.pb = true; }
           if (wpm > (g.tsWpm || 0) && !cheat) g.tsWpm = wpm;
           return amt;
@@ -199,13 +209,13 @@
       }
       function sprintHTML() {
         tsEco(); if (!GM.data) gmLoad(rmRedraw);
-        const plays = tsPlays(), left = Math.max(0, TS_PLAYS - plays), next = tsMult(plays), g = gmToday();
-        const head = '<div class="rm-head ts-head"><div><span class="hc-k">Time</span><b id="ts-time">' + (ts && ts.phase === "run" ? Math.ceil(tsLeft() / 1000) : ts && ts.over ? 0 : TS_SECS) + '</b></div><div><span class="hc-k">WPM</span><b id="ts-wpm">' + (ts ? tsWpm() : 0) + '</b></div><div><span class="hc-k">' + (ts && ts.mut.id === "combo" ? "Multiplier" : "Streak") + '</span><b id="' + (ts && ts.mut.id === "combo" ? "ts-mult" : "ts-combo") + '">' + (ts ? (ts.mut.id === "combo" ? "x" + ts.mult : ts.combo) : 0) + '</b></div><div><span class="hc-k">Rewarded plays left</span><b>' + left + " / " + TS_PLAYS + '</b></div></div>' +
+        const plays = tsPlays(), next = tsMult(plays), g = gmToday(), capLeft = gmLeft(g, "ts");
+        const head = '<div class="rm-head ts-head"><div><span class="hc-k">Time</span><b id="ts-time">' + (ts && ts.phase === "run" ? Math.ceil(tsLeft() / 1000) : ts && ts.over ? 0 : TS_SECS) + '</b></div><div><span class="hc-k">WPM</span><b id="ts-wpm">' + (ts ? tsWpm() : 0) + '</b></div><div><span class="hc-k">' + (ts && ts.mut.id === "combo" ? "Multiplier" : "Streak") + '</span><b id="' + (ts && ts.mut.id === "combo" ? "ts-mult" : "ts-combo") + '">' + (ts ? (ts.mut.id === "combo" ? "x" + ts.mult : ts.combo) : 0) + '</b></div><div><span class="hc-k">Aura left today</span><b>' + fmt(capLeft) + '</b></div></div>' +
           '<div class="ts-bar"><i></i></div>';
         let body = "";
         if (!ts) body = '<div class="ts-intro"><div class="ts-hero"><span class="ts-k">TYPE // SPRINT</span><b>' + TS_SECS + ' seconds. Real work words.</b><p>Type each word and press space. Every run is new: fresh text and a random twist (Surge, Blackout, Combo, Task IDs, Gold rush or Sudden).</p></div>' +
-          '<div class="ts-stats"><div><span class="hc-k">Best score</span><b>' + (g.tsPb ? fmt(g.tsPb) : "—") + '</b></div><div><span class="hc-k">Best WPM</span><b>' + (g.tsWpm || "—") + '</b></div><div><span class="hc-k">Next reward</span><b>' + (next ? Math.round(next * 100) + "%" : "Practice") + '</b></div></div>' +
-          '<p class="hc-promise">Up to ' + fmt(TS_MAX) + ' aura a run, ' + TS_PLAYS + ' rewarded runs a day (' + TS_MULT.slice(0, TS_PLAYS).map(function (x) { return Math.round(x * 100) + "%"; }).join(", ") + '). Paste is off. Esc stops.</p></div>';
+          '<div class="ts-stats"><div><span class="hc-k">Best score</span><b>' + (g.tsPb ? fmt(g.tsPb) : "—") + '</b></div><div><span class="hc-k">Best WPM</span><b>' + (g.tsWpm || "—") + '</b></div><div><span class="hc-k">Next reward</span><b>' + (capLeft > 0 ? Math.round(next * 100) + "%" : "Score only") + '</b></div></div>' +
+          '<p class="hc-promise">Play as much as you like. Up to ' + fmt(TS_MAX) + ' aura a run: ' + TS_MULT.map(function (x) { return Math.round(x * 100) + "%"; }).join(", ") + ', then 15% until run 10, then 5%. Up to ' + fmt(GM_CAP) + ' aura a day from this game (' + fmt(capLeft) + ' left). Paste is off. Esc stops.</p></div>';
         else if (ts.phase === "intro" || ts.phase === "count") body = '<div class="ts-mut' + (ts.phase === "count" ? " on" : "") + '"><span class="ts-k">MUTATOR // ROLLED</span><b class="ts-mn" data-txt="' + esc(ts.mut.n) + '">' + esc(ts.mut.n) + '</b><p>' + esc(ts.mut.d) + '</p>' + (ts.phase === "count" ? '<div class="ts-cd"><b>3</b></div>' : '<div class="ts-cd"><i>Get ready</i></div>') + '</div>';
         else if (ts.phase === "run") body = '<div class="ts-board" tabindex="0" data-tsboard><div class="ts-tag"><span>' + esc(ts.mut.n) + '</span>' + (ts.mut.id === "gold" ? '<em>gold = x3</em>' : '') + '<em id="ts-acc">' + tsAcc() + '%</em></div><div class="ts-view"><div class="ts-words" id="ts-words"></div></div><input class="ts-in" id="ts-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type here"></div>';
         else if (ts.res) { const r = ts.res, fresh = !r.seen; r.seen = true; body = '<div class="ts-res g-' + r.grade.toLowerCase() + (fresh ? " in" : "") + '"><div class="ts-grade"><span>RANK</span><b>' + r.grade + '</b></div><div class="ts-rs"><div><span class="hc-k">WPM</span><b data-cu="' + r.wpm + '">' + r.wpm + '</b></div><div><span class="hc-k">Accuracy</span><b data-cu="' + r.acc + '" data-suf="%">' + r.acc + '%</b></div><div><span class="hc-k">Score</span><b data-cu="' + r.score + '">' + fmt(r.score) + (r.pb ? ' <em>NEW BEST</em>' : '') + '</b></div><div><span class="hc-k">Reward</span><b>' + (r.cheat ? "Too fast to be real" : r.reward ? '<span data-cu="' + r.reward + '" data-pre="+">+' + fmt(r.reward) + '</span>' : r.saved ? "Practice" : "Saving…") + '</b></div></div><p class="ts-sum">' + esc(ts.mut.n) + ' · ' + ts.good + ' clean words · best streak ' + ts.best + (ts.golds ? ' · ' + ts.golds + ' gold' : '') + '</p></div>'; }

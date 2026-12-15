@@ -82,3 +82,10 @@ A voided task gives back what it earned. Level Aura for a level no longer reache
 | Type Sprint | up to 3,000 (score 75 = max; score = WPM x accuracy^2 x twist) | 3 rewarded runs (100/60/30%), `eco.sprint = {max, plays, secs}` |
 | Daily Word | 5,000 / 4,000 / 3,000 / 2,200 / 1,500 / 1,000 by guesses, x twist (Head start 0.8, Hard 1.25, Five tries 1.3), streak +10%/day up to +50% | 1 word a day |
 Plays are stored in `users.auraGames`, so clearing the browser does not reset them.
+
+## Endless games (v5.70)
+- Reason Match, Type Sprint and Endless Words have no play limit.
+- Reward per play: plays 1-3 use the game's own list (default 100%, 60%, 30%), then 15% until play 10, then 5% forever.
+- Daily cap per game per person: `eco.gameCap` (default 30,000 aura). After it: score only.
+- Counters live in `users/{email}.auraGames` (`rm`, `rmA`, `ts`, `tsA`, `we`, `weA`), written in the same transaction as the aura. No rules change (auraSafe already allows it).
+- Daily Word stays one shared word a day; Endless Words starts after it is finished.

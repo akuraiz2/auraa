@@ -156,7 +156,7 @@
           const menu = CATS.filter(function (c) { return !PLAY[c[0]] || FON(c[0]); }).map(function (c, i, arr) {
             const head = i === 0 ? '<div class="hc-mh">Play</div>' : (!PLAY[c[0]] && PLAY[arr[i - 1][0]] ? '<div class="hc-mh">Shop</div>' : "");
             const nNew = PLAY[c[0]] || c[0] === "vault" ? 0 : inTab(c[0]).filter(function (x) { return isNew(x.id); }).length;
-            const n = nNew ? nNew + " new" : c[0] === "spin" ? (wAvail().free ? wAvail().free + " free" : "") : c[0] === "game" ? (rmPlays() < RM_PLAYS ? (RM_PLAYS - rmPlays()) + " left" : "") : c[0] === "sprint" ? (tsPlays() < TS_PLAYS ? (TS_PLAYS - tsPlays()) + " left" : "") : c[0] === "word" ? (wdState().s.done ? "" : "new") : c[0] === "ach" ? (achReady() ? achReady() + " to claim" : "") : c[0] === "load" ? loGet().filter(Boolean).length + " / 3" : c[0] === "vault" ? "" : String(inTab(c[0]).length);
+            const n = nNew ? nNew + " new" : c[0] === "spin" ? (wAvail().free ? wAvail().free + " free" : "") : c[0] === "game" ? (gmLeft(gmToday(), "rm") > 0 ? Math.round(rmMult(rmPlays()) * 100) + "%" : "") : c[0] === "sprint" ? (gmLeft(gmToday(), "ts") > 0 ? Math.round(tsMult(tsPlays()) * 100) + "%" : "") : c[0] === "word" ? (wdDailyDone() ? (gmLeft(gmToday(), "we") > 0 ? "endless" : "") : "new") : c[0] === "ach" ? (achReady() ? achReady() + " to claim" : "") : c[0] === "load" ? loGet().filter(Boolean).length + " / 3" : c[0] === "vault" ? "" : String(inTab(c[0]).length);
             return head + '<button type="button" class="hc-mi' + (c[0] === tab ? " on" : "") + ((c[0] === "spin" || c[0] === "game" || c[0] === "sprint" || c[0] === "word" || c[0] === "ach" || nNew) && n ? " hot" : "") + '" data-cat="' + c[0] + '" aria-current="' + (c[0] === tab) + '"><span>' + c[1] + '</span><i>' + n + '</i></button>';
           }).join("") + '<button type="button" class="hc-mi" data-cat="ring" data-mine="1"><span>My items</span><i>' + (st.owned || []).filter(function (id) { return BY[id]; }).length + '</i></button>';
           const deal = !solo && dl && shopOpen() ? '<button type="button" class="hc-dealstrip" data-goto="' + dealTab + '"><span class="hc-dl">Deal of the day</span><b>' + esc(dl.name) + '</b><span class="hc-dp">' + fmt(priceOf(dl)) + '</span><s>' + fmt(dl.price) + '</s><em>-' + dealPct() + '%</em><span class="hc-dgo">' + (owns(dl.id) ? "Owned" : "View") + '</span></button>' : "";
@@ -219,6 +219,8 @@
           if (e.target.closest("[data-tsshare]")) { tsShare(); return; }
           const wk = e.target.closest("[data-wdk]"); if (wk) { wdType(wk.getAttribute("data-wdk")); return; }
           if (e.target.closest("[data-wdshare]")) { wdShare(); return; }
+          if (e.target.closest("[data-wdnext]")) { AuraGames.endless(true); return; }
+          if (e.target.closest("[data-wdback]")) { AuraGames.endless(false); return; }
           if (e.target.closest("[data-rmpeek]")) { rmPeek(); return; }
           const ls = e.target.closest("[data-losave]"); if (ls) { loSave(+ls.getAttribute("data-losave")); return; }
           const lw = e.target.closest("[data-lowear]"); if (lw) { loWear(+lw.getAttribute("data-lowear")); return; }
@@ -233,7 +235,7 @@
           const ty = e.target.closest("[data-try]"); if (ty) { const it = BY[ty.getAttribute("data-try")]; if (it) { if (tr[it.slot] === it.id) delete tr[it.slot]; else tr[it.slot] = it.id; } return draw(); }
           if (e.target.closest("[data-trreset]")) { tr = {}; return draw(); }
           const l = e.target.closest("[data-l]"); if (l) { lvl = Number(l.getAttribute("data-l")); if (testMode()) { try { Store.set("sc3tf.shopTestLv", lvl); } catch (er) { } syncSelf(); try { paintNav(); } catch (er) { } } return draw(); }
-          const q = e.target.closest("[data-eq]"); if (q) { equipItem(BY[q.getAttribute("data-eq")]); return draw(); }
+          const q = e.target.closest("[data-eq]"); if (q) { const qr = q.getBoundingClientRect(), qi = BY[q.getAttribute("data-eq")], qt = qi && window.AuraRarity ? AuraRarity.fromItem(qi).id : "ach"; equipItem(qi); draw(); if (window.AuraFX && AuraFX.level() === 2) { try { AuraFX.burst({ getBoundingClientRect: function () { return qr; } }, 10, qt); } catch (_) {} } const card = root.querySelector('.hc-card[data-pick="' + (qi && qi.id) + '"]'); if (card) { card.classList.remove("fx-eq"); void card.offsetWidth; card.classList.add("fx-eq"); } return; }
           const u = e.target.closest("[data-un]"); if (u) { unequip(u.getAttribute("data-un")); return draw(); }
           const b = e.target.closest("[data-buy]");
           if (b && !busy && shopOpen()) {

@@ -17,4 +17,7 @@ Untested: real Firestore rules, real phones, slow office PCs, real sign-in.
 | 10 | Feel | Spin reveal | Win a spin-exclusive | Works ("LEGENDARY // RING, Prism Orbit"). Missing: a "SPIN EXCLUSIVE" ribbon (art-ref 02 style reveal not done yet). |
 | 11 | Feel | Logging | Log a task | **Was broken, fixed (v5.68).** The check animation never showed. |
 
-Open for Reaksa (not bugs): the spin reveal and duplicate stamp from art-ref 02/03; VFX batches 2-4; endless games; Team Raid.
+| 12 | Money hole | Reason Match | Clear browser data to reset plays | **Was broken, fixed (v5.70).** The play count lived in localStorage, so clearing it gave full rewards again. Now counted in the user doc with a daily cap. |
+| 13 | Money hole | Endless games | 14 plays in a row; a huge score | OK: pays 100/60/30/15/5%, stops at the daily cap (30,000), each play counted once. |
+
+Open for Reaksa (not bugs): Team Raid (needs a Realtime Database rules change).

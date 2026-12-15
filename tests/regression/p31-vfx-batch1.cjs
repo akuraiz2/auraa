@@ -35,9 +35,15 @@ const H = require('../harness/harness.cjs');
   // 4. nothing of ours still animating 3 s later
   await p.waitForTimeout(3000);
   const left = await p.evaluate(() => document.querySelectorAll('.fx-p,.fx-check,.fx-plus,.is-loading').length); if (left) fail('effects left behind: ' + left);
+  // 4b. prize card + duplicate shatter (art-ref 02/03): shows, sends coins, cleans up
+  await p.evaluate(() => document.documentElement.setAttribute('data-perf', 'full'));
+  const pc = await p.evaluate(() => { AuraFX.card({ tier: 'leg', label: 'Legendary', name: 'Neon', sub: '+500,000 aura', dupe: true, at: document.body, to: document.querySelector('.hc-bal > b') || document.body }); return !!document.querySelector('.fx-prize.dupe .fxc-stamp'); });
+  if (!pc) fail('duplicate card missing'); await p.waitForTimeout(1900);
+  const coins = await p.evaluate(() => document.querySelectorAll('.fx-coin').length); if (coins < 1 || coins > 30) fail('coins ' + coins);
+  await p.waitForTimeout(2600); if (await p.evaluate(() => document.querySelectorAll('.fx-prize,.fx-coin').length)) fail('prize card left behind');
   // 5. perf off: no effects
-  await p.evaluate(() => { document.documentElement.setAttribute('data-perf', 'off'); AuraFX.burst(document.body, 20, 'leg'); AuraFX.logged({ left: 10, top: 10, width: 10, height: 10 }); });
-  const off = await p.evaluate(() => document.querySelectorAll('.fx-p,.fx-check').length); if (off) fail('effects shown in Minimal mode');
+  await p.evaluate(() => { document.documentElement.setAttribute('data-perf', 'off'); AuraFX.burst(document.body, 20, 'leg'); AuraFX.logged({ left: 10, top: 10, width: 10, height: 10 }); AuraFX.card({ tier: 'rar', name: 'x' }); });
+  const off = await p.evaluate(() => document.querySelectorAll('.fx-p,.fx-check,.fx-prize').length); if (off) fail('effects shown in Minimal mode');
   await p.screenshot({ path: __dirname + '/../output/p31-shop.png' });
   const errs = h.errors.filter(e => !/qr.png|404|giphy|429/i.test(e)); if (errs.length) fail('page errors ' + JSON.stringify(errs));
   console.log('PASS p31'); await h.close(); process.exit(0);

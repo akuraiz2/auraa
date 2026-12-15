@@ -35,6 +35,7 @@
     if (holo) w.querySelector(".fxh-kind").textContent = (o.kind || "Cursor").toUpperCase();
     w.querySelector(".fx-name").textContent = o.name || ""; w.querySelector(".fx-sub").textContent = o.sub || "";
     if (o.act) { const b = w.querySelector(".fx-act"); b.textContent = o.act.label; b.addEventListener("click", function (e) { e.stopPropagation(); try { o.act.fn(); } catch (_) {} close(); }); }
+    if (o.ribbon) { const rb = document.createElement("div"); rb.className = "fx-ribbon"; rb.textContent = o.ribbon; (w.querySelector(".fxd-card") || w.querySelector(".fxh-card") || w).appendChild(rb); }
     document.body.appendChild(w); open = w;
     const kill = function (e) { if (e && e.type === "keydown" && e.key !== "Escape" && e.key !== "Enter") return; if (e) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); } close(); };
     w.addEventListener("click", function () { close(); });
@@ -81,5 +82,47 @@
     const p = document.createElement("div"); p.className = "fx-plus fx-owned"; p.textContent = "Owned"; p.style.left = x + "px"; p.style.top = y + "px";
     document.body.appendChild(p); setTimeout(function () { p.remove(); }, 1400);
   }
-  window.AuraFX = { logged: logged, bought: bought, level: lvl, burst: function (el, n, kind) { const c = center(el); burst(c[0], c[1], n || 18, PAL[kind] || PAL.ach); }, plus: plus, reveal: reveal, close: close, snap: snap, roll: roll, goal: goal };
+
+  // v5.69 prize card (docs/art-ref 02 and 03): face-down, shake, crack, flip, burst, settle.
+  // Duplicate: a DUPLICATE stamp, the card shatters, coins fly into the balance. Transform/opacity only.
+  const TCOL = { com: "#9aa3b2", unc: "#2dd4bf", rar: "#4fa8ff", epi: "#a77bff", leg: "#f5b942", myt: "#d16bff" };
+  const TICON = { com: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>', unc: '<path d="M6 18c0-7 5-12 13-13-1 8-6 13-13 13z"/><path d="M6 18 13 11"/>', rar: '<path d="M12 3 21 12 12 21 3 12z"/><path d="M12 8 16 12 12 16 8 12z"/>', epi: '<path d="M12 2 14.5 9.5 22 12 14.5 14.5 12 22 9.5 14.5 2 12 9.5 9.5z"/>', leg: '<path d="M12 3 14.8 8.9 21 9.6 16.4 13.9 17.7 20.1 12 17 6.3 20.1 7.6 13.9 3 9.6 9.2 8.9z"/>', myt: '<path d="M3 18 4.5 7 9 11 12 5 15 11 19.5 7 21 18z"/>' };
+  let cardOpen = null;
+  function card(o) {
+    const L = lvl(); if (!L) return; if (cardOpen) { cardOpen.remove(); cardOpen = null; }
+    const t = TCOL[o.tier] ? o.tier : "com", host = o.at && o.at.getBoundingClientRect ? o.at.getBoundingClientRect() : null;
+    const w = document.createElement("div"); w.className = "fx-prize t-" + t + (o.dupe ? " dupe" : "") + (L === 1 ? " calm" : ""); w.setAttribute("role", "status"); w.setAttribute("aria-live", "polite");
+    w.style.setProperty("--tc", TCOL[t]);
+    if (host) { w.style.left = Math.max(90, Math.min(innerWidth - 90, host.left + host.width / 2)) + "px"; w.style.top = Math.max(130, Math.min(innerHeight - 150, host.top + host.height / 2)) + "px"; }
+    w.innerHTML = '<div class="fxc-flip"><div class="fxc-back"><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/></svg><i class="fxc-crack"></i></div>' +
+      '<div class="fxc-front"><svg viewBox="0 0 24 24">' + TICON[t] + '</svg><span class="fxc-tier"></span><b class="fxc-name"></b>' + '<span class="fxc-sub"></span>' + (o.ribbon ? '<em class="fxc-rib"></em>' : "") + '</div></div>' +
+      (o.dupe ? '<div class="fxc-stamp">DUPLICATE</div>' : "");
+    w.querySelector(".fxc-tier").textContent = o.label || ""; w.querySelector(".fxc-name").textContent = o.name || ""; w.querySelector(".fxc-sub").textContent = o.sub || "";
+    if (o.ribbon) w.querySelector(".fxc-rib").textContent = o.ribbon;
+    document.body.appendChild(w); cardOpen = w;
+    setTimeout(function () { const k = w.querySelector(".fxc-crack"), b = w.querySelector(".fxc-back"); if (k) k.remove(); if (b) b.style.visibility = "hidden"; }, L === 1 ? 330 : 740);
+    const c = function () { const r = w.querySelector(".fxc-flip").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    if (L === 2) setTimeout(function () { if (cardOpen !== w) return; const p = c(); burst(p[0], p[1], t === "com" ? 8 : t === "unc" ? 12 : 18, PAL[t] || PAL.goal, 150); }, 900);
+    let life = 2600;
+    if (o.dupe) {
+      life = 3300;
+      setTimeout(function () { if (cardOpen !== w) return; w.classList.add("shatter"); const p = c(); if (L === 2) coins(p[0], p[1], o.to); }, 1650);
+    }
+    const kill = function () { if (cardOpen !== w) return; cardOpen = null; w.classList.add("out"); setTimeout(function () { w.remove(); }, 260); };
+    w.addEventListener("click", kill); setTimeout(kill, life);
+    return w;
+  }
+  function coins(x, y, to) {
+    const tgt = to && to.getBoundingClientRect ? to.getBoundingClientRect() : null; if (!tgt) return;
+    const tx = tgt.left + tgt.width / 2, ty = tgt.top + tgt.height / 2, n = Math.min(7, CAP - live); if (n <= 0) return; live += n;
+    const nodes = [];
+    for (let i = 0; i < n; i++) {
+      const k = document.createElement("i"); k.className = "fx-coin";
+      const sx = (Math.random() - .5) * 90, sy = (Math.random() - .5) * 50;
+      k.style.cssText = "left:" + (x + sx) + "px;top:" + (y + sy) + "px;--dx:" + Math.round(tx - x - sx) + "px;--dy:" + Math.round(ty - y - sy) + "px;animation-delay:" + (i * 60) + "ms";
+      document.body.appendChild(k); nodes.push(k);
+    }
+    setTimeout(function () { nodes.forEach(function (k) { k.remove(); }); live = Math.max(0, live - nodes.length); const h = to.closest(".hc-bal") || to; h.classList.remove("fx-up"); void h.offsetWidth; h.classList.add("fx-up"); setTimeout(function () { h.classList.remove("fx-up"); }, 1100); }, 1000 + n * 60);
+  }
+  window.AuraFX = { card: card, logged: logged, bought: bought, level: lvl, burst: function (el, n, kind) { const c = center(el); burst(c[0], c[1], n || 18, PAL[kind] || PAL.ach); }, plus: plus, reveal: reveal, close: close, snap: snap, roll: roll, goal: goal };
 })();

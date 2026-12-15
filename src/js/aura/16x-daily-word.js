@@ -26,7 +26,10 @@
         return res.join("");
       }
       let wd = { buf: "", msg: "", shake: 0, fresh: -1, busy: false };
-      function wdState() { const g = gmToday(), t = wdFor(wDay()), s = g.wd && g.wd.d === wDay() ? g.wd : { d: wDay(), g: [], done: false, win: false }; return { g: g, t: t, s: s, max: t.twist.id === "five" ? 5 : 6 }; }
+      // v5.70 Endless Words: after today's word, keep playing random words. Same rules as Classic; rewards fall after the first rounds and stop at the daily cap.
+      function wdDailyDone() { const g = gmToday(); return !!(g.wd && g.wd.d === wDay() && g.wd.done); }
+      function wdEndlessNew() { const prev = wd.endless ? wd.endless.word : "", today = wdFor(wDay()).word; let w = prev; for (let i = 0; i < 20 && (w === prev || w === today); i++) w = WD_LIST[Math.floor(Math.random() * WD_LIST.length)]; wd.endless = { word: w, g: [], done: false, win: false }; wd.buf = ""; wd.msg = ""; wd.paid = 0; wd.resSeen = false; wd.fresh = -1; }
+      function wdState() { if (wd.endless) { const g = gmToday(); return { g: g, t: { word: wd.endless.word, twist: WD_TWISTS[0], no: "∞" }, s: wd.endless, max: 6, endless: true }; } const g = gmToday(), t = wdFor(wDay()), s = g.wd && g.wd.d === wDay() ? g.wd : { d: wDay(), g: [], done: false, win: false }; return { g: g, t: t, s: s, max: t.twist.id === "five" ? 5 : 6 }; }
       function wdHardOk(guess, S) {
         for (let r = 0; r < S.s.g.length; r++) {
           const pv = S.s.g[r], sc = wdScore(pv, S.t.word);
@@ -50,6 +53,7 @@
         if (pre && guess[0] !== pre) return wdNope("Today's word starts with " + pre + ".");
         if (S.s.g.indexOf(guess) >= 0) return wdNope("Already tried.");
         if (S.t.twist.id === "hard") { const h = wdHardOk(guess, S); if (h) return wdNope(h); }
+        if (S.endless) return wdEndlessGuess(S, guess, L);
         wd.busy = true;
         const win = guess === S.t.word; let n = S.s.g.length + 1, done = win || n >= S.max, paid = 0;
         gmCommit(function (g) {
@@ -77,6 +81,18 @@
           }, 120 * L + 450);
         }).catch(function () { wd.busy = false; toast("Could not save your guess. Check your connection.", "error", 3000); });
       }
+      function wdEndlessGuess(S, guess, L) {
+        const E = wd.endless; E.g = E.g.concat([guess]); const n = E.g.length; E.win = guess === E.word; E.done = E.win || n >= S.max;
+        wd.buf = ""; wd.fresh = n - 1; rmRedraw();
+        setTimeout(function () { wd.fresh = -1; const kb = document.querySelector(".wd-kb"); if (kb) kb.innerHTML = wdKeys(wdState(), false); }, 120 * L + 560);
+        if (!E.done) return;
+        wd.busy = true;
+        gmCommit(function (g) { const amt = E.win ? gmEarn(g, "we", WD_PAY[Math.min(n - 1, 5)] * gmPay(Number(g.we) || 0)) : 0; g.we = (Number(g.we) || 0) + 1; return amt; })
+          .then(function (r) {
+            wd.busy = false; if (wd.endless !== E) return; wd.paid = r ? r.add : 0; rmRedraw();
+            if (E.win) setTimeout(function () { const el = document.querySelector(".wd-res b"); if (el && window.AuraFX) { AuraFX.burst(el, 12, "goal"); if (wd.paid) AuraFX.plus(el, "+" + fmt(wd.paid)); } }, 120 * L + 450);
+          }).catch(function () { wd.busy = false; toast("Could not save your result. Check your connection.", "error", 3000); });
+      }
       function wdNope(m) { wd.msg = m; const row = document.querySelector(".wd-row.cur"); if (row) { row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake"); } const e = document.querySelector(".wd-msg"); if (e) e.textContent = m; }
       function wdRowHTML(S, r) {
         const L = S.t.word.length, pre = S.t.twist.id === "start" ? S.t.word[0] : "";
@@ -102,8 +118,17 @@
         const n = S.s.g.length, streak = S.g.wdStreak || 0;
         const head = '<div class="rm-head wd-head"><div><span class="hc-k">Word</span><b>#' + S.t.no + '</b></div><div><span class="hc-k">Letters</span><b>' + L + '</b></div><div><span class="hc-k">Twist</span><b>' + esc(S.t.twist.n) + '</b></div><div><span class="hc-k">Streak</span><b>' + streak + (streak > 1 ? ' <em>+' + Math.round(Math.min(WD_SMAX, (streak - 1) * WD_STEP) * 100) + '%</em>' : '') + '</b></div></div>';
         const resIn = S.s.done && !wd.resSeen; if (S.s.done) wd.resSeen = true;
+        if (S.endless) {
+          const we = Number(S.g.we) || 0, capL = gmLeft(S.g, "we");
+          const eres = S.s.done ? '<div class="wd-res' + (S.s.win ? " won" : "") + (resIn ? " in" : "") + '" style="--rd:' + (wd.fresh >= 0 ? 120 * L + 500 : 0) + 'ms"><span class="hc-k">' + (S.s.win ? "Solved in " + n + " / 6" : "The word was") + '</span><b>' + (S.s.win ? (wd.busy ? "Saving…" : wd.paid ? "+" + fmt(wd.paid) + " aura" : capL > 0 ? "Solved" : "Solved · daily aura done") : esc(S.t.word)) + '</b><span>Round ' + we + ' today.</span></div>' : "";
+          return '<div class="rm wd" data-live="' + (S.s.done ? 0 : 1) + '" style="--wl:' + L + '">' +
+            '<div class="rm-head wd-head"><div><span class="hc-k">Mode</span><b>Endless</b></div><div><span class="hc-k">Letters</span><b>' + L + '</b></div><div><span class="hc-k">Next reward</span><b>' + (capL > 0 ? Math.round(gmPay(we) * 100) + "%" : "Score only") + '</b></div><div><span class="hc-k">Aura left today</span><b>' + fmt(capL) + '</b></div></div>' +
+            '<div class="wd-play"><div class="wd-grid">' + rows + '</div>' + (S.s.done ? eres : '<div class="wd-kb">' + wdKeys(S, wd.fresh >= 0 && wd.fresh === S.s.g.length - 1) + '</div>') + '</div><p class="wd-msg" aria-live="polite">' + esc(wd.msg || "") + '</p>' +
+            '<p class="hc-promise">Endless Words: a new random word each round. Win pays like the daily word at 100%, 60%, 30%, then 15% until round 10, then 5%. Up to ' + fmt(GM_CAP) + ' aura a day here.</p>' +
+            '<div class="rm-acts">' + (S.s.done ? '<button type="button" class="hc-btn go rm-go" data-wdnext>Next word</button>' : "") + '<button type="button" class="hc-btn rm-go" data-wdback>Back to today\'s word</button></div></div>';
+        }
         const res = S.s.done ? '<div class="wd-res' + (S.s.win ? " won" : "") + (resIn ? " in" : "") + '" style="--rd:' + (wd.fresh >= 0 ? 120 * L + 500 : 0) + 'ms"><span class="hc-k">' + (S.s.win ? "Solved in " + n + " / " + S.max : "Today's word") + '</span><b>' + (S.s.win ? (wd.paid ? "+" + fmt(wd.paid) + " aura" : "Solved") : esc(S.t.word)) + '</b><span>Next word in ' + wdLeft() + '.</span></div>' : "";
-        const acts = S.s.done && S.s.win && !wd.shared ? '<button type="button" class="hc-btn go rm-go" data-wdshare>Share my grid</button>' : "";
+        const acts = (S.s.done && S.s.win && !wd.shared ? '<button type="button" class="hc-btn go rm-go" data-wdshare>Share my grid</button>' : "") + (S.s.done ? '<button type="button" class="hc-btn' + (S.s.win && !wd.shared ? "" : " go") + ' rm-go" data-wdnext>Play Endless Words</button>' : "");
         return '<div class="rm wd" data-live="' + (S.s.done ? 0 : 1) + '" style="--wl:' + L + '">' + head +
           '<p class="wd-tw"><span>TWIST // ' + esc(S.t.twist.n.toUpperCase()) + '</span>' + esc(S.t.twist.d) + (S.t.twist.x !== 1 ? ' Reward x' + S.t.twist.x + '.' : '') + '</p>' +
           '<div class="wd-play"><div class="wd-grid">' + rows + '</div>' + (S.s.done ? res : '<div class="wd-kb">' + wdKeys(S, wd.fresh >= 0 && wd.fresh === S.s.g.length - 1) + '</div>') + '</div><p class="wd-msg" aria-live="polite">' + esc(wd.msg || "") + '</p>' +
@@ -126,4 +151,4 @@
         if (tab === "sprint") sprintMount(root); if (tab !== "word") wd.fresh = -1;
         if (tab !== gmTab) { gmTab = tab; if (tab === "sprint" || tab === "word") { const t = root.querySelector(".rm"); if (t) { t.classList.add("enter"); setTimeout(function () { t.classList.remove("enter"); }, 900); } if (t) { const y = t.getBoundingClientRect().top; if (y < 190) window.scrollBy(0, y - 190); } } }
       };
-      window.AuraGames = { ts: function () { return ts; }, wpm: tsWpm, bar: tsBar, wdFor: wdFor, wdState: wdState, day: wDay, reset: function () { GM.data = null; } };
+      window.AuraGames = { endless: function (on) { if (on) wdEndlessNew(); else wd.endless = null; rmRedraw(); }, ts: function () { return ts; }, wpm: tsWpm, bar: tsBar, wdFor: wdFor, wdState: wdState, day: wDay, reset: function () { GM.data = null; } };
