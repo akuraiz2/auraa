@@ -30,3 +30,9 @@ R0 is in progress. The local art port and admin preview are wired; live raid pha
 - Added `database.rules.json` as a full local rules file. It is not published.
 - Added the admin-configurable R1 defaults to `config/app` defaults: enabled, player minimum, invite expiry, countdown, duration, practice, and allowed difficulties.
 - Self-audit: build/style pass complete. Fake-harness execution is blocked by missing `playwright`; signed-in screenshots are pending. Offline handling is covered by the code path, but untested in the harness.
+
+## 2026-12-16 — R2 shared engine and Storm Titan
+
+- Added shared live screen and Storm Titan starter loop: hit batching, typed weak-spot hit, database-derived HP, 500 ms timer refresh, calm/angry/final phase thresholds, and end-state write.
+- Added visible rule text and a final-push banner. R2 engine is intentionally reward-free until the payout phase.
+- Self-audit: `npm run check` passed. Fake-harness and screenshot checks remain blocked by missing `playwright`; live Firebase is untested and was not touched.
