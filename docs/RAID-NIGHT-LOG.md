@@ -46,6 +46,8 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 
 - `2026-12-16` — admin expansion: added bounded UI fields for raid rewards, daily caps, hit gates, payout rate/maximum, and boss mechanic timing alongside existing room controls. Timing displays remain human-readable while saving millisecond paths. Build/check and R0 admin smoke passed with no console errors; live Firestore publish/save is untested.
 
+- `2026-12-16` — final code-review-and-quality pass: three blockers remain. (1) payout eligibility still trusts client-writable RTDB hit totals; (2) `/raidActive/{uid}` has no matching local RTDB rule, so real Firebase host/join claims are denied; (3) terminal state and payout lack a trusted runner/server-owned eligibility snapshot. Do not deploy or publish rules until these are fixed. The branch is intentionally not production-complete.
+
 ## 2026-12-16 — R0 browser verification and authority pass
 
 - Decision: keep the supplied boss SVGs inline and use CSS arenas, overlays, and state treatments. No new libraries.
