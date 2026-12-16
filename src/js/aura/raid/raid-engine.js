@@ -1,7 +1,7 @@
 /* Team Raid R2 shared engine. Client computes HP from RTDB hits; no client HP authority. */
 (function () {
   var bosses = (window.AuraRaidArt && AuraRaidArt.bosses) || [], esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
-  var me = function () { return String((window.state && state.user && (state.user.email || state.user.uid)) || "guest").toLowerCase().replace(/[^a-z0-9]/g, "_"); };
+  var me = function () { try { if (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid) return String(firebase.auth().currentUser.uid); } catch (e) { } return String((window.state && state.user && (state.user.uid || state.user.email)) || "guest").toLowerCase().replace(/[^a-z0-9_-]/g, "_"); };
   var nm = function () { return String((window.state && state.user && state.user.name) || "You"); };
   function ref(p) { try { return firebase.database().ref(p); } catch (e) { return null; } }
   function start(root, id, data) {

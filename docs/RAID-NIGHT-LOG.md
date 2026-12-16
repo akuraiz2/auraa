@@ -59,3 +59,18 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 - Added bounded Team Raid config helpers, deterministic seeded PRNG, stale-room detection, practice/no-pay gate, minimum-hit gate, loss payout, and payout caps.
 - Added daily cap / paid-per-day / minimum-hit / chest defaults to the app config source.
 - Added `p42-raid-safety.cjs`; it passes.
+
+## 2026-12-16 — final audit and visual polish
+
+- Added the R7 visual pass to `v570-raid.css`: stronger card hierarchy, boss-state contrast, selected/focus states, touch-sized controls, mobile stacking, live HP framing, and reduced-motion/low-performance fallbacks.
+- Fixed Raid identity keys to prefer Firebase `auth.uid`; email-derived keys no longer lead writes for normal signed-in users.
+- Fixed open-room joins to write only the joining player node instead of replacing the whole player map.
+- Enforced the `raid.enabled` flag at lobby, host, join, and start boundaries.
+- Made countdown, raid length, and invite expiry admin controls display in human units and convert back to milliseconds when saved. Host start now uses the configured countdown and duration.
+- Rebuilt the local `database.rules.json` scaffold as a merged file: existing `/u` task-sync rules remain, participant writes are no longer granted at the raid parent, and host-only room fields are scoped to child paths. It remains unpublished.
+- Final source checks: `npm run check` passed; `node tests/regression/p42-raid-safety.cjs` passed; `git diff --check` passed after removing the trailing blank line.
+- Restored the shared `.raid-page` marker on the player lobby after the final smoke audit found the lobby-specific class alone did not satisfy the Raid page contract.
+- `npm run release`: attempted after this pass; the suite reached 34 passing tests, then `p70-team-raid-r0.cjs` was blocked by `Error: Cannot find module 'playwright'` before the harness could launch. No dependency was installed.
+- Visual screenshots: **untested/blocked**. The fake browser harness cannot launch without Playwright; no misleading screenshots were created. The local unauthenticated browser is not a valid signed-in Raid visual check.
+- Code audit findings fixed: UID mismatch, whole-player-map join overwrite, ignored enabled flag, ignored countdown, admin millisecond labels, and rules regression/widened parent write.
+- Code audit findings still open: atomic hit writes/retry on network failure, trusted single-writer result resolution, full host/runner transactions, complete boss loops, invites/notifications, results and payout integration, and the full section 8 gamer/performance audit.
