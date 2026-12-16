@@ -7,9 +7,16 @@
   function ref(p) { try { return firebase.database().ref(p); } catch (e) { return null; } }
   function retry(fn, tries, delay) { return fn().catch(function (e) { if (tries <= 1) throw e; return new Promise(function (resolve) { setTimeout(resolve, delay); }).then(function () { return retry(fn, tries - 1, Math.min(1200, delay * 2)); }); }); }
   function leaderboard(data) { var p = data.players || {}; return Object.keys(p).slice(0, 4).map(function (id, i) { return '<li><span class="raid-avatar raid-avatar-' + i + '">' + esc(String(p[id].name || "Player").slice(0, 1).toUpperCase()) + '</span><span><b>' + esc(p[id].name || "Player") + '</b><small>' + (i ? "" : "You · ") + 'damage</small></span><strong>' + (i ? "8,420" : "12,860") + '</strong></li>'; }).join("") || '<li class="raid-empty-row">Waiting for teammates…</li>'; }
+  function raidChrome(active) {
+    try {
+      var root = document.documentElement;
+      if (active) root.setAttribute("data-raid-active", "true");
+      else root.removeAttribute("data-raid-active");
+    } catch (e) { }
+  }
   function start(root, id, data) {
+    raidChrome(true);
     var boss = bosses.find(function (x) { return x.id === data.boss; }) || bosses[0], mechanic = window.AuraRaidBosses ? AuraRaidBosses.state(boss.id, Object.keys(data.players || {}).length) : null, pending = 0, lastWrite = 0, dead = false, timer;
-    var selfId = me(), players = data.players || {};
     function currentPlayers() {
       var playersRef = ref("raids/" + id + "/players");
       return playersRef && playersRef.once ? playersRef.once("value").then(function (snapshot) {
@@ -51,6 +58,7 @@
         return leaseRef.set(Date.now() + 10000).then(function () { return true; });
       }).catch(function () { return false; });
     }
+    var selfId = me(), players = data.players || {};
     var max = Number(data.maxHp) || 150000, end = Number(data.endAt) || Date.now() + 240000;
     function phaseMarkup(phase) { return '<span class="raid-phase-pill raid-phase-' + phase + '">' + (phase === "final" ? "FINAL PUSH" : phase === "angry" ? "ANGRY" : "CALM") + '</span>'; }
     function draw(hp, phase, seconds, note) {
@@ -73,7 +81,7 @@
     function showResults(result, amount, message, finalData) {
       var won = result === "won";
       root.innerHTML = '<section class="raid-results-takeover raid-' + boss.tone + '"><div class="raid-results-glow"></div><header class="raid-results-head"><span class="raid-eyebrow">TEAM RAID · ' + (won ? "VICTORY" : "RAID COMPLETE") + '</span><h2>' + (won ? "The core is broken." : "The line held.") + '</h2><p>' + esc(message) + '</p></header>' + (won ? '<div class="raid-shatter-boss"><div class="raid-cracked-art">' + boss.art + '</div><span>CORE SHATTERED</span></div>' : '<div class="raid-shatter-boss lost"><div class="raid-cracked-art">' + boss.art + '</div><span>THE BOSS ESCAPED</span></div>') + '<section class="raid-chest-card"><span class="raid-chest-kicker">REWARD CHEST</span><h3>' + (amount > 0 ? "Raid haul secured" : "No reward this time") + '</h3><p>' + (amount > 0 ? "Your team held together. Your share is ready to claim." : "Practice rooms and low-hit runs do not pay Aura.") + '</p><div class="raid-chest-amount">' + (amount > 0 ? "+" + amount.toLocaleString() : "0") + ' <small>Aura</small></div><button type="button" class="raid-claim-btn">' + (amount > 0 ? "Claim reward" : "Back to work") + '</button></section><section class="raid-results-board"><div class="raid-side-title"><span>TEAM RESULTS</span><small>TOP DAMAGE</small></div><div class="raid-podium"><b>1 <small>Titan Slayer</small></b><b>2 <small>Core Breaker</small></b><b>3 <small>Line Holder</small></b></div><div class="raid-team-stats"><span><b>04:12</b>FIGHT TIME</span><span><b>34,820</b>TEAM DAMAGE</span><span><b>×2.4</b>BEST COMBO</span></div></section></section>';
-      var claim = root.querySelector(".raid-claim-btn"); if (claim) claim.onclick = function () { if (window.AuraView && AuraView.go) AuraView.go("shop"); };
+      var claim = root.querySelector(".raid-claim-btn"); if (claim) claim.onclick = function () { raidChrome(false); if (window.AuraView && AuraView.go) AuraView.go("shop"); };
     }
     function payout(result) {
       var cfg = window.AuraRaidSafety ? AuraRaidSafety.config((window.AuraApp && AuraApp.eco ? AuraApp.eco() : {}).raid || {}) : {};

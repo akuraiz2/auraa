@@ -45,4 +45,18 @@
 @keyframes raid-sparks{0%{opacity:1;box-shadow:0 0 0 0 var(--raid-accent)}100%{opacity:0;box-shadow:0 0 0 70px transparent}}@keyframes raid-damage{0%{opacity:0;transform:translateY(10px)}25%{opacity:1}100%{opacity:0;transform:translateY(-42px)}}
 @media(max-width:1000px){.raid-takeover .raid-live-grid{grid-template-columns:170px minmax(300px,1fr) 190px;gap:12px}.raid-takeover{padding:20px}.raid-results-takeover{padding:34px 5vw;gap:16px 24px}}
 @media(max-width:760px){.raid-takeover,.raid-results-takeover{position:relative;inset:auto;width:100%;min-height:100vh;padding:18px 14px}.raid-takeover .raid-live-grid{grid-template-columns:1fr;min-height:0}.raid-feed,.raid-leaderboard{min-height:0}.raid-boss-stage{min-height:350px}.raid-boss-stage .raid-arena{min-height:300px}.raid-action-dock{display:grid}.raid-results-takeover{display:block}.raid-results-takeover>*{margin-bottom:14px}.raid-team-stats{flex-wrap:wrap;gap:16px}}
-@media(prefers-reduced-motion:reduce){.raid-hit-sparks.is-live,.raid-damage-number.is-live{animation:none;opacity:1}.raid-takeover .raid-final-banner,.raid-takeover .raid-angry-banner{backdrop-filter:none}}
+/* v5.81 takeover chrome and HUD alignment */
+html[data-raid-active],html[data-raid-active] body{overflow:hidden}
+html[data-raid-active] .app-header,html[data-raid-active] .app-footer,html[data-raid-active] #fab-container,html[data-raid-active] #chat-fab,html[data-raid-active] #chat-panel,html[data-raid-active] #toast-stack,html[data-raid-active] .tour-ov,html[data-raid-active] .qg,html[data-raid-active] .floating-cloud-btn{display:none!important}
+html[data-raid-active] .raid-takeover,html[data-raid-active] .raid-results-takeover{font-family:Inter,sans-serif}
+html[data-raid-active] .raid-takeover h1,html[data-raid-active] .raid-takeover h2,html[data-raid-active] .raid-takeover h3,html[data-raid-active] .raid-results-takeover h1,html[data-raid-active] .raid-results-takeover h2,html[data-raid-active] .raid-results-takeover h3,html[data-raid-active] .raid-takeover b,html[data-raid-active] .raid-results-takeover b{font-family:Outfit,Inter,sans-serif}
+.raid-takeover{padding:20px 32px 18px}
+.raid-takeover .raid-live-head{margin-bottom:0}
+.raid-takeover .raid-live-head h2{margin-top:6px}
+.raid-takeover .raid-hp{width:100%;max-width:none;margin-top:12px}
+.raid-takeover .raid-live-grid{width:100%;max-width:none;grid-template-columns:220px minmax(0,1fr) 250px;gap:22px;min-height:calc(100vh - 256px)}
+.raid-takeover .raid-boss-stage{min-height:0}
+.raid-takeover .raid-boss-stage .raid-arena{min-height:0}
+.raid-takeover .raid-action-dock{width:100%;max-width:none;margin-top:12px}
+.raid-results-takeover{padding:38px 7vw}
+@media(max-width:1000px){.raid-takeover{padding:18px}.raid-takeover .raid-live-grid{grid-template-columns:180px minmax(0,1fr) 210px;gap:14px}}
