@@ -1,7 +1,7 @@
 const H = require('../harness/harness.cjs');
 const fs = require('fs');
 (async()=>{
- const h=await H.launch({dir:__dirname+'/../../dist',viewport:{width:1366,height:768}}); const p=h.page;
+ const h=await H.launch({dir:__dirname+'/../../dist',viewport:{width:1366,height:768},user:{me:'reaksa.heng@digitaldividedata.com',name:'Raid Admin',firstName:'Raid'}}); const p=h.page;
  await p.evaluate(()=>{document.querySelectorAll('.tour-ov,.qg').forEach(e=>e.remove());});
  await p.click('#tab-shop'); await p.waitForTimeout(500); await p.click('[data-cat="raid"]'); await p.waitForTimeout(500);
  if(!(await p.$('.raid-page'))) throw new Error('raid shop preview missing');
