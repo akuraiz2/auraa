@@ -11,5 +11,10 @@
     "test": "node tools/build.mjs && node tests/run.mjs",
     "release": "node tools/build.mjs && node tools/check.mjs && node tests/run.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
 }
