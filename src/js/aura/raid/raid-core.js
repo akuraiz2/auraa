@@ -19,6 +19,18 @@
   function releaseActive(id) { var r = activeRef(); return r && r.once ? r.once("value").then(function (s) { var x = s.val(); if (x && x.raidId === id) return r.remove(); }) : Promise.resolve(); }
     function inviteEmails() { var picked = Array.prototype.slice.call(document.querySelectorAll("[data-raid-invite]:checked")).map(function (x) { return String(x.value || "").toLowerCase(); }); var e = document.querySelector("[data-raid-invites]"); var backup = e ? e.value.split(",").map(function (x) { return x.trim().toLowerCase(); }) : []; return picked.concat(backup).filter(function (x, i, a) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x) && a.indexOf(x) === i; }).slice(0, 10); }
   function onlineTeammates() { var out = []; try { var now = Date.now(), users = window.__raidPresence || {}; Object.keys(users).forEach(function (e) { var p = users[e] || {}; if (e !== email() && now - Number(p.ts || 0) <= 300000) out.push({ email: e, name: p.name || e, pic: p.pic || "" }); }); } catch (e) { } return out; }
+  function presenceListener(onChange) {
+    try {
+      if (typeof db === "undefined" || !db.collection) return function () {};
+      var query = db.collection("chatPresence");
+      if (!query.onSnapshot) return function () {};
+      return query.onSnapshot(function (s) {
+        window.__raidPresence = {};
+        (s.docs || []).forEach(function (d) { window.__raidPresence[String(d.id).toLowerCase()] = d.data() || {}; });
+        if (onChange) onChange();
+      }, function () {});
+    } catch (e) { return function () {}; }
+  }
   function offline(root, text) { root.innerHTML = '<section class="raid-offline"><b>Raids are offline right now.</b><span>' + esc(text || "Try again later.") + '</span></section>'; }
   function bossCard(b, on) { return '<button type="button" class="raid-pick' + (on ? " on" : "") + ' raid-' + b.tone + '" data-raid-boss="' + esc(b.id) + '"><span class="raid-pick-art">' + b.art + '</span><span><b>' + esc(b.name) + '</b><small>' + esc(b.role) + '</small></span></button>'; }
   function shell(root, model) {
@@ -30,8 +42,9 @@
   }
   function mount(root) {
     if (!root) return;
-    var model = { boss: "storm", diff: "normal", practice: false }, timer = null;
-    try { if (typeof db !== "undefined" && db.collection) db.collection("chatPresence").get().then(function (s) { window.__raidPresence = {}; s.docs.forEach(function (d) { window.__raidPresence[String(d.id).toLowerCase()] = d.data() || {}; }); draw(); }).catch(function () { }); } catch (e) { }
+    var model = { boss: "storm", diff: "normal", practice: false }, timer = null, stopPresence = function () {};
+    function refreshPresence() { if (root.querySelector(".raid-lobby-page")) { shell(root, model); bind(); loadRooms(); } }
+    stopPresence = presenceListener(refreshPresence);
     function draw() { shell(root, model); bind(); loadRooms(); }
     function loadRooms() {
       var r = ref("raids"); if (!r) return offline(root.querySelector("[data-raid-open]"), "Realtime Database is not available in this build.");
