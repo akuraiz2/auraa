@@ -1,10 +1,11 @@
 # Aura changelog
 
-**Current release: v5.76** (15 Dec 2026). `CACHE_NAME = 'aura-app-20261215-v576'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
+**Current release: v5.79** (16 Dec 2026). `CACHE_NAME = 'aura-app-20261216-v579'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
 Add a row at the top of the table for every release. Keep each row to one or two lines.
 
 | Version | What changed |
 |---|---|
+| **5.79** | Word Ladder no-repeat fix: words are de-duplicated, the last words you played are remembered (also after leaving the ladder or reloading), so a word never comes twice in a row and small categories cycle through every word before repeating. Thin slots widen softly (same length any level, then one letter either side) instead of serving the same word. Safe fallbacks for broken storage and empty banks. Test p60. |
 | **5.78** | Daily Word W1 correction: Word Ladder players choose an offered category and difficulty, with saved cross-PC picks, step reset on change, and admin-set reward multipliers (Easy 100%, Medium 125%, Hard 150%, Mixed 120%). Daily team word remains shared and now shows category plus level. Admin controls now limit the Ladder menu. Test p36. Rules unchanged. |
 | **5.77** | Daily Word W1: reviewed category banks for General, Animals, Food, Cambodia, MCU & Movies, Sports, Tech and Work; deterministic category rotation with weekday/date/week controls; category chip, clue unlock and reward cost, fun facts after win/loss, retired-word handling, Word Ladder category/level filtering, and Control Center controls plus seven-day preview. Test p36. Rules unchanged. |
 | **5.76** | Comet Trail: trail length back to the first version (0.42 s, 16 points) so it follows the mouse tightly; colours now blend smoothly teal to violet to gold instead of three blocks; small twinkling stars with a soft glow spark off the trail as you move, plus the dust specks. Neon Glitch: ghost arrows more visible again (38%), the pointer itself 80%, scan flicks a little brighter. |
