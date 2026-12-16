@@ -50,7 +50,7 @@
           ".validate": "newData.isString() && newData.val() == (data.exists() ? data.val() : auth.uid)"
         },
         "state": {
-          ".write": "auth != null && (data.parent().child('host').val() == auth.uid || ((newData.val() == 'won' || newData.val() == 'lost') && data.parent().child('runner').val() == auth.uid && data.parent().child('runnerLeaseUntil').isNumber() && data.parent().child('runnerLeaseUntil').val() > now))",
+          ".write": "auth != null && ((data.parent().child('host').val() == auth.uid && newData.val() != 'won' && newData.val() != 'lost') || ((newData.val() == 'won' || newData.val() == 'lost') && data.parent().child('runner').val() == auth.uid && data.parent().child('runnerLeaseUntil').isNumber() && data.parent().child('runnerLeaseUntil').val() > now))",
           ".validate": "newData.isString() && (newData.val() == 'lobby' || newData.val() == 'countdown' || newData.val() == 'live' || newData.val() == 'won' || newData.val() == 'lost' || newData.val() == 'ended')"
         },
         "startAt": { ".write": "auth != null && data.parent().child('host').val() == auth.uid", ".validate": "newData.isNumber()" },
