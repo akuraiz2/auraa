@@ -33,7 +33,8 @@
       "$raidId": {
         ".read": "auth != null",
         ".write": "auth != null && !data.exists() && newData.child('host').val() == auth.uid && newData.child('state').val() == 'lobby'",
-        "runner": { ".write": "auth != null && (!data.exists() && newData.val() == auth.uid || data.val() == auth.uid)", ".validate": "newData.isString()" },
+        "runner": { ".write": "auth != null && ((!data.exists() && newData.val() == auth.uid) || (data.val() == auth.uid) || (data.parent().child('runnerLeaseUntil').isNumber() && data.parent().child('runnerLeaseUntil').val() <= now && newData.val() == auth.uid))", ".validate": "newData.isString()" },
+        "runnerLeaseUntil": { ".write": "auth != null && data.parent().child('runner').val() == auth.uid", ".validate": "newData.isNumber()" },
         "final": {
           ".read": "auth != null",
           ".write": "auth != null && data.parent().child('runner').val() == auth.uid && !data.exists()",
@@ -49,7 +50,7 @@
           ".validate": "newData.isString() && newData.val() == (data.exists() ? data.val() : auth.uid)"
         },
         "state": {
-          ".write": "auth != null && data.parent().child('host').val() == auth.uid",
+          ".write": "auth != null && (data.parent().child('host').val() == auth.uid || ((newData.val() == 'won' || newData.val() == 'lost') && data.parent().child('runner').val() == auth.uid && data.parent().child('runnerLeaseUntil').isNumber() && data.parent().child('runnerLeaseUntil').val() > now))",
           ".validate": "newData.isString() && (newData.val() == 'lobby' || newData.val() == 'countdown' || newData.val() == 'live' || newData.val() == 'won' || newData.val() == 'lost' || newData.val() == 'ended')"
         },
         "startAt": { ".write": "auth != null && data.parent().child('host').val() == auth.uid", ".validate": "newData.isNumber()" },

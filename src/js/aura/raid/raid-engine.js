@@ -9,6 +9,48 @@
   function leaderboard(data) { var p = data.players || {}; return Object.keys(p).slice(0, 4).map(function (id, i) { return '<li><span class="raid-avatar raid-avatar-' + i + '">' + esc(String(p[id].name || "Player").slice(0, 1).toUpperCase()) + '</span><span><b>' + esc(p[id].name || "Player") + '</b><small>' + (i ? "" : "You · ") + 'damage</small></span><strong>' + (i ? "8,420" : "12,860") + '</strong></li>'; }).join("") || '<li class="raid-empty-row">Waiting for teammates…</li>'; }
   function start(root, id, data) {
     var boss = bosses.find(function (x) { return x.id === data.boss; }) || bosses[0], mechanic = window.AuraRaidBosses ? AuraRaidBosses.state(boss.id, Object.keys(data.players || {}).length) : null, pending = 0, lastWrite = 0, dead = false, timer;
+    var selfId = me(), players = data.players || {};
+    function currentPlayers() {
+      var playersRef = ref("raids/" + id + "/players");
+      return playersRef && playersRef.once ? playersRef.once("value").then(function (snapshot) {
+        players = snapshot.val() || players || {};
+        return players;
+      }).catch(function () { return players || {}; }) : Promise.resolve(players || {});
+    }
+    function electRunner() {
+      var runnerRef = ref("raids/" + id + "/runner"), leaseRef = ref("raids/" + id + "/runnerLeaseUntil");
+      if (!runnerRef || !runnerRef.transaction) return Promise.resolve(false);
+      return Promise.all([
+        currentPlayers(),
+        runnerRef.once("value"),
+        leaseRef && leaseRef.once ? leaseRef.once("value") : Promise.resolve({ val: function () { return 0; } })
+      ]).then(function (values) {
+        var members = values[0], current = values[1].val(), leaseUntil = Number(values[2].val()) || 0;
+        if (current && leaseUntil > Date.now()) return current === selfId;
+        var ids = Object.keys(members).filter(function (playerId) {
+          return playerId !== current && members[playerId] && members[playerId].joinedAt;
+        }).sort(function (a, b) {
+          return Number(members[a].joinedAt) - Number(members[b].joinedAt) || a.localeCompare(b);
+        });
+        var candidate = ids[0] || selfId;
+        if (candidate !== selfId) return false;
+        return runnerRef.transaction(function (latest) {
+          return latest === current ? candidate : undefined;
+        }).then(function (result) {
+          if (!result || result.committed === false || result.snapshot.val() !== selfId) return false;
+          return leaseRef && leaseRef.set ? leaseRef.set(Date.now() + 10000).then(function () { return true; }) : true;
+        });
+      }).catch(function () { return false; });
+    }
+    function runnerLease(renew) {
+      var runnerRef = ref("raids/" + id + "/runner"), leaseRef = ref("raids/" + id + "/runnerLeaseUntil");
+      if (!runnerRef || !leaseRef) return Promise.resolve(false);
+      return Promise.all([runnerRef.once("value"), leaseRef.once("value")]).then(function (x) {
+        var valid = x[0].val() === selfId && Number(x[1].val()) > Date.now();
+        if (!valid || !renew || !leaseRef.set) return valid;
+        return leaseRef.set(Date.now() + 10000).then(function () { return true; });
+      }).catch(function () { return false; });
+    }
     var max = Number(data.maxHp) || 150000, end = Number(data.endAt) || Date.now() + 240000;
     function phaseMarkup(phase) { return '<span class="raid-phase-pill raid-phase-' + phase + '">' + (phase === "final" ? "FINAL PUSH" : phase === "angry" ? "ANGRY" : "CALM") + '</span>'; }
     function draw(hp, phase, seconds, note) {
@@ -39,8 +81,31 @@
     }
     function writeFinal(result) { var rootRef = ref("raids/" + id), finalRef = rootRef.child("final"); return rootRef.once("value").then(function (s) { var raid = s.val() || {}, hits = raid.hits || {}, players = raid.players || {}, snapshot = { state: result, at: Date.now(), players: {} }; Object.keys(players).forEach(function (playerId) { var h = hits[playerId] || {}, count = Number(h.n) || 0; snapshot.players[playerId] = { hits: count, dmg: Math.max(0, Number(h.dmg) || 0), eligible: !raid.practice && count >= Number((window.AuraApp && AuraApp.eco ? AuraApp.eco() : {}).raid && AuraApp.eco().raid.minHits || 10) }; }); return finalRef.transaction(function (existing) { return existing || snapshot; }); }); }
     function finish(result) { payout(result).then(function (x) { showResults(result, x.amount, x.message); }); }
-    function resolveState(next) { var r = ref("raids/" + id + "/state"); if (!r) return; retry(function () { return r.transaction(function (current) { current = current || "live"; return current === "live" || current === "countdown" ? next : undefined; }); }, 3, 120).then(function (x) { if (x && x.committed !== false) return writeFinal(next); }).then(function () { finish(next); }).catch(function () { }); }
-    function tick() { if (dead) return; write(); var now = Date.now(), seconds = Math.max(0, Math.ceil((end - now) / 1000)), hitsRef = ref("raids/" + id + "/hits"); if (!hitsRef || !hitsRef.once) { var offlineLive = root.querySelector(".raid-live-page"); if (offlineLive) { var offlineTime = root.querySelector("[data-raid-time]"); if (offlineTime) offlineTime.textContent = seconds + "s"; } return; } hitsRef.once("value").then(function (s) { if (dead) return; var all = s.val() || {}, sum = Object.keys(all).reduce(function (a, k) { return a + (Number(all[k] && all[k].dmg) || 0); }, 0), hp = Math.max(0, max - sum), ratio = hp / max, phase = ratio <= .1 ? "final" : ratio <= .5 ? "angry" : "calm", live = root.querySelector(".raid-live-page"); if (!live || live.getAttribute("data-raid-phase") !== phase) draw(hp, phase, seconds, phase === "final" ? "The core is exposed. Every hit counts." : phase === "angry" ? "The boss is enraged. Keep the team together." : boss.name + " is waiting. Hit the core."); else { var n = root.querySelector("[data-raid-hp]"), t = root.querySelector("[data-raid-time]"), bar = root.querySelector(".raid-hp em"); if (n) n.textContent = Math.round(hp).toLocaleString() + " / " + max.toLocaleString(); if (t) t.textContent = seconds + "s"; if (bar) bar.style.width = Math.max(0, ratio * 100) + "%"; } if (!seconds || !hp) { dead = true; clearInterval(timer); resolveState(hp ? "lost" : "won"); } }); }
+    function resolveState(next) {
+      runnerLease(true)
+        .then(function (ok) { return ok ? true : electRunner(); })
+        .then(function (ok) {
+          if (!ok) throw new Error("runner unavailable");
+          var r = ref("raids/" + id + "/state");
+          if (!r) throw new Error("raid unavailable");
+          return retry(function () {
+            return r.transaction(function (current) {
+              current = current || "live";
+              return current === "live" || current === "countdown" ? next : undefined;
+            });
+          }, 3, 120);
+        })
+        .then(function (stateResult) {
+          if (!stateResult || stateResult.committed === false) throw new Error("terminal state was not committed");
+          return writeFinal(next);
+        })
+        .then(function (finalResult) {
+          if (!finalResult || finalResult.committed === false) throw new Error("final snapshot was not committed");
+          finish(next);
+        })
+        .catch(function () { });
+    }
+    function tick() { if (dead) return; write(); var now = Date.now(), seconds = Math.max(0, Math.ceil((end - now) / 1000)), hitsRef = ref("raids/" + id + "/hits"); runnerLease(true).then(function (hasLease) { if (!hasLease) electRunner(); }); if (!hitsRef || !hitsRef.once) { var offlineLive = root.querySelector(".raid-live-page"); if (offlineLive) { var offlineTime = root.querySelector("[data-raid-time]"); if (offlineTime) offlineTime.textContent = seconds + "s"; } return; } hitsRef.once("value").then(function (s) { if (dead) return; var all = s.val() || {}, sum = Object.keys(all).reduce(function (a, k) { return a + (Number(all[k] && all[k].dmg) || 0); }, 0), hp = Math.max(0, max - sum), ratio = hp / max, phase = ratio <= .1 ? "final" : ratio <= .5 ? "angry" : "calm", live = root.querySelector(".raid-live-page"); if (!live || live.getAttribute("data-raid-phase") !== phase) draw(hp, phase, seconds, phase === "final" ? "The core is exposed. Every hit counts." : phase === "angry" ? "The boss is enraged. Keep the team together." : boss.name + " is waiting. Hit the core."); else { var n = root.querySelector("[data-raid-hp]"), t = root.querySelector("[data-raid-time]"), bar = root.querySelector(".raid-hp em"); if (n) n.textContent = Math.round(hp).toLocaleString() + " / " + max.toLocaleString(); if (t) t.textContent = seconds + "s"; if (bar) bar.style.width = Math.max(0, ratio * 100) + "%"; } if (!seconds || !hp) { dead = true; clearInterval(timer); resolveState(hp ? "lost" : "won"); } }); }
     draw(max, "calm", Math.ceil((end - Date.now()) / 1000), boss.name + " is waiting. Hit the core."); timer = setInterval(tick, 500); tick();
   }
   window.AuraRaidEngine = { start: start };

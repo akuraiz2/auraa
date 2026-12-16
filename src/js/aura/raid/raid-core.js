@@ -64,7 +64,7 @@
       var c = cfg(), r = ref("raids"); if (!r || c.enabled === false) return offline(root, "Team Raid is paused right now.");
       var id = "raid_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7), now = Date.now();
       var boss = BOSS.find(function (x) { return x.id === m.boss; }) || BOSS[0], emails = inviteEmails(), expiresAt = now + (Number(c.inviteExpiryMs) || DEFAULT.inviteExpiryMs);
-      var data = { host: uid(), runner: uid(), hostName: name(), boss: boss.id, diff: m.diff, privacy: emails.length ? "invite" : "team", invited: {}, practice: !!m.practice, state: "lobby", createdAt: now, seed: now % 2147483647, inviteExpiresAt: expiresAt, players: {} };
+      var data = { host: uid(), runner: uid(), runnerLeaseUntil: now + 10000, hostName: name(), boss: boss.id, diff: m.diff, privacy: emails.length ? "invite" : "team", invited: {}, practice: !!m.practice, state: "lobby", createdAt: now, seed: now % 2147483647, inviteExpiresAt: expiresAt, players: {} };
       data.players[uid()] = { name: name(), ready: true, joinedAt: now, ping: 0 };
       emails.forEach(function (email) { data.invited[email.replace(/[^a-z0-9_-]/gi, "_")] = { email: email, expiresAt: expiresAt, status: "pending" }; });
       claimActive(id, now).then(function (ok) { if (!ok) throw new Error("active raid exists"); return r.child(id).set(data); }).then(function () { emails.forEach(function (email) { notifyInvite(email, id, boss.name, expiresAt); }); renderRoom(root, id, data); }).catch(function (e) { offline(root, e && e.message === "active raid exists" ? "You already have an active raid. Finish it before hosting another." : "Could not create the raid."); });

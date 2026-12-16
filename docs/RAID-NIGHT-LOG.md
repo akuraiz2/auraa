@@ -52,6 +52,10 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 
 - `2026-12-16` — live invite slice: replaced the one-shot `chatPresence.get()` read with a Firestore `onSnapshot` listener and lobby-only rerender. `npm run check` and `p70-team-raid-r0.cjs` passed with no captured errors. Runner election, final snapshot authority, and emulator verification remain open.
 
+- `2026-12-16` — presence regression: `p73-raid-presence.cjs` passed on the fake Firestore harness. It seeded Chenda offline, added a fresh presence document, and confirmed the invite picker changed without a manual refresh. Real Firebase remains untested.
+
+- `2026-12-16` — runner slice: engine now refreshes player membership, renews the 10-second lease during live ticks, elects the next lowest `joinedAt` player after expiry, preserves the existing `endAt`, and only finishes after committed terminal state plus final snapshot. Local RTDB rules now permit an expired-lease replacement to claim `runner`, permit lease renewal by the current runner, and permit only the valid leased runner to write `won`/`lost`. Rules remain unpublished.
+
 
 - Decision: keep the supplied boss SVGs inline and use CSS arenas, overlays, and state treatments. No new libraries.
 - Added four local boss art modules under `src/js/aura/raid/`.
