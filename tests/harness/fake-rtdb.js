@@ -39,6 +39,14 @@
   Ref.prototype.off = function (ev, cb) { for (let i = listeners.length - 1; i >= 0; i--) if (listeners[i].p === this.p && (!cb || listeners[i].cb === cb)) { listeners[i].dead = true; listeners.splice(i, 1); } };
   Ref.prototype.update = function (v) { return write({ t: "update", p: this.p, v: v }); };
   Ref.prototype.set = function (v) { return write({ t: "set", p: this.p, v: v }); };
+  Ref.prototype.transaction = function (fn) {
+    var self = this;
+    return self.once("value").then(function (s) {
+      var next = fn(s.val());
+      if (next === undefined) return { committed: false, snapshot: s };
+      return write({ t: "set", p: self.p, v: next }).then(function () { return { committed: true, snapshot: snap(self.key, next) }; });
+    });
+  };
   Ref.prototype.remove = function () { return write({ t: "set", p: this.p, v: null }); };
   const db = { ref: function (p) { return new Ref(p || ""); }, goOffline: function () { window.__rtdbNet(false); }, goOnline: function () { window.__rtdbNet(true); } };
   fb.database = function () { return db; };
