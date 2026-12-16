@@ -42,6 +42,8 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 
 - `2026-12-16` — boss interaction slice: added distinct Storm/Inferno/Void/Frost prompts, heat venting, eye-open stop state, and shared Frost shard progress. Added timed mechanic markers for Lightning Lock, heat, gaze windows, and core exposure. Build/check and R0 smoke passed with no console errors. This is not yet the complete R3–R5 production loop: shared mechanic persistence, attack consequences, runner ownership, and boss-specific tests remain open.
 
+- `2026-12-16` — results/payout slice: added visible won/lost results, practice and minimum-hit gates, once-per-raid Firestore transaction, daily count/cap checks, configured reward bounds, and no-reward messaging. Build/check and R0 smoke passed with no console errors. Dedicated payout, duplicate-claim, reload, and fresh-hit integration tests remain open.
+
 ## 2026-12-16 — R0 browser verification and authority pass
 
 - Decision: keep the supplied boss SVGs inline and use CSS arenas, overlays, and state treatments. No new libraries.

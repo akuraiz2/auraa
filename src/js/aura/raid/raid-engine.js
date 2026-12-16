@@ -16,10 +16,20 @@
       if (!r) { pending += n; return; }
       retry(function () { return r.transaction(function (x) { x = x || {}; return { dmg: (Number(x.dmg) || 0) + n, n: (Number(x.n) || 0) + Math.max(1, Math.round(n / 100)), t: Date.now(), lastHitAt: Date.now() }; }).then(function (result) { if (!result || result.committed === false) throw new Error("hit transaction was not committed"); }); }, 3, 120).catch(function () { pending += n; lastWrite = 0; var f = root.querySelector(".raid-feed p"); if (f) f.textContent = "Connection lost — your hit is queued and will retry."; });
     }
+    function showResults(result, amount, message) { root.innerHTML = '<section class="raid-live-page raid-results-page raid-' + boss.tone + '"><header class="raid-live-head"><div><span class="raid-eyebrow">TEAM RAID / RESULTS</span><h2>' + esc(result === "won" ? "The core is broken." : result === "lost" ? "The line held." : "Raid ended") + '</h2><p>' + esc(message) + '</p></div><div class="raid-live-stats"><b>' + (amount > 0 ? "+" + amount.toLocaleString() : "0") + '</b><small>Aura</small></div></header><div class="raid-results-card"><b>' + esc(amount > 0 ? "Reward added once." : "No reward this time.") + '</b><p>Practice rooms, low-hit runs, and duplicate claims never pay twice.</p></div></section>'; }
+    function payout(result) {
+      var cfg = window.AuraRaidSafety ? AuraRaidSafety.config((window.AuraApp && AuraApp.eco ? AuraApp.eco() : {}).raid || {}) : {}, h = data.hits && data.hits[me()] || {}, hits = Number(h.n) || 0;
+      if (data.practice) return Promise.resolve({ amount: 0, message: "Practice room complete. No Aura was paid." });
+      if (hits < Number(cfg.minHits || 10)) return Promise.resolve({ amount: 0, message: "You need more hits to qualify for Aura." });
+      if (typeof db === "undefined" || !window.state || !state.user) return Promise.resolve({ amount: 0, message: "Results saved. Aura payout is unavailable offline." });
+      var key = "raid:" + id, userRef = db.collection("users").doc(String(state.user.email || "").toLowerCase());
+      return db.runTransaction(function (tx) { return tx.get(userRef).then(function (snap) { var x = snap.exists ? snap.data() : {}, paid = Object.assign({}, x.raidPayouts || {}), day = new Date().toISOString().slice(0, 10), daily = Object.assign({}, x.raidDaily || {}); if (paid[key]) return 0; daily = daily.day === day ? daily : { day: day, amount: 0, count: 0 }; if (Number(daily.count) >= Number(cfg.paidPerDay || 3)) return 0; var want = result === "won" ? Number(cfg.winChest || 0) : Math.round(Number(cfg.winChest || 0) * Number(cfg.lossRate || 0)); var amount = Math.max(0, Math.min(want, Number(cfg.maxPayout || want), Number(cfg.dailyCap || want) - Number(daily.amount || 0))); paid[key] = Date.now(); daily.amount = Number(daily.amount || 0) + amount; daily.count = Number(daily.count || 0) + 1; tx.set(userRef, { aura: (Number(x.aura) || 0) + amount, raidPayouts: paid, raidDaily: daily }, { merge: true }); return amount; }); }).then(function (amount) { return { amount: Number(amount) || 0, message: Number(amount) ? "Your reward was added to Aura." : "No payout available: daily limit or duplicate result." }; }).catch(function () { return { amount: 0, message: "Results saved. Payout could not be confirmed." }; });
+    }
     function resolveState(next) {
       var r = ref("raids/" + id + "/state"); if (!r) return;
-      retry(function () { return r.transaction(function (current) { current = current || "live"; return current === "live" || current === "countdown" ? next : undefined; }); }, 3, 120).catch(function () { });
+      retry(function () { return r.transaction(function (current) { current = current || "live"; return current === "live" || current === "countdown" ? next : undefined; }); }, 3, 120).then(function (x) { if (x && x.committed !== false) finish(next); }).catch(function () { });
     }
+    function finish(result) { payout(result).then(function (x) { showResults(result, x.amount, x.message); }); }
     function mechanicTick() {
       if (dead || !mechanic) return;
       var now = Date.now(), age = now - Number(data.startAt || now), fields = mechanic.fields || {}, note = root.querySelector(".raid-feed p"), marker = root.querySelector("[data-raid-chain]");
