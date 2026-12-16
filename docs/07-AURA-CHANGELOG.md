@@ -1,10 +1,11 @@
 # Aura changelog
 
-**Current release: v5.79** (16 Dec 2026). `CACHE_NAME = 'aura-app-20261216-v579'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
+**Current release: v5.80** (16 Dec 2026). `CACHE_NAME = 'aura-app-20261216-v580'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
 Add a row at the top of the table for every release. Keep each row to one or two lines.
 
 | Version | What changed |
 |---|---|
+| **5.80** | Neon Glitch trail back to its original v5.73 look (ghost arrows every 3rd point at 70%, wider jitter, scan line). New click "Orbit dots+": two counter-spinning pink/cyan pixel rings, a soft split ring and a short flash, smooth ease-out, about 0.6 s, under 70 px. Word bank grows from 160 to 534 reviewed words (each with clue and fact), and difficulty is now set by the word itself (short and plain = Easy, long or tricky = Hard), so Medium and Hard ladders have real words. |
 | **5.79** | Word Ladder no-repeat fix: words are de-duplicated, the last words you played are remembered (also after leaving the ladder or reloading), so a word never comes twice in a row and small categories cycle through every word before repeating. Thin slots widen softly (same length any level, then one letter either side) instead of serving the same word. Safe fallbacks for broken storage and empty banks. Test p60. |
 | **5.78** | Daily Word W1 correction: Word Ladder players choose an offered category and difficulty, with saved cross-PC picks, step reset on change, and admin-set reward multipliers (Easy 100%, Medium 125%, Hard 150%, Mixed 120%). Daily team word remains shared and now shows category plus level. Admin controls now limit the Ladder menu. Test p36. Rules unchanged. |
 | **5.77** | Daily Word W1: reviewed category banks for General, Animals, Food, Cambodia, MCU & Movies, Sports, Tech and Work; deterministic category rotation with weekday/date/week controls; category chip, clue unlock and reward cost, fun facts after win/loss, retired-word handling, Word Ladder category/level filtering, and Control Center controls plus seven-day preview. Test p36. Rules unchanged. |
