@@ -1,10 +1,10 @@
 /* Team Raid R0 art registry. SVGs are local reviewed art refs; no runtime fetches. */
 (function () {
   var bosses = [
-    { id: "storm", name: "Storm Titan", role: "Skybreaker", tone: "storm", art: RAID_STORM_TITAN, rule: "Break the storm core before the next lightning cycle." },
-    { id: "inferno", name: "Inferno Guardian", role: "Ashbound", tone: "inferno", art: RAID_INFERNO_GUARDIAN, rule: "Spread out when the arena ignites; regroup for the break." },
-    { id: "void", name: "Void Kraken", role: "Deepwatcher", tone: "void", art: RAID_VOID_KRAKEN, rule: "Watch the eye. The safe lane changes after every pulse." },
-    { id: "frost", name: "Frost Guardian", role: "White Sentinel", tone: "frost", art: RAID_FROST_GUARDIAN, rule: "Keep pressure on the frost shell or the arena freezes over." }
+    { id: "storm", name: "Storm Titan", role: "Skybreaker", tone: "storm", art: RAID_STORM_TITAN, rule: "Hit it. When a word lights up on its core, type it. The first 3 people crit ×10. Frozen teammate? Click their face to free them. You both get ×2 for 5 s. Hit together to build a Thunder Chain." },
+    { id: "inferno", name: "Inferno Guardian", role: "Ashbound", tone: "inferno", art: RAID_INFERNO_GUARDIAN, rule: "Hitting heats you up. Keep your heat in the orange zone for ×2 damage. Red = overheat, you can't hit for 3 s. When its mask glows and the bar fills, type the shield word before it ends. Click falling embers to throw them back." },
+    { id: "void", name: "Void Kraken", role: "Deepwatcher", tone: "void", art: RAID_VOID_KRAKEN, rule: "Hit only when the eye is closed. Eye open = STOP. Hits while it watches heal it. Tentacles cover your screen: click each one 3 times to tear it off. If the eye picks you, don't click for 5 s. Everyone else hits ×2." },
+    { id: "frost", name: "Frost Guardian", role: "White Sentinel", tone: "frost", art: RAID_FROST_GUARDIAN, rule: "Its 4 ice shards block your hits. Click the flying shards to break them. All 4 broken = the core opens: ×3 damage for 10 s. Frost on your screen? Type the thaw word to clear it." }
   ];
   var esc0 = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
   function arena(b, state, overlay) {

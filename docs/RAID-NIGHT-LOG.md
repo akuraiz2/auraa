@@ -48,6 +48,8 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 
 - `2026-12-16` — final code-review-and-quality pass: three blockers remain. (1) payout eligibility still trusts client-writable RTDB hit totals; (2) `/raidActive/{uid}` has no matching local RTDB rule, so real Firebase host/join claims are denied; (3) terminal state and payout lack a trusted runner/server-owned eligibility snapshot. Do not deploy or publish rules until these are fixed. The branch is intentionally not production-complete.
 
+- `2026-12-16` — follow-up blocker review: visual and smoke checks passed, but four authority/test blockers remain. The final-player rules path does not reliably resolve the raid hit record; runner handover/election is not implemented; the online invite picker is a one-shot stale read; and `p71-team-raid-final.cjs` injects visual states instead of exercising live terminal transitions, final snapshot writes, and payout. Do not deploy or publish the rules.
+
 ## 2026-12-16 — R0 browser verification and authority pass
 
 - Decision: keep the supplied boss SVGs inline and use CSS arenas, overlays, and state treatments. No new libraries.

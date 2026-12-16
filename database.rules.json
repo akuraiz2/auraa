@@ -22,10 +22,28 @@
         "$other": { ".validate": false }
       }
     },
+    "raidActive": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        ".validate": "newData.hasChildren(['raidId','expiresAt']) && newData.child('raidId').isString() && newData.child('expiresAt').isNumber()"
+      }
+    },
     "raids": {
       "$raidId": {
         ".read": "auth != null",
         ".write": "auth != null && !data.exists() && newData.child('host').val() == auth.uid && newData.child('state').val() == 'lobby'",
+        "runner": { ".write": "auth != null && (!data.exists() && newData.val() == auth.uid || data.val() == auth.uid)", ".validate": "newData.isString()" },
+        "final": {
+          ".read": "auth != null",
+          ".write": "auth != null && data.parent().child('runner').val() == auth.uid && !data.exists()",
+          ".validate": "newData.hasChildren(['state','at','players']) && (newData.child('state').val() == 'won' || newData.child('state').val() == 'lost') && newData.child('at').isNumber()"
+          ,"players": {
+            "$uid": {
+              ".validate": "newData.hasChildren(['hits','dmg','eligible']) && newData.child('hits').isNumber() && newData.child('dmg').isNumber() && newData.child('hits').val() == data.parent().parent().parent().child('hits').child($uid).child('n').val() && newData.child('dmg').val() == data.parent().parent().parent().child('hits').child($uid).child('dmg').val() && (!newData.child('eligible').val() || newData.child('hits').val() >= 1)"
+            }
+          }
+        },
         "host": {
           ".write": "auth != null && ((!data.exists() && newData.val() == auth.uid) || (data.exists() && data.val() == auth.uid))",
           ".validate": "newData.isString() && newData.val() == (data.exists() ? data.val() : auth.uid)"
@@ -46,7 +64,7 @@
         "hits": {
           "$uid": {
             ".write": "auth != null && $uid == auth.uid && data.parent().parent().child('state').val() == 'live'",
-            ".validate": "newData.hasChildren(['dmg','n','t']) && newData.child('dmg').isNumber() && newData.child('dmg').val() >= 0 && newData.child('dmg').val() <= 1000000 && newData.child('t').isNumber()"
+            ".validate": "newData.hasChildren(['dmg','n','t']) && newData.child('dmg').isNumber() && newData.child('dmg').val() >= 0 && newData.child('dmg').val() <= 1000000 && newData.child('n').isNumber() && newData.child('n').val() >= 0 && (!data.exists() || newData.child('dmg').val() <= data.child('dmg').val() + 5000) && (!data.exists() || newData.child('n').val() <= data.child('n').val() + 50) && (!data.exists() || newData.child('t').val() >= data.child('t').val() + 400) && newData.child('t').isNumber()"
           }
         },
         "invited": {
