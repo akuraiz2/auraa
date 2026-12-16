@@ -59,7 +59,8 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 - `2026-12-16` — handover verification limitation: the current fake browser harness does not expose the compat RTDB accessor used by the Raid page (`firebase.database()` / `firebase.app()`), so a browser-level disconnect/election regression cannot run honestly in this checkout. The engine fails closed when the adapter is unavailable. Handover remains untested in the fake browser; do not call it production verified until the harness adapter is fixed or an emulator test is added.
 
 
-- Decision: keep the supplied boss SVGs inline and use CSS arenas, overlays, and state treatments. No new libraries.
+- `2026-12-17` — visual Step 1 shell: Raid live/results now set `data-raid-active`, hide the app header/footer, FAB, chat, toast stack, tour overlays and cloud buttons, then restore chrome from the Claim exit. The live HUD uses full-width HP framing, separates phase/timer metadata, and enforces Outfit display text with Inter body copy. `npm run check` and `p70-team-raid-r0.cjs` passed. Fresh real-play side-by-side comparisons remain blocked by the existing injected-state `p72` driver and are not claimed as verified.
+
 - Added four local boss art modules under `src/js/aura/raid/`.
 - Added Team Raid to the Shop play menu.
 - Added an admin-only Raid Preview tab with Calm, Angry, and Break cards for all four bosses.
