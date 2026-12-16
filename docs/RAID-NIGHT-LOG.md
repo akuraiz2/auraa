@@ -20,7 +20,10 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 - Screenshots: **not produced**. The unauthenticated page was not a valid Raid preview, and no misleading screenshot was saved.
 - Real Firebase: **untested and untouched**. `database.rules.json` is local only and was not published. No Firestore rules changed.
 
-## Commits
+- `p70-team-raid-r0.cjs`: passed after installing Playwright and Chromium. Admin fixture screenshots were produced at `tests/output/p70/01-raid-desktop.png`, `02-raid-phone.png`, and `03-admin-raid.png`; counts were 4 boss cards, 12 state tiles, 8 overlays, and 12 SVGs with no captured console errors.
+- Authority phase: `npm run check`, `p42-raid-safety.cjs`, and `git diff --check` passed. `raid-engine.js` now retries failed hit transactions, restores pending damage after failure, and guards terminal state transitions with RTDB transactions. The fake RTDB now exposes the transaction surface.
+- Review: code-review-and-quality was run against the authority diff. The implementation is committed as `7320d0c`; a dedicated concurrency regression remains open because the fake transaction model is not yet interleaving-safe.
+
 
 - `bbeb067` — R0 art preview
 - `392376e` — R1 host lobby
@@ -30,7 +33,10 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 - `cb0bc00` — safety guards
 - `2030afa` — lobby mount/test fixes
 
-## 2026-12-16 — R0 art port
+- `2026-12-16` — `04b66f9` — R0 smoke fix: use the admin fixture so the harness can reach the Admin Raid Preview.
+- `2026-12-16` — `7320d0c` — shared authority: retry-safe RTDB hit transactions and guarded terminal state transitions.
+
+## 2026-12-16 — R0 browser verification and authority pass
 
 - Decision: keep the supplied boss SVGs inline and use CSS arenas, overlays, and state treatments. No new libraries.
 - Added four local boss art modules under `src/js/aura/raid/`.
