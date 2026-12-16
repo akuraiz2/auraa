@@ -45,10 +45,10 @@
         function trail(now) {
           const n = pts.length; if (!n) return; const h = pts[n - 1];
           if (kind === "x_glitch") {
-            for (let i = 0; i < n - 1; i += 5) { const p = pts[i], k = (i + 1) / n, jit = (Math.random() < .15 ? (Math.random() - .5) * 8 : 0); arrow(p.x + jit, p.y, -2, "255,42,109", k * .38); arrow(p.x + jit, p.y, 2, "45,226,230", k * .38); }   // v5.75: faint ghosts so the real cursor stays clear
-            if (Math.random() < .2) { cx.fillStyle = "rgba(45,226,230,.45)"; cx.fillRect(h.x - 30, h.y + (Math.random() - .5) * 24, 60, 1); }
+            for (let i = 0; i < n - 1; i += 3) { const p = pts[i], k = (i + 1) / n, jit = (Math.random() < .25 ? (Math.random() - .5) * 14 : 0); arrow(p.x + jit, p.y, -3, "255,42,109", k * .7); arrow(p.x + jit, p.y, 3, "45,226,230", k * .7); }   // v5.80: original v5.73 ghost trail restored
+            if (Math.random() < .3) { cx.fillStyle = "rgba(45,226,230,.55)"; cx.fillRect(h.x - 40, h.y + (Math.random() - .5) * 30, 80, 2); }
             cx.globalCompositeOperation = "lighter"; glow("45,226,230", h.x, h.y, 16, .5); cx.globalCompositeOperation = "source-over";
-            arrow(h.x, h.y, -1.5, "255,42,109", .8); arrow(h.x, h.y, 1.5, "45,226,230", .8);
+            arrow(h.x, h.y, -2, "255,42,109", .95); arrow(h.x, h.y, 2, "45,226,230", .95);
           } else if (kind === "x_void") {
             for (let i = 1; i < n; i++) { const p = pts[i], k = i / n; cx.fillStyle = "rgba(10,2,24," + (k * .8).toFixed(2) + ")"; cx.beginPath(); cx.arc(p.x, p.y, 2 + k * 8, 0, 6.283); cx.fill(); }
             cx.globalCompositeOperation = "lighter"; glow("155,92,255", h.x, h.y, 30, .75); cx.globalCompositeOperation = "source-over";
@@ -93,14 +93,17 @@
             const f = fx[i], p = (now - f.t) / 900; if (p >= 1) { fx.splice(i, 1); continue; }
             cx.globalCompositeOperation = "lighter";
             if (f.k === "x_glitch") {
-              // v5.75 Orbit dots: 12 pink/blue pixels spin round the click, widen, then drift out in a spiral. About 0.7 s, under 60 px.
-              const pp = Math.min(1, p * 1.3), sq = function (x, y, z, col, al) { cx.fillStyle = "rgba(" + col + "," + Math.max(0, al).toFixed(3) + ")"; cx.fillRect(Math.round(x / 2) * 2 - z / 2, Math.round(y / 2) * 2 - z / 2, z, z); };
-              if (pp < 1) for (let j = 0; j < 12; j++) {
-                const t = j / 12 * 6.283 + pp * 7 + f.rot, r = pp < .55 ? 6 + pp / .55 * 14 : 20 + Math.pow((pp - .55) / .45, 1.6) * 40, al = pp < .55 ? 1 : 1 - (pp - .55) / .45;
-                sq(f.x + Math.cos(t) * r, f.y + Math.sin(t) * r, j % 3 ? 2 : 3, j % 2 ? "45,226,230" : "255,42,109", al);
-                if (pp > .55) sq(f.x + Math.cos(t - .25) * (r - 5), f.y + Math.sin(t - .25) * (r - 5), 2, "255,255,255", al * .4);
+              // v5.80 Orbit dots+: two counter-spinning pixel rings, a soft pink/cyan split ring and a short flash. Smooth ease-out, about 0.85 s, under 70 px.
+              const pp = Math.min(1, p * 1.06), ease = 1 - Math.pow(1 - pp, 3), fade = pp < .5 ? 1 : 1 - Math.pow((pp - .5) / .5, 1.4);
+              const sq = function (x, y, z, col, al) { cx.fillStyle = "rgba(" + col + "," + Math.max(0, al).toFixed(3) + ")"; cx.fillRect(x - z / 2, y - z / 2, z, z); };
+              if (pp < 1) {
+                for (let j = 0; j < 12; j++) { const t = j / 12 * 6.283 + ease * 4.2 + f.rot, r = 7 + ease * 44; sq(f.x + Math.cos(t) * r, f.y + Math.sin(t) * r, j % 3 ? 2.5 : 3.5, j % 2 ? "45,226,230" : "255,42,109", fade); sq(f.x + Math.cos(t - .18) * (r - 4), f.y + Math.sin(t - .18) * (r - 4), 1.6, "255,255,255", fade * .35); }
+                for (let j = 0; j < 8; j++) { const t = -(j / 8 * 6.283 + ease * 3) - f.rot, r = 4 + ease * 24; sq(f.x + Math.cos(t) * r, f.y + Math.sin(t) * r, 2, j % 2 ? "255,42,109" : "45,226,230", fade * .8); }
+                const rr = 6 + ease * 56, ra = .45 * fade; cx.lineWidth = 1.2;
+                cx.strokeStyle = "rgba(255,42,109," + ra.toFixed(3) + ")"; cx.beginPath(); cx.arc(f.x - 1.5, f.y, rr, 0, 6.283); cx.stroke();
+                cx.strokeStyle = "rgba(45,226,230," + ra.toFixed(3) + ")"; cx.beginPath(); cx.arc(f.x + 1.5, f.y, rr, 0, 6.283); cx.stroke();
               }
-              if (pp < .3) { sq(f.x, f.y, 4, "255,255,255", 1 - pp / .3); glow("45,226,230", f.x, f.y, 12, .45 * (1 - pp / .3)); }
+              if (pp < .35) { const k = 1 - pp / .35; sq(f.x, f.y, 3 + 3 * k, "255,255,255", k); glow("45,226,230", f.x, f.y, 14 + 8 * (1 - k), .5 * k); }
             } else if (f.k === "x_void") {
               if (p < .45) { const r = 14 * Math.sin(p / .45 * 3.1416); glow("155,92,255", f.x, f.y, 60, .7); cx.globalCompositeOperation = "source-over"; cx.fillStyle = "#000"; cx.beginPath(); cx.arc(f.x, f.y, r + 2, 0, 6.283); cx.fill(); cx.globalCompositeOperation = "lighter"; }
               else { const k = (p - .45) / .55; cx.strokeStyle = "rgba(196,160,255," + (1 - k).toFixed(2) + ")"; cx.lineWidth = 3 * (1 - k) + .5; cx.beginPath(); cx.arc(f.x, f.y, 10 + k * 170, 0, 6.283); cx.stroke(); cx.strokeStyle = "rgba(255,122,217," + (.6 * (1 - k)).toFixed(2) + ")"; cx.beginPath(); cx.arc(f.x, f.y, 6 + k * 110, 0, 6.283); cx.stroke(); glow("139,92,246", f.x, f.y, 70, (1 - k) * .6); }

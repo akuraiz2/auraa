@@ -44,15 +44,41 @@
       // v5.73 Word Ladder: every win in a row makes the next word one letter longer (4 to 8) and adds +10% reward per step. A loss goes back to 4 letters.
       function wdLadderLen(step) { return Math.min(8, 4 + step); }
       function wdPlayerPick() { const g = gmToday(), cat = WD_LADDER_CATS.indexOf(g.weCat) >= 0 ? g.weCat : "all", level = WD_LADDER_LEVELS.indexOf(g.weLevel) >= 0 ? g.weLevel : WD_LADDER_DEFAULT; return { cat: cat, level: level }; }
+      // v5.77 ladder picker: unique words, widen softly when a slot is small, remember recent words so nothing repeats back to back (also across reloads).
+      const WD_LADDER_MIN = 6, WD_SEEN_KEY = "aura.ladderSeen", WD_SEEN_MAX = 80;
+      function wdWordOK(x) { return !!(x && typeof x.w === "string" && /^[A-Z]{4,8}$/.test(x.w) && !WD_RETIRED[x.w]); }
+      function wdUniq(arr) { const seen = {}, out = []; for (let i = 0; i < arr.length; i++) { const x = arr[i]; if (wdWordOK(x) && !seen[x.w]) { seen[x.w] = 1; out.push(x.w); } } return out; }
       function wdLadderPool(len, pick) {
-        const cats = pick.cat === "all" ? WD_LADDER_CATS : [pick.cat], all = cats.reduce(function (a, c) { return a.concat(WD_BANK.categories[c] || []); }, []).concat(WD_BANK.categories.General || []), level = pick.level;
-        for (let d = 0; d < 5; d++) { const a = all.filter(function (x) { return x && (x.w.length === len - d || x.w.length === len + d); }).filter(function (x) { return !WD_RETIRED[x.w] && wdLevelOK(x, level); }); if (a.length) return a.map(function (x) { return x.w; }); }
-        return all.filter(function (x) { return x && !WD_RETIRED[x.w]; }).map(function (x) { return x.w; });
+        const cats = pick.cat === "all" ? WD_LADDER_CATS : [pick.cat], base = cats.reduce(function (a, c) { return a.concat(WD_BANK.categories[c] || []); }, []), wide = base.concat(pick.cat === "all" ? (WD_BANK.categories.General || []) : []), level = pick.level;
+        const tiers = [[base, 0, true], [base, 0, false], [base, 1, true], [base, 1, false], [wide, 1, false], [wide, 2, false], [wide, 4, false]];
+        let best = [];
+        for (let t = 0; t < tiers.length; t++) {
+          const src = tiers[t][0], d = tiers[t][1], lv = tiers[t][2], a = wdUniq(src.filter(function (x) { return x && x.w && Math.abs(x.w.length - len) <= d && (!lv || wdLevelOK(x, level)); }));
+          if (a.length >= WD_LADDER_MIN) return a;
+          if (a.length > best.length) best = a;
+        }
+        if (best.length) return best;
+        const any = wdUniq(wide.concat(WD_BANK.all || []));
+        return any.length ? any : WD_FALLBACK.filter(function (w) { return /^[A-Z]{4,8}$/.test(w); });
+      }
+      function wdSeenGet() { try { const a = JSON.parse(localStorage.getItem(WD_SEEN_KEY) || "[]"); if (Array.isArray(a)) return a.filter(function (x) { return typeof x === "string"; }).slice(-WD_SEEN_MAX); } catch (e) { } return Array.isArray(wd.seen) ? wd.seen.slice(-WD_SEEN_MAX) : []; }
+      function wdSeenAdd(w) { const a = wdSeenGet().filter(function (x) { return x !== w; }); a.push(w); wd.seen = a.slice(-WD_SEEN_MAX); try { localStorage.setItem(WD_SEEN_KEY, JSON.stringify(wd.seen)); } catch (e) { } }
+      function wdRand(n) { try { if (window.crypto && crypto.getRandomValues) { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] % n; } } catch (e) { } return Math.floor(Math.random() * n); }
+      function wdLadderPickWord(P, prev, today) {
+        if (!P || !P.length) P = WD_FALLBACK.slice();
+        const seen = wdSeenGet(), keep = Math.min(seen.length, Math.max(0, P.length - 2)), avoid = {};
+        seen.slice(seen.length - keep).forEach(function (w) { avoid[w] = 1; });
+        if (prev) avoid[prev] = 1; if (today) avoid[today] = 1;
+        let c = P.filter(function (w) { return !avoid[w]; });
+        if (!c.length) c = P.filter(function (w) { return w !== prev && w !== today; });
+        if (!c.length) c = P.filter(function (w) { return w !== prev; });
+        if (!c.length) c = P;
+        return c[wdRand(c.length)] || P[0] || WD_FALLBACK[0];
       }
       function wdPickerHTML(pick, note) { const cats = ['all'].concat(WD_LADDER_CATS), labs = { all: 'All', e: 'Easy', m: 'Medium', h: 'Hard', mixed: 'Mixed' }; return '<div class="wd-picker"><span class="hc-k">Choose your ladder</span><div class="wd-pick-group"><b>Category</b><div>' + cats.map(function (c) { return '<button type="button" class="wd-pick' + (pick.cat === c ? ' on' : '') + '" data-wd-pick-cat="' + esc(c) + '">' + esc(c === 'all' ? 'All' : c) + '</button>'; }).join('') + '</div></div><div class="wd-pick-group"><b>Difficulty</b><div>' + WD_LADDER_LEVELS.map(function (l) { return '<button type="button" class="wd-pick' + (pick.level === l ? ' on' : '') + '" data-wd-pick-level="' + l + '">' + labs[l] + ' · +' + Math.round((WD_LADDER_MULT[l] - 1) * 100) + '%</button>'; }).join('') + '</div></div>' + (note ? '<p class="wd-pick-note">' + esc(note) + '</p>' : '') + '</div>'; }
       function wdSavePick(cat, level) { const g = gmToday(), changed = g.weCat !== cat || g.weLevel !== level; if (changed) { g.weCat = cat; g.weLevel = level; g.weStep = 0; g.weBest = 0; GM.data = g; gmCommit(function (x) { x.weCat = cat; x.weLevel = level; x.weStep = 0; x.weBest = 0; return 0; }); } return changed; }
       function wdChoose(cat, level) { const changed = wdSavePick(cat, level); if (changed) wd.msg = "New ladder choice · restarting at step 0."; wd.endless = null; wdEndlessNew(); rmRedraw(); }
-      function wdEndlessNew() { const g = gmToday(), pick = wdPlayerPick(), step = pick.cat === g.weCat && pick.level === g.weLevel ? Math.max(0, Number(g.weStep) || 0) : 0, prev = wd.endless ? wd.endless.word : "", today = wdFor(wDay()).word, P = wdLadderPool(wdLadderLen(step), pick); let w = prev; for (let i = 0; i < 20 && (w === prev || w === today); i++) w = P[Math.floor(Math.random() * P.length)]; wd.endless = { word: w, g: [], done: false, win: false, fs: 1 + Math.floor(Math.random() * 1e9), step: step, cat: pick.cat, level: pick.level }; wd.buf = ""; wd.msg = ""; wd.paid = 0; wd.resSeen = false; wd.fresh = -1; }
+      function wdEndlessNew() { const g = gmToday(), pick = wdPlayerPick(), step = pick.cat === g.weCat && pick.level === g.weLevel ? Math.max(0, Number(g.weStep) || 0) : 0, prev = wd.endless ? wd.endless.word : (wd.lastLadder || ""), today = wdFor(wDay()).word, P = wdLadderPool(wdLadderLen(step), pick); const w = wdLadderPickWord(P, prev, today); wdSeenAdd(w); wd.lastLadder = w; wd.endless = { word: w, g: [], done: false, win: false, fs: 1 + Math.floor(Math.random() * 1e9), step: step, cat: pick.cat, level: pick.level }; wd.buf = ""; wd.msg = ""; wd.paid = 0; wd.resSeen = false; wd.fresh = -1; }
       function wdState() { if (wd.endless) { const g = gmToday(); return { g: g, t: { word: wd.endless.word, twist: WD_TWISTS[0], no: "∞", category: wd.endless.cat }, s: wd.endless, max: WD_TRIES, endless: true }; } const g = gmToday(), t = wdFor(wDay()), s = g.wd && g.wd.d === wDay() ? g.wd : { d: wDay(), g: [], done: false, win: false };
         if (s.w) t.word = s.w; if (s.tw) t.twist = WD_TWISTS.filter(function (x) { return x.id === s.tw; })[0] || t.twist;
         return { g: g, t: t, s: s, max: s.max || wdTries(t.twist) }; }
@@ -211,4 +237,4 @@
         if (tab !== gmTab) { gmTab = tab; if (tab === "sprint" || tab === "word") { const t = root.querySelector(".rm"); if (t) { t.classList.add("enter"); setTimeout(function () { t.classList.remove("enter"); }, 900); } if (t) { const y = t.getBoundingClientRect().top; if (y < 190) window.scrollBy(0, y - 190); } } }
       };
       window.__wordPreview = function (d) { return wdCategory(d); };
-      window.AuraGames = { endless: function (on) { if (on) wdEndlessNew(); else wd.endless = null; rmRedraw(); }, ts: function () { return ts; }, wpm: tsWpm, bar: tsBar, wdFor: wdFor, wdCategory: wdCategory, wdState: wdState, day: wDay, reset: function () { GM.data = null; } };
+      window.AuraGames = { ladderPool: function (len, cat, level) { return wdLadderPool(len, { cat: cat || "all", level: level || "mixed" }); }, endless: function (on) { if (on) wdEndlessNew(); else wd.endless = null; rmRedraw(); }, ts: function () { return ts; }, wpm: tsWpm, bar: tsBar, wdFor: wdFor, wdCategory: wdCategory, wdState: wdState, day: wDay, reset: function () { GM.data = null; } };
