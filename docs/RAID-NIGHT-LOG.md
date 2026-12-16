@@ -50,7 +50,8 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 
 - `2026-12-16` — follow-up blocker review: visual and smoke checks passed, but four authority/test blockers remain. The final-player rules path does not reliably resolve the raid hit record; runner handover/election is not implemented; the online invite picker is a one-shot stale read; and `p71-team-raid-final.cjs` injects visual states instead of exercising live terminal transitions, final snapshot writes, and payout. Do not deploy or publish the rules.
 
-## 2026-12-16 — R0 browser verification and authority pass
+- `2026-12-16` — Step 0 merge `9323f05`: merged `origin/main` into `team-raid`; preserved v5.79/v5.80 ladder, word-bank, cursor, changelog, and service-worker changes. `npm run release` reached 37 passing tests and one known detached-element failure in `p31-vfx-batch1.cjs`; replacing its stale second-click handle with a live locator made the focused retry pass. Full release should be rerun after the next Raid slices.
+
 
 - Decision: keep the supplied boss SVGs inline and use CSS arenas, overlays, and state treatments. No new libraries.
 - Added four local boss art modules under `src/js/aura/raid/`.

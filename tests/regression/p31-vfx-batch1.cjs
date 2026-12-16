@@ -27,7 +27,7 @@ const H = require('../harness/harness.cjs');
   await buy.click(); await p.waitForTimeout(200); // first click arms the confirm
   const b2 = await p.$('.hc-card [data-buy="' + id + '"]') || await p.$('[data-buy="' + id + '"]');
   const watch = p.evaluate(() => new Promise(r => { const got = { loading: false, owned: false, glow: false }; const o = new MutationObserver(() => { if (document.querySelector('[data-buy].is-loading')) got.loading = true; if (document.querySelector('.fx-owned')) got.owned = true; if (document.querySelector('.hc-bal.fx-down,.hc-bal.fx-up')) got.glow = true; if (got.owned && got.glow) { o.disconnect(); r(got); } }); o.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); setTimeout(() => { o.disconnect(); r(got); }, 3000); }));
-  await b2.click();
+  await p.locator('[data-buy="' + id + '"]').first().click();
   const g = await watch; console.log('buy fx', JSON.stringify(g));
   if (!g.loading || !g.owned || !g.glow) fail('buy feedback missing');
   const after = await p.evaluate((me) => window.__fake.getDoc('users/' + me), me);
