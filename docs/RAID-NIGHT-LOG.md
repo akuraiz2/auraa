@@ -56,6 +56,8 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 
 - `2026-12-16` — runner slice: engine now refreshes player membership, renews the 10-second lease during live ticks, elects the next lowest `joinedAt` player after expiry, preserves the existing `endAt`, and only finishes after committed terminal state plus final snapshot. Local RTDB rules now permit an expired-lease replacement to claim `runner`, permit lease renewal by the current runner, and permit only the valid leased runner to write `won`/`lost`. Rules remain unpublished.
 
+- `2026-12-16` — handover verification limitation: the current fake browser harness does not expose the compat RTDB accessor used by the Raid page (`firebase.database()` / `firebase.app()`), so a browser-level disconnect/election regression cannot run honestly in this checkout. The engine fails closed when the adapter is unavailable. Handover remains untested in the fake browser; do not call it production verified until the harness adapter is fixed or an emulator test is added.
+
 
 - Decision: keep the supplied boss SVGs inline and use CSS arenas, overlays, and state treatments. No new libraries.
 - Added four local boss art modules under `src/js/aura/raid/`.
