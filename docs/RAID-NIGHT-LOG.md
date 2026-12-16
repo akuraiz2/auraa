@@ -36,6 +36,10 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 - `2026-12-16` — `04b66f9` — R0 smoke fix: use the admin fixture so the harness can reach the Admin Raid Preview.
 - `2026-12-16` — `7320d0c` — shared authority: retry-safe RTDB hit transactions and guarded terminal state transitions.
 
+- `2026-12-16` — `74d04f6` — room flow: expiring invite records, Firestore inbox notifications, and active-room claims for hosts/joiners.
+
+- `2026-12-16` — invite correction: valid invite checks now use the signed-in email key used when records are stored; notification links open the Team Raid screen. Build/check and R0 smoke passed with no console errors.
+
 ## 2026-12-16 — R0 browser verification and authority pass
 
 - Decision: keep the supplied boss SVGs inline and use CSS arenas, overlays, and state treatments. No new libraries.

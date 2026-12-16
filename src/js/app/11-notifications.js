@@ -80,6 +80,7 @@
         const click = function (id) { const b = document.getElementById(id); if (b) b.click(); };
         if (n.link === "board") click("tab-guide");
         else if (n.link === "chat") { setTimeout(function () { const f = document.getElementById("chat-fab"); if (f && f.getAttribute("aria-expanded") !== "true") f.click(); }, 160); }
+        else if (n.link === "raid") { click("tab-shop"); setTimeout(function () { var b = document.querySelector('[data-cat="raid"]'); if (b) b.click(); }, 180); }
         else if (n.link === "backup") click("settings-btn");
       }
       // ---- adding items ----
