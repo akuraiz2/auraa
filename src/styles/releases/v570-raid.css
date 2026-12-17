@@ -72,4 +72,19 @@ html[data-raid-active] .raid-timer-pill small{color:var(--raid-mute);font:500 9p
 html[data-raid-active] .raid-action-dock label>span,html[data-raid-active] .raid-action-dock>small,html[data-raid-active] .raid-side-title{font-family:Inter,sans-serif}
 html[data-raid-active] .raid-results-takeover{font-family:Inter,sans-serif}
 html[data-raid-active] .raid-results-takeover h1,html[data-raid-active] .raid-results-takeover h2,html[data-raid-active] .raid-results-takeover h3,html[data-raid-active] .raid-results-takeover b{font-family:Outfit,Inter,sans-serif}
-@media(max-width:760px){html[data-raid-active] .raid-live-head{gap:12px}.raid-top-meta{gap:8px}.raid-timer-pill{grid-template-columns:1fr;gap:0;padding:6px 9px}.raid-timer-pill small{font-size:8px}}
+html[data-raid-active] .raid-action-dock{align-items:center;gap:16px;padding:14px 18px;background:linear-gradient(90deg,rgba(9,12,20,.96),rgba(15,18,28,.9));box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+html[data-raid-active] .raid-weak-label{display:grid;gap:4px;min-width:112px}
+html[data-raid-active] .raid-weak-label span,html[data-raid-active] .raid-action-dock label>span{font:700 9px Inter,sans-serif;letter-spacing:.14em;color:var(--raid-mute);text-transform:uppercase}
+html[data-raid-active] .raid-weak-label b{font:700 15px Outfit,Inter,sans-serif;color:var(--raid-accent);letter-spacing:.02em}
+html[data-raid-active] .raid-action-dock label{gap:5px;min-width:220px}
+html[data-raid-active] .raid-action-dock input{min-height:44px;border-color:color-mix(in srgb,var(--raid-accent) 52%,rgba(255,255,255,.2));background:#080b12;font:600 14px Outfit,Inter,sans-serif;letter-spacing:.04em}
+html[data-raid-active] .raid-your-damage{display:grid;gap:2px;min-width:86px;color:#fff;font:700 24px/1 Outfit,Inter,sans-serif;font-variant-numeric:tabular-nums}
+html[data-raid-active] .raid-your-damage::before{content:"YOUR DAMAGE";color:var(--raid-mute);font:700 8px Inter,sans-serif;letter-spacing:.12em}
+html[data-raid-active] .raid-next-btn{min-width:76px;min-height:44px;border:1px solid var(--raid-accent);background:color-mix(in srgb,var(--raid-accent) 15%,#080b12);color:var(--raid-accent);font:800 11px Outfit,Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+html[data-raid-active] .raid-next-btn:hover{background:color-mix(in srgb,var(--raid-accent) 25%,#080b12)}
+html[data-raid-active] .raid-word-chip{position:absolute;right:12%;top:18%;z-index:3;display:grid;gap:3px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--raid-accent) 60%,transparent);background:rgba(6,8,13,.78);box-shadow:0 0 18px color-mix(in srgb,var(--raid-accent) 18%,transparent)}
+html[data-raid-active] .raid-word-chip small{font:700 8px Inter,sans-serif;letter-spacing:.14em;color:var(--raid-mute)}
+html[data-raid-active] .raid-word-chip b{font:800 13px Outfit,Inter,sans-serif;letter-spacing:.12em;color:#fff}
+html[data-raid-active] .raid-damage-normal,html[data-raid-active] .raid-damage-crit{white-space:nowrap}
+html[data-raid-active] .raid-damage-crit b{font:inherit;color:var(--raid-accent)}
+@media(max-width:760px){html[data-raid-active] .raid-action-dock{grid-template-columns:1fr 1fr;gap:10px}.raid-action-dock label{min-width:0}.raid-weak-label{min-width:0}.raid-your-damage{min-width:0}.raid-next-btn{width:100%}.raid-word-chip{right:6%;top:12%}}
