@@ -7,7 +7,22 @@
   var name = function () { return String((window.state && state.user && state.user.name) || "You"); };
   var cfg = function () { var x = window.AuraApp && AuraApp.eco ? AuraApp.eco() : {}; return Object.assign({}, DEFAULT, x && x.raid || {}); };
   var email = function () { return String((window.state && state.user && state.user.email) || (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || "").toLowerCase(); };
-  function ref(path) { try { return window.firebase && firebase.database ? firebase.database().ref(path) : null; } catch (e) { return null; } }
+  var RDB_URL = "https://aura-2323z-default-rtdb.asia-southeast1.firebasedatabase.app", RDB_SDK = "https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js";
+  window.__raidRdbWhy = "";
+  function rdb() {
+    try {
+      if (!window.firebase) { window.__raidRdbWhy = "Firebase is not loaded"; return null; }
+      if (!firebase.database) {
+        window.__raidRdbWhy = "database SDK not loaded yet - reload the page";
+        if (!document.querySelector("script[data-raid-rtdb]")) { var sc = document.createElement("script"); sc.src = RDB_SDK; sc.async = true; sc.setAttribute("data-raid-rtdb", "1"); document.head.appendChild(sc); }
+        return null;
+      }
+      try { return firebase.database(); } catch (e1) { window.__raidRdbWhy = String(e1 && e1.message || e1).slice(0, 90); }
+      return firebase.app().database(RDB_URL);
+    } catch (e) { window.__raidRdbWhy = String(e && e.message || e).slice(0, 90); return null; }
+  }
+  window.__raidRdb = rdb;
+  function ref(path) { var d = rdb(); return d ? d.ref(path) : null; }
   function notifyInvite(email, id, boss, expiresAt) {
     try { if (window.AuraNotify) AuraNotify.send(email, { type: "raid", text: name() + " invited you to Team Raid: " + boss + ". Invite expires in 10 minutes.", link: "raid", raidId: id, expiresAt: expiresAt }); } catch (e) { }
   }
@@ -47,7 +62,7 @@
     stopPresence = presenceListener(refreshPresence);
     function draw() { shell(root, model); bind(); loadRooms(); }
     function loadRooms() {
-      var r = ref("raids"); if (!r) return offline(root.querySelector("[data-raid-open]"), "Realtime Database is not available in this build.");
+      var r = ref("raids"); if (!r) return offline(root.querySelector("[data-raid-open]"), "Realtime Database is not available (" + (window.__raidRdbWhy || "unknown") + ").");
       var list = root.querySelector("[data-raid-open]"); var done = false;
       timer = setTimeout(function () { if (!done) offline(list); }, 3000);
       r.once("value").then(function (snap) { done = true; clearTimeout(timer); var v = snap.val() || {}; var rows = Object.keys(v).map(function (id) { return Object.assign({ id: id }, v[id]); }).filter(function (x) { return x.state === "lobby" && x.privacy === "team"; }); list.innerHTML = rows.length ? rows.map(function (x) { return '<div class="raid-open-row"><span><b>' + esc(x.hostName || "A teammate") + '</b><small>' + esc(x.boss || "Storm Titan") + ' · ' + Object.keys(x.players || {}).length + ' players</small></span><button type="button" class="raid-join-btn" data-raid-join="' + esc(x.id) + '">Join</button></div>'; }).join("") : '<span class="raid-muted">No open rooms yet. Host the first one.</span>'; }).catch(function () { clearTimeout(timer); offline(list); });
