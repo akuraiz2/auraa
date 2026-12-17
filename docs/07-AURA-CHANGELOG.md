@@ -1,10 +1,11 @@
 # Aura changelog
 
-**Current release: v5.80** (16 Dec 2026). `CACHE_NAME = 'aura-app-20261216-v580'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json`.
+**Current release: v5.81** (17 Dec 2026). `CACHE_NAME = 'aura-app-20261217-v581'`. Firestore rules: v5.62 (unchanged). Realtime Database rules: `database.rules.json` (v5.81 adds Team Raid paths).
 Add a row at the top of the table for every release. Keep each row to one or two lines.
 
 | Version | What changed |
 |---|---|
+| **5.81** | Team Raid: players host or join a raid (invites, live presence), full-screen fight with a weak-spot typing bar, floating damage numbers, team combo and phases, 4 bosses (Storm Titan, Inferno Guardian, Void Kraken, Frost Guardian) with their own rules, victory screen with reward chest and podium, once-per-raid payouts with daily caps, admin controls and safe fallbacks. Realtime Database rules changed (new `raids`, `raidActive`, `invites`; `/u` unchanged). Firestore rules unchanged. |
 | **5.80** | Neon Glitch trail back to its original v5.73 look (ghost arrows every 3rd point at 70%, wider jitter, scan line). New click "Orbit dots+": two counter-spinning pink/cyan pixel rings, a soft split ring and a short flash, smooth ease-out, about 0.6 s, under 70 px. Word bank grows from 160 to 534 reviewed words (each with clue and fact), and difficulty is now set by the word itself (short and plain = Easy, long or tricky = Hard), so Medium and Hard ladders have real words. |
 | **5.79** | Word Ladder no-repeat fix: words are de-duplicated, the last words you played are remembered (also after leaving the ladder or reloading), so a word never comes twice in a row and small categories cycle through every word before repeating. Thin slots widen softly (same length any level, then one letter either side) instead of serving the same word. Safe fallbacks for broken storage and empty banks. Test p60. |
 | **5.78** | Daily Word W1 correction: Word Ladder players choose an offered category and difficulty, with saved cross-PC picks, step reset on change, and admin-set reward multipliers (Easy 100%, Medium 125%, Hard 150%, Mixed 120%). Daily team word remains shared and now shows category plus level. Admin controls now limit the Ladder menu. Test p36. Rules unchanged. |

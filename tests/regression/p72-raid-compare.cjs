@@ -19,7 +19,7 @@ const RUN = Date.now().toString(36);
     const h = await H.launch({
       dir: path.join(__dirname, '../../dist'),
       viewport: { width: size.w, height: size.h },
-      user: { me: `raid.visual.${size.w}.${RUN}@digitaldivideddata.com`, name: 'Raid Visual', firstName: 'Raid' }
+      user: { me: `raid.visual.${size.w}.${RUN}@digitaldividedata.com`, name: 'Raid Visual', firstName: 'Raid' }
     });
     const p = h.page;
     await openRaid(p);
@@ -40,7 +40,7 @@ const RUN = Date.now().toString(36);
     }
 
     await hitRealCore(p, 1600);
-    await p.waitForSelector('.raid-results-takeover', { timeout: 10000 });
+    await p.waitForSelector('.raid-victory-screen', { timeout: 10000 });
     await p.waitForTimeout(500);
     const victory = path.join(OUT, `${size.w}-victory-results-ours.png`);
     await p.screenshot({ path: victory, fullPage: false });
@@ -82,7 +82,7 @@ async function combineWithBrowser(page, ours, reference, output, w, h) {
 
 async function captureBossCloseups() {
   for (const boss of BOSSES) {
-    const h = await H.launch({ resetRtdb: true, dir: path.join(__dirname, '../../dist'), viewport: { width: 1366, height: 768 }, user: { me: `raid.closeups.${boss}.${RUN}@digitaldivideddata.com`, name: 'Raid Closeups', firstName: 'Raid' } });
+    const h = await H.launch({ resetRtdb: true, dir: path.join(__dirname, '../../dist'), viewport: { width: 1366, height: 768 }, user: { me: `raid.closeups.${boss}.${RUN}@digitaldividedata.com`, name: 'Raid Closeups', firstName: 'Raid' } });
     const p = h.page;
     await openRaid(p);
     await p.click(`[data-raid-boss="${boss}"]`);
