@@ -60,3 +60,16 @@ html[data-raid-active] .raid-takeover h1,html[data-raid-active] .raid-takeover h
 .raid-takeover .raid-action-dock{width:100%;max-width:none;margin-top:12px}
 .raid-results-takeover{padding:38px 7vw}
 @media(max-width:1000px){.raid-takeover{padding:18px}.raid-takeover .raid-live-grid{grid-template-columns:180px minmax(0,1fr) 210px;gap:14px}}
+/* Step 1: title and timer are separate reading groups; all raid type stays sans. */
+html[data-raid-active] .raid-live-head{gap:28px}
+html[data-raid-active] .raid-live-head>div:first-child{min-width:0}
+html[data-raid-active] .raid-live-head h2{font-family:Outfit,Inter,sans-serif;text-wrap:balance}
+html[data-raid-active] .raid-top-meta{display:flex;align-items:center;gap:14px}
+html[data-raid-active] .raid-top-meta .raid-phase-pill{flex:none}
+html[data-raid-active] .raid-timer-pill{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:7px;padding:8px 12px;border:1px solid rgba(255,255,255,.18);background:rgba(5,7,12,.58);white-space:nowrap}
+html[data-raid-active] .raid-timer-pill b{font-family:Outfit,Inter,sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+html[data-raid-active] .raid-timer-pill small{color:var(--raid-mute);font:500 9px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+html[data-raid-active] .raid-action-dock label>span,html[data-raid-active] .raid-action-dock>small,html[data-raid-active] .raid-side-title{font-family:Inter,sans-serif}
+html[data-raid-active] .raid-results-takeover{font-family:Inter,sans-serif}
+html[data-raid-active] .raid-results-takeover h1,html[data-raid-active] .raid-results-takeover h2,html[data-raid-active] .raid-results-takeover h3,html[data-raid-active] .raid-results-takeover b{font-family:Outfit,Inter,sans-serif}
+@media(max-width:760px){html[data-raid-active] .raid-live-head{gap:12px}.raid-top-meta{gap:8px}.raid-timer-pill{grid-template-columns:1fr;gap:0;padding:6px 9px}.raid-timer-pill small{font-size:8px}}
