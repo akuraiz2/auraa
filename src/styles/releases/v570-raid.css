@@ -124,6 +124,16 @@ html[data-raid-active] .raid-next-btn:hover{background:color-mix(in srgb,var(--r
 html[data-raid-active] .raid-word-chip{position:absolute;right:12%;top:18%;z-index:3;display:grid;gap:3px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--raid-accent) 60%,transparent);background:rgba(6,8,13,.78);box-shadow:0 0 18px color-mix(in srgb,var(--raid-accent) 18%,transparent)}
 html[data-raid-active] .raid-word-chip small{font:700 8px Inter,sans-serif;letter-spacing:.14em;color:var(--raid-mute)}
 html[data-raid-active] .raid-word-chip b{font:800 13px Outfit,Inter,sans-serif;letter-spacing:.12em;color:#fff}
-html[data-raid-active] .raid-damage-normal,html[data-raid-active] .raid-damage-crit{white-space:nowrap}
+html[data-raid-active] .raid-takeover{display:flex;flex-direction:column;gap:14px}
+html[data-raid-active] .raid-takeover .raid-live-grid{flex:1;min-height:0}
+html[data-raid-active] .raid-takeover .raid-action-dock{flex:none}
+html[data-raid-active] .raid-damage-normal{opacity:.72;transform:translateY(-8px)}
+html[data-raid-active] .raid-damage-crit{opacity:.62;transform:translate(-34px,-48px);font-size:18px}
+html[data-raid-active] .raid-damage-normal.is-live,html[data-raid-active] .raid-damage-crit.is-live{animation:raid-damage .55s ease-out}
 html[data-raid-active] .raid-damage-crit b{font:inherit;color:var(--raid-accent)}
-@media(max-width:760px){html[data-raid-active] .raid-action-dock{grid-template-columns:1fr 1fr;gap:10px}.raid-action-dock label{min-width:0}.raid-weak-label{min-width:0}.raid-your-damage{min-width:0}.raid-next-btn{width:100%}.raid-word-chip{right:6%;top:12%}}
+/* Final dock visibility fix: keep the interaction layer inside the captured viewport. */
+html[data-raid-active] .raid-takeover,html[data-raid-active] .raid-live-page{height:100vh;min-height:0;overflow:hidden}
+html[data-raid-active] .raid-takeover .raid-action-dock{position:absolute;left:32px;right:32px;bottom:28px;width:auto;height:72px;min-height:0;box-sizing:border-box;z-index:20;display:flex!important;align-items:center!important;gap:12px;padding:6px 12px;overflow:hidden;visibility:visible!important;opacity:1!important}
+html[data-raid-active] .raid-takeover .raid-action-dock input{min-height:38px}
+html[data-raid-active] .raid-takeover .raid-action-dock>small{white-space:nowrap}
+html[data-raid-active] .raid-takeover .raid-live-grid{padding-bottom:82px}
