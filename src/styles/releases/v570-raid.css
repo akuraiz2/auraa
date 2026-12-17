@@ -76,8 +76,12 @@ html[data-raid-active] .raid-boss-stage .raid-arena{isolation:isolate;background
 html[data-raid-active] .raid-boss-stage .raid-arena::before{content:"";position:absolute;left:9%;right:9%;top:7%;bottom:8%;z-index:0;border:1px solid color-mix(in srgb,var(--raid-accent) 36%,transparent);border-radius:50%;box-shadow:0 0 44px color-mix(in srgb,var(--raid-accent) 20%,transparent),inset 0 0 38px color-mix(in srgb,var(--raid-accent) 12%,transparent);pointer-events:none}
 html[data-raid-active] .raid-boss-stage .raid-boss-art{inset:-4% -1% -8%;z-index:2}
 html[data-raid-active] .raid-boss-stage .raid-boss-art svg{transform:scale(1.18);transform-origin:50% 58%}
-html[data-raid-active] .raid-boss-stage .raid-grid{opacity:.24;z-index:1}
-html[data-raid-active] .raid-boss-stage .raid-orbit{z-index:1;opacity:.72}
+html[data-raid-active] .raid-boss-stage .raid-boss-art::before{content:"";position:absolute;inset:13% 16% 14%;z-index:-1;border-radius:48% 52% 46% 54%;background:radial-gradient(circle at 28% 34%,color-mix(in srgb,var(--raid-accent) 62%,transparent) 0 2%,transparent 8%),radial-gradient(circle at 72% 34%,color-mix(in srgb,var(--raid-accent) 62%,transparent) 0 2%,transparent 8%),radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--raid-accent) 34%,transparent),transparent 62%);filter:blur(7px);opacity:.7;pointer-events:none}
+html[data-raid-active] .raid-boss-stage .raid-boss-art::after{content:"✦     ·     ✦";position:absolute;left:0;right:0;bottom:13%;z-index:3;color:color-mix(in srgb,var(--raid-accent) 74%,white);font:700 clamp(13px,1.3vw,20px) Outfit,Inter,sans-serif;letter-spacing:1.4em;text-align:center;text-shadow:0 0 16px var(--raid-accent);opacity:.8;pointer-events:none}
+html[data-raid-active] .raid-storm .raid-boss-art svg{filter:drop-shadow(0 0 18px rgba(121,169,255,.7)) drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+html[data-raid-active] .raid-inferno .raid-boss-art svg{filter:drop-shadow(0 0 20px rgba(255,135,95,.72)) drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+html[data-raid-active] .raid-void .raid-boss-art svg{filter:drop-shadow(0 0 20px rgba(178,140,255,.72)) drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+html[data-raid-active] .raid-frost .raid-boss-art svg{filter:drop-shadow(0 0 20px rgba(125,232,255,.72)) drop-shadow(0 14px 18px rgba(0,0,0,.55))}
 html[data-raid-active] .raid-weak-label{display:grid;gap:4px;min-width:112px}
 html[data-raid-active] .raid-weak-label span,html[data-raid-active] .raid-action-dock label>span{font:700 9px Inter,sans-serif;letter-spacing:.14em;color:var(--raid-mute);text-transform:uppercase}
 html[data-raid-active] .raid-weak-label b{font:700 15px Outfit,Inter,sans-serif;color:var(--raid-accent);letter-spacing:.02em}
