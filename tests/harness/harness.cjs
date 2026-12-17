@@ -146,6 +146,7 @@ function seedScript(o) {
       localStorage.setItem('sc3tf.restoreDone', JSON.stringify(o.me));
       localStorage.setItem('sc3tf.tourDone', 'true');
       localStorage.setItem('__smoke.email', o.me); localStorage.setItem('__smoke.name', o.name);
+      localStorage.setItem('__smoke.uid', String(o.me).toLowerCase().replace(/[^a-z0-9_-]/g, '_'));
     } catch (e) { }
   };
 }
@@ -193,6 +194,7 @@ async function openPage(browser, base, opts) {
 
 async function launch(opts) {
   opts = opts || {};
+  if (opts.resetRtdb) RT.root = {};
   const DIR = path.resolve(opts.dir || require('path').join(__dirname,'../../dist'));
   const srv = await staticServer(DIR), base = srv.url;
   const browser = await chromium.launch({ headless: process.env.HEADED !== '1', slowMo: process.env.SLOWMO === '1' ? 120 : 0 });

@@ -211,7 +211,7 @@
 
   // ---- auth ----
   let user = null;
-  try { const e = localStorage.getItem('__smoke.email'); if (e) user = { email: e, displayName: localStorage.getItem('__smoke.name') || 'Smoke Tester', photoURL: localStorage.getItem('__smoke.pic') || null, emailVerified: true, uid: 'fake-uid' }; } catch (e) { }
+  try { const e = localStorage.getItem('__smoke.email'); if (e) user = { email: e, displayName: localStorage.getItem('__smoke.name') || 'Smoke Tester', photoURL: localStorage.getItem('__smoke.pic') || null, emailVerified: true, uid: localStorage.getItem('__smoke.uid') || 'fake-uid' }; } catch (e) { }
   const authObj = {
     get currentUser() { return user; },
     onAuthStateChanged: function (cb) { setTimeout(function () { cb(user); }, 0); return function () { }; },

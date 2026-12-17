@@ -42,8 +42,8 @@
   }
   function mount(root) {
     if (!root) return;
-    var model = { boss: "storm", diff: "normal", practice: false }, timer = null, stopPresence = function () {};
-    function refreshPresence() { if (root.querySelector(".raid-lobby-page")) { shell(root, model); bind(); loadRooms(); } }
+    var model = { boss: "storm", diff: "normal", practice: false }, timer = null, creating = false, stopPresence = function () {};
+    function refreshPresence() { if (!creating && root.querySelector(".raid-lobby-page")) { shell(root, model); bind(); loadRooms(); } }
     stopPresence = presenceListener(refreshPresence);
     function draw() { shell(root, model); bind(); loadRooms(); }
     function loadRooms() {
@@ -62,12 +62,13 @@
     }
     function create(m) {
       var c = cfg(), r = ref("raids"); if (!r || c.enabled === false) return offline(root, "Team Raid is paused right now.");
+      creating = true;
       var id = "raid_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7), now = Date.now();
       var boss = BOSS.find(function (x) { return x.id === m.boss; }) || BOSS[0], emails = inviteEmails(), expiresAt = now + (Number(c.inviteExpiryMs) || DEFAULT.inviteExpiryMs);
       var data = { host: uid(), runner: uid(), runnerLeaseUntil: now + 10000, hostName: name(), boss: boss.id, diff: m.diff, privacy: emails.length ? "invite" : "team", invited: {}, practice: !!m.practice, state: "lobby", createdAt: now, seed: now % 2147483647, inviteExpiresAt: expiresAt, players: {} };
       data.players[uid()] = { name: name(), ready: true, joinedAt: now, ping: 0 };
       emails.forEach(function (email) { data.invited[email.replace(/[^a-z0-9_-]/gi, "_")] = { email: email, expiresAt: expiresAt, status: "pending" }; });
-      claimActive(id, now).then(function (ok) { if (!ok) throw new Error("active raid exists"); return r.child(id).set(data); }).then(function () { emails.forEach(function (email) { notifyInvite(email, id, boss.name, expiresAt); }); renderRoom(root, id, data); }).catch(function (e) { offline(root, e && e.message === "active raid exists" ? "You already have an active raid. Finish it before hosting another." : "Could not create the raid."); });
+      claimActive(id, now).then(function (ok) { if (!ok) throw new Error("active raid exists"); return r.child(id).set(data); }).then(function () { emails.forEach(function (email) { notifyInvite(email, id, boss.name, expiresAt); }); renderRoom(root, id, data); creating = false; }).catch(function (e) { creating = false; offline(root, e && e.message === "active raid exists" ? "You already have an active raid. Finish it before hosting another." : "Could not create the raid."); });
     }
     function join(id) { var r = ref("raids/" + id); if (!r || cfg().enabled === false) return offline(root, "Team Raid is paused right now."); return r.once("value").then(function (s) { var x = s.val(), now = Date.now(); if (!x || x.state !== "lobby") return loadRooms(); if (x.privacy === "invite") { var key = email().replace(/[^a-z0-9_-]/gi, "_"); var invite = x.invited && x.invited[key]; if (!invite || Number(invite.expiresAt) <= now) throw new Error("This invite has expired."); } return claimActive(id, now).then(function (ok) { if (!ok) throw new Error("You already have an active raid."); return r.child("players/" + uid()).set({ name: name(), ready: false, joinedAt: now, ping: 0 }); }); }).then(function () { loadRooms(); }).catch(function (e) { offline(root, e && e.message ? e.message : "Could not join this raid."); }); }
     function renderRoom(target, id, data) { target.innerHTML = '<section class="raid-room"><header class="raid-lobby-head"><div><span class="raid-eyebrow">ROOM READY</span><h2>' + esc((BOSS.find(function (x) { return x.id === data.boss; }) || BOSS[0]).name) + '</h2><p>Share this room with your team. The host starts when everyone is ready.</p></div><span class="raid-live-pill">LOBBY</span></header><div class="raid-room-card"><div><span class="raid-eyebrow">PLAYERS</span><div class="raid-player-list"><div class="raid-open-row"><span><b>' + esc(name()) + '</b><small>Host · Ready</small></span><i class="raid-ready">✓</i></div></div></div><div class="raid-room-actions"><button type="button" class="raid-host-btn" data-raid-start>Start raid <span>→</span></button><button type="button" class="raid-secondary-btn" data-raid-back>Back to open rooms</button></div></div></section>'; var start = target.querySelector("[data-raid-start]"); start.onclick = function () { rstart(id, data); }; target.querySelector("[data-raid-back]").onclick = draw; }

@@ -11,7 +11,8 @@ The Team Raid branch contains the R0 art preview, R1 lobby/RTDB boundary, R2 sha
 - R6 — partly: bounded config, seeded PRNG, practice/no-pay gate, minimum-hit gate, stale-room helper, and payout caps are built. Full admin field coverage and Firestore payout integration are not complete.
 - R7 — not started: no version bump, changelog row, final build sheet, gamer audit, or performance audit.
 
-## Verification
+- `2026-12-17` — real visual capture completed with the fake harness. `npm run check` passed; `p72-raid-compare.cjs` exited 0 after real host → start → hit → calm/angry/final transitions → terminal/results flow at 1366×768 and 1920×1080. Generated 8 state comparisons and 4 boss close-up comparisons under `tests/output/raid-compare/`; three-line differences are in `tests/output/raid-compare/DIFFERENCES.md`. The capture driver now isolates independent fake RTDB scenarios, and the harness supports explicit `resetRtdb` for those scenarios only. Real Firebase remains untested and untouched; rules remain unpublished. Visual gaps remain: boss scale, connected anatomy/effects, stronger angry/final atmosphere, and more cinematic results hierarchy.
+
 
 - `npm run check`: passed; 18 scripts parse and CSS files are balanced.
 - `p42-raid-safety.cjs`: passed.
