@@ -169,9 +169,25 @@ html[data-raid-active] .raid-results-head h1{font-size:clamp(48px,7vw,92px);line
 html[data-raid-active] .raid-results-head h2{margin:8px 0 4px;font-size:clamp(18px,2vw,26px)}
 html[data-raid-active] .raid-shatter-boss,html[data-raid-active] .raid-chest-card{min-height:0;height:274px;padding:16px;box-sizing:border-box}
 html[data-raid-active] .raid-cracked-art{height:190px}
-html[data-raid-active] .raid-results-board{position:absolute;left:5vw;right:5vw;bottom:28px;height:116px;min-height:0;padding:10px;box-sizing:border-box}
-html[data-raid-active] .raid-podium{min-height:72px;height:72px;margin:4px 0}
+/* Final Victory repair: two columns, compact lower podium, no overlap at 1366x768. */
+html[data-raid-active] .raid-results-takeover{top:0;right:0;bottom:0;left:0;height:100vh;min-height:0;box-sizing:border-box;overflow:hidden;display:grid;grid-template-columns:minmax(360px,.82fr) minmax(480px,1.18fr);grid-template-rows:minmax(0,1fr) 92px;align-content:start;gap:12px 28px;padding:18px 5vw 28px}
+html[data-raid-active] .raid-results-head{grid-column:2;grid-row:1;align-self:start;height:auto;min-height:0;padding:0 2px}
+html[data-raid-active] .raid-results-head h1{font-size:clamp(54px,6vw,82px);line-height:.82;margin:0}
+html[data-raid-active] .raid-results-head h2{font-size:clamp(18px,2vw,26px);margin:6px 0 3px}
+html[data-raid-active] .raid-results-head p{font-size:12px;margin:0}
+html[data-raid-active] .raid-shatter-boss{grid-column:1;grid-row:1;align-self:stretch;min-height:0;height:auto;padding:14px;box-sizing:border-box}
+html[data-raid-active] .raid-cracked-art{height:min(390px,58vh);width:94%}
+html[data-raid-active] .raid-chest-card{grid-column:2;grid-row:1;align-self:end;height:274px;min-height:0;padding:16px;box-sizing:border-box}
+html[data-raid-active] .raid-results-board{position:static;grid-column:1/-1;grid-row:2;height:92px;min-height:0;padding:8px 12px;box-sizing:border-box}
+html[data-raid-active] .raid-podium{min-height:62px;height:62px;margin:2px 0}
+html[data-raid-active] .raid-podium-first{height:62px}
+html[data-raid-active] .raid-podium-second{height:52px}
+html[data-raid-active] .raid-podium-third{height:44px}
 html[data-raid-active] .raid-podium-block{box-sizing:border-box}
-html[data-raid-active] .raid-podium-first{height:72px}
-html[data-raid-active] .raid-podium-second{height:58px}
-html[data-raid-active] .raid-podium-third{height:48px}
+html[data-raid-active] .raid-results-takeover,.raid-results-takeover *{font-family:Inter,sans-serif}
+html[data-raid-active] .raid-results-takeover h1,html[data-raid-active] .raid-results-takeover h2,html[data-raid-active] .raid-results-takeover h3,html[data-raid-active] .raid-results-takeover b,html[data-raid-active] .raid-results-takeover strong{font-family:Outfit,Inter,sans-serif}
+html[data-raid-active] .raid-takeover .raid-avatar,html[data-raid-active] .raid-takeover .raid-side-title,html[data-raid-active] .raid-takeover .raid-leaderboard li b,html[data-raid-active] .raid-takeover .raid-leaderboard li small,html[data-raid-active] .raid-takeover .raid-leaderboard li strong,html[data-raid-active] .raid-takeover .raid-rule-mini b,html[data-raid-active] .raid-takeover .raid-damage-number,html[data-raid-active] .raid-takeover .raid-damage-number b{font-family:Inter,sans-serif}
+html[data-raid-active] .raid-takeover .raid-damage-number{z-index:6;opacity:1;color:#fff;text-shadow:0 0 8px #fff,0 0 20px var(--raid-accent);font-weight:900}
+html[data-raid-active] .raid-takeover .raid-damage-number b{color:#fff;text-shadow:0 0 8px #fff,0 0 20px var(--raid-accent)}
+html[data-raid-active] .raid-takeover .raid-damage-crit{color:#fff}
+@media(max-width:1000px){html[data-raid-active] .raid-results-takeover{grid-template-columns:minmax(280px,.8fr) minmax(340px,1.2fr);gap:10px 16px;padding-left:24px;padding-right:24px}}
