@@ -77,6 +77,9 @@ async function playthrough(w, hgt, mode) {
     if (/Titan Slayer|Core Breaker|Line Holder|12,860|8,420|6,240|\+25,000|Rewards are added after you claim/.test(rtxt)) throw new Error('fake text on result screen: ' + rtxt.slice(0, 300));
     if (!/Guest Pt/.test(rtxt) && mode === 'won') throw new Error('podium does not show the real guest name: ' + rtxt.slice(0, 400));
     if (mode === 'lost' && /DEFEATED/.test(rtxt)) throw new Error('loss screen says DEFEATED');
+    await sleep(hp, 1500); const rtxt2 = await hp.evaluate(function () { return document.querySelector('.raid-victory-screen').innerText; });
+    if (!/SHARDS\s*\+\d/.test(rtxt2)) throw new Error('result screen has no boss shard line: ' + rtxt2.slice(0, 400));
+    if (mode === 'won' && !/\+15,000|\+1[0-9],\d{3}/.test(rtxt2) && !/15,000/.test(rtxt2)) log.push('note: reward line not matched');
     const fin = await rt(hp, 'raids/' + id + '/final');
     if (!fin || fin.state !== mode) throw new Error('final state wrong: ' + JSON.stringify(fin && fin.state) + ' wanted ' + mode);
     await sleep(hp, 2500);
