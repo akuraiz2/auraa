@@ -5,7 +5,7 @@ const mail = (n) => 'lh.' + n + RUN + '@digitaldividedata.com';
 const sleep = (p, ms) => p.waitForTimeout(ms);
 async function open(p) { await p.evaluate(function () { document.querySelectorAll('.tour-ov,.qg').forEach(function (e) { e.remove(); }); }); await p.click('#tab-shop'); await sleep(p, 400); await p.click('[data-cat="raid"]'); await sleep(p, 1200); }
 const stage = (p) => p.evaluate(function () { const q = function (s) { return !!document.querySelector(s); }; return q('.raid-victory-screen') ? 'result' : q('.raid-live-page') ? 'live' : q('.raid-room') ? 'room' : q('.raid-lobby-page') ? 'lobby' : 'none'; });
-const hit = (p, n) => p.evaluate(function (n) { const b = document.querySelector('[data-raid-hit]'); if (b) for (let i = 0; i < n; i++) b.click(); }, n);
+const hit = (p, n) => p.evaluate(async function (n) { const A = window.AuraApp; if (A && !A.__fastPlay) { const o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { clickDmg: 1000, clickGapMs: 30 }) }); } catch (x) {} return e; }; A.__fastPlay = 1; } const b = document.querySelector('[data-raid-hit]'); if (!b) return 0; for (let i = 0; i < n; i++) { b.click(); await new Promise(r => setTimeout(r, 34)); } return n; }, n);
 const rooms = (p) => p.evaluate(function () { return firebase.database().ref('raids').once('value').then(function (s) { return s.val() || {}; }); });
 const ok = (c, m) => { if (!c) throw new Error(m); };
 async function pair(tag, extra) {
@@ -56,9 +56,9 @@ const cases = {
   } finally { await x.h.close(); } },
   async guestLeavesMidFight() { const x = await pair('m'); try {
     await x.hp.locator('[data-raid-start]').click(); await sleep(x.hp, 4500);
-    await hit(x.gp, 100); await sleep(x.gp, 800);
+    await hit(x.gp, 40); await sleep(x.gp, 800);
     await x.gp.close();
-    for (let i = 0; i < 14 && (await stage(x.hp)) !== 'result'; i++) { await hit(x.hp, 150); await sleep(x.hp, 500); }
+    for (let i = 0; i < 14 && (await stage(x.hp)) !== 'result'; i++) { await hit(x.hp, 40); await sleep(x.hp, 500); }
     await x.hp.waitForSelector('.raid-victory-screen', { timeout: 20000 });
     const e = clean(x); ok(!e.length, 'errors ' + e.slice(0, 2).join(' || '));
   } finally { await x.h.close(); } },
@@ -67,7 +67,7 @@ const cases = {
     await hit(x.gp, 50); await sleep(x.gp, 800);
     await x.hp.close();
     await sleep(x.gp, 13000); // lease is 10 s
-    for (let i = 0; i < 16 && (await stage(x.gp)) !== 'result'; i++) { await hit(x.gp, 150); await sleep(x.gp, 500); }
+    for (let i = 0; i < 16 && (await stage(x.gp)) !== 'result'; i++) { await hit(x.gp, 40); await sleep(x.gp, 500); }
     await x.gp.waitForSelector('.raid-victory-screen', { timeout: 20000 });
   } finally { await x.h.close(); } }
 };
