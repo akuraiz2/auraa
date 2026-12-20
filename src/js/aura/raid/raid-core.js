@@ -4,7 +4,7 @@
   var BOSS = (window.AuraRaidArt && AuraRaidArt.bosses) || [];
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
   var uid = function () { try { if (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid) return String(firebase.auth().currentUser.uid); } catch (e) { } return String((window.state && state.user && (state.user.uid || state.user.email)) || "guest").toLowerCase().replace(/[^a-z0-9_-]/g, "_"); };
-  var name = function () { return String((window.state && state.user && state.user.name) || "You"); };
+  var name = function () { try { if (typeof state !== "undefined" && state && state.user && state.user.name) return String(state.user.name); } catch (e) { } return String((window.state && window.state.user && window.state.user.name) || "You"); };
   var cfg = function () { var x = window.AuraApp && AuraApp.eco ? AuraApp.eco() : {}; return Object.assign({}, DEFAULT, x && x.raid || {}); };
   var email = function () { return String((window.state && state.user && state.user.email) || (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || "").toLowerCase(); };
   var RDB_URL = "https://aura-2323z-default-rtdb.asia-southeast1.firebasedatabase.app", RDB_SDK = "https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js";
@@ -78,6 +78,7 @@
   function mount(root) {
     if (!root) return;
     var model = { boss: "storm", diff: "normal", practice: false }, timer = null, creating = false, stopPresence = function () {};
+    try { window.scrollTo(0, 0); } catch (e9) {}
     try { if (window.__raidStop) window.__raidStop(); } catch (e0) {}
     window.__raidStop = function () { try { stopPresence(); } catch (e1) {} };
     function refreshPresence() { if (!creating && root.querySelector(".raid-lobby-page")) { shell(root, model); bind(); loadRooms(); } }
@@ -116,6 +117,7 @@
       window.__raidKeep = id; var isHost = data.host === uid();
       function rows(d) { var ps = (d && d.players) || {}; return Object.keys(ps).map(function (k) { return '<div class="raid-open-row"><span><b>' + esc(ps[k].name || "Player") + '</b><small>' + (k === d.host ? "Host · Ready" : "Ready") + '</small></span><i class="raid-ready">✓</i></div>'; }).join(""); }
       target.innerHTML = '<section class="raid-room"><header class="raid-lobby-head"><div><span class="raid-eyebrow">ROOM READY</span><h2>' + esc((BOSS.find(function (x) { return x.id === data.boss; }) || BOSS[0]).name) + '</h2><p>' + (isHost ? "Share this room with your team. The host starts when everyone is ready." : "Waiting for the host to start the fight.") + '</p></div><span class="raid-live-pill">LOBBY</span></header><div class="raid-room-card"><div><span class="raid-eyebrow">PLAYERS</span><div class="raid-player-list" data-raid-players>' + rows(data) + '</div></div><div class="raid-room-actions">' + (isHost ? '<button type="button" class="raid-host-btn" data-raid-start>Start raid <span>→</span></button>' : '') + '<button type="button" class="raid-secondary-btn" data-raid-back>Leave raid</button></div></div></section>';
+      try { var rm0 = target.querySelector(".raid-room"); window.scrollTo(0, 0); var mn = document.querySelector(".hc-main"); if (mn) mn.scrollTop = 0; var sc = rm0 && rm0.closest ? rm0.closest("main,.view,.hc-view") : null; if (sc) sc.scrollTop = 0; } catch (e8) {}
       var start = target.querySelector("[data-raid-start]"); if (start) start.onclick = function () { rstart(id, data); };
       target.querySelector("[data-raid-back]").onclick = function () { leave(id, data); };
       var rr = ref("raids/" + id), cb;

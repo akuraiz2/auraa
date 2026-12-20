@@ -179,3 +179,9 @@ html[data-raid-active] .raid-takeover .raid-live-grid{padding-bottom:82px}
 html[data-raid-active] .view,html[data-raid-active] .shop-page,
 .view:has(.raid-takeover,.raid-victory-screen,.raid-results-takeover),
 .shop-page:has(.raid-takeover,.raid-victory-screen,.raid-results-takeover){transform:none!important;animation:none!important;filter:none!important;perspective:none!important;will-change:auto!important;contain:none!important;backdrop-filter:none!important}
+/* v5.88: banners and floating damage numbers use the app font (were falling back to serif) */
+html[data-raid-active] .raid-angry-banner,html[data-raid-active] .raid-final-banner,html[data-raid-active] .raid-angry-banner *,html[data-raid-active] .raid-final-banner *,html[data-raid-active] .raid-damage-number,html[data-raid-active] .raid-damage-crit,html[data-raid-active] .raid-damage-normal{font-family:Inter,sans-serif}
+/* v5.88: player rows in the room card were dark text on a dark card */
+.raid-room .raid-open-row b{color:#f2f4ff}
+.raid-room .raid-open-row small{color:#9aa3c7}
+.raid-room .raid-lobby-head h2{color:#f2f4ff}

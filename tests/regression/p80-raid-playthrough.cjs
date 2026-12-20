@@ -73,6 +73,10 @@ async function playthrough(w, hgt, mode) {
       throw new Error('no result screen. host=' + (await stage(hp)) + ' guest=' + (await stage(gp)) + ' room=' + JSON.stringify(room) + ' errors=' + JSON.stringify(errs().slice(0, 4)));
     }
     log.push('both on result');
+    const rtxt = await hp.evaluate(function () { return document.querySelector('.raid-victory-screen').innerText; });
+    if (/Titan Slayer|Core Breaker|Line Holder|12,860|8,420|6,240|\+25,000|Rewards are added after you claim/.test(rtxt)) throw new Error('fake text on result screen: ' + rtxt.slice(0, 300));
+    if (!/Guest Pt/.test(rtxt) && mode === 'won') throw new Error('podium does not show the real guest name: ' + rtxt.slice(0, 400));
+    if (mode === 'lost' && /DEFEATED/.test(rtxt)) throw new Error('loss screen says DEFEATED');
     const fin = await rt(hp, 'raids/' + id + '/final');
     if (!fin || fin.state !== mode) throw new Error('final state wrong: ' + JSON.stringify(fin && fin.state) + ' wanted ' + mode);
     await sleep(hp, 2500);
