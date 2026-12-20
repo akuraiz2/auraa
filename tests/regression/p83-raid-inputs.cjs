@@ -12,6 +12,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await p.locator('[data-raid-start]').click(); await p.waitForSelector('.raid-live-page', { timeout: 8000 });
     await sleep(p, 3600);
     await p.evaluate(() => { const A = window.AuraApp; const o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { antiBot: false, typoLockMs: 300 }) }); } catch (x) {} return e; }; });
+    await p.evaluate(() => { window.__fx = []; addEventListener('aura:raid-fx', e => window.__fx.push(e.detail.type)); });
     const dmg = () => p.evaluate(() => Number(document.querySelector('[data-raid-your-damage]').textContent) || 0);
     ok(await p.locator('.raid-next-btn').count() === 0, 'Next button still there');
     ok(await dmg() === 0, 'damage not 0 at start');
@@ -39,6 +40,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await sleep(p, 1500);
     const stored = await p.evaluate(() => firebase.database().ref('raids').once('value').then(s => { const r = s.val() || {}; const k = Object.keys(r)[0]; const hs = (r[k] && r[k].hits) || {}; return Object.values(hs).reduce((a, x) => a + (x.dmg || 0), 0); }));
     ok(stored === 1200, 'stored damage should be 1200, got ' + stored);
+    const fxs = await p.evaluate(() => window.__fx); ok(['hit', 'crit', 'word-miss'].every(x => fxs.includes(x)), 'animation events missing, got: ' + fxs.join(','));
     const errs = h.errors.filter(e => !/qr\.png|404/.test(e)); ok(!errs.length, 'page errors: ' + errs.join(' | '));
     console.log('p83 ok');
   } finally { await h.close(); }

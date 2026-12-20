@@ -101,3 +101,18 @@ What changed (3 to 6 lines) · tests run and results · rules changed? (which fi
 ## Open items (Claude Code writes here)
 - P4: tests/rules/rtdb-rules.test.cjs (47 cases from A7 + lobby delete) written, untested. Run on PC; paste any FAIL lines back.
 - Track C (planned after P5): animated raid bosses. Layered SVG rigs (idle, hit flinch, attack wind-up and strike, angry form, death), hit VFX at click point, boss attacks with a visible tell that knock a player out ~5 s (personal shield). Only transform/opacity, respect html[data-perf] and reduced motion, desktop only, all settings in admin control center, connected body parts, no mouths. Reference art: docs/art-ref/raid/boss-*.png (storm golem, lava golem, void eye, ice golem).
+
+## Animation hooks (v5.94): so the polish phase needs no logic changes
+The fight engine announces everything that can be animated. Animation code only listens.
+- DOM event on `window`: `aura:raid-fx`, `event.detail = { type, boss, at, ... }`.
+- The boss art (`.raid-boss-art`) also gets `data-fx="<type>"` for 400 ms, so plain CSS can react.
+- Types: `hit` {dmg, combo}, `crit` {dmg}, `word-lit` {word}, `word-miss`, `bot-block` {why}, `phase` {phase: calm|angry|final}, `win`, `lose`.
+- Not built yet (add the emit call + the effect together): boss attack tell, knocked-out player, hit-reaction by boss. Add new types here when they appear.
+- `[data-raid-hit]` (the boss art) is the click target. Keep that attribute when swapping in animated rigs.
+
+## Server guard (rules v4, v5.94)
+- A raid stores `lim` {gap, word, click, crit} once (host, at start) plus `startAt`, `endAt`, `maxHp` once each. Rules bound them (gap >= 50 ms, click <= 1000, crit <= 3000, start near now, boss health 20k to 1M).
+- Each player hit record has `dmg, n, t, c (clicks), k (word hits)`. Rules require: clicks <= time since start / gap (+15), word hits <= time / word interval (+2), dmg <= c x click + k x crit, nothing ever goes down, per write limits.
+- A cheater with the SDK can therefore do at best what a perfect auto-clicker does, never more.
+- Still not checkable by rules: the runner declaring "won" without the sum reaching max HP. Payout caps (3 raids a day, daily cap) limit that. A fix needs a server function.
+- Rules v4 is UNTESTED in an emulator (blocked in the cloud). Run `npm run test:rules` on the PC before publishing.

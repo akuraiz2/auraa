@@ -22,7 +22,8 @@ async function t(name, fn) {
 }
 const A = (p) => assertSucceeds(p), D = (p) => assertFails(p);
 const lobby = (host, extra) => Object.assign({ host, state: 'lobby', createdAt: Date.now(), maxHp: 1000, players: { [host]: P } }, extra || {});
-const live = (host, extra) => lobby(host, Object.assign({ state: 'live', players: { [host]: P, bob: P, carol: P } }, extra || {}));
+const LIM = { gap: 60, word: 12000, click: 200, crit: 2000 };
+const live = (host, extra) => lobby(host, Object.assign({ state: 'live', startAt: Date.now() - 60000, endAt: Date.now() + 180000, lim: LIM, players: { [host]: P, bob: P, carol: P } }, extra || {}));
 
 (async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-aura-rules', database: { rules: RULES, host: HOST, port: Number(PORT) } });
@@ -47,7 +48,7 @@ const live = (host, extra) => lobby(host, Object.assign({ state: 'live', players
   await t('nobody deletes a live room (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { createdAt: Date.now() - 60 * MIN }))); await D(remove(ref(db('alice'), 'raids/r1'))); });
 
   console.log('Hits');
-  const H = (dmg, n, tt) => ({ dmg, n, t: tt });
+  const H = (dmg, n, tt, c, k) => ({ dmg, n, t: tt, c: c == null ? n : c, k: k || 0 });
   await t('normal first hit while live', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice'))); await A(set(ref(db('bob'), 'raids/r1/hits/bob'), H(100, 1, 1000))); });
   await t('hit while lobby (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), lobby('alice'))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(100, 1, 1000))); });
   await t("hit on another player's uid (denied)", async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice'))); await D(set(ref(db('alice'), 'raids/r1/hits/bob'), H(100, 1, 1000))); });
@@ -55,6 +56,31 @@ const live = (host, extra) => lobby(host, Object.assign({ state: 'live', players
   await t('delta over 5000 (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { hits: { bob: H(100, 1, 1000) } }))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(6200, 2, 2000))); });
   await t('two writes <300 ms apart (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { hits: { bob: H(100, 1, 1000) } }))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(200, 2, 1100))); });
   await t('normal follow-up hit', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { hits: { bob: H(100, 1, 1000) } }))); await A(set(ref(db('bob'), 'raids/r1/hits/bob'), H(200, 2, 1500))); });
+
+  console.log('Hits: time and per-click limits');
+  await t('too many clicks for the time since start (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { startAt: Date.now() - 1000 }))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(100, 40, 1000, 40))); });
+  await t('damage above clicks x max per click (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice'))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(1000, 1, 1000, 1))); });
+  await t('damage with crits within limit', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice'))); await A(set(ref(db('bob'), 'raids/r1/hits/bob'), H(2200, 1, 1000, 1, 1))); });
+  await t('three crits in one write (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice'))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(100, 1, 1000, 1, 3))); });
+  await t('hit without clicks and crits fields (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice'))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), { dmg: 100, n: 1, t: 1000 })); });
+  await t('hit when the raid has no limits (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { lim: null }))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(100, 1, 1000))); });
+  await t('damage going down (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { hits: { bob: H(400, 2, 1000) } }))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(100, 2, 1500))); });
+  await t('clicks going down (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { hits: { bob: H(400, 2, 1000) } }))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(400, 2, 1500, 1))); });
+
+  console.log('Start fields (host, once)');
+  const bare = () => ({ host: 'alice', state: 'lobby', createdAt: Date.now(), players: { alice: P } });
+  await t('host sets limits once', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await A(set(ref(db('alice'), 'raids/r1/lim'), LIM)); });
+  await t('host rewrites limits (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), Object.assign(bare(), { lim: LIM }))); await D(set(ref(db('alice'), 'raids/r1/lim'), { gap: 50, word: 3000, click: 900, crit: 2900 })); });
+  await t('limits with click gap under 50 (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await D(set(ref(db('alice'), 'raids/r1/lim'), { gap: 10, word: 12000, click: 200, crit: 2000 })); });
+  await t('limits with huge damage per click (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await D(set(ref(db('alice'), 'raids/r1/lim'), { gap: 60, word: 12000, click: 5000, crit: 2000 })); });
+  await t('non-host sets limits (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await D(set(ref(db('bob'), 'raids/r1/lim'), LIM)); });
+  await t('host sets start time now', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await A(set(ref(db('alice'), 'raids/r1/startAt'), Date.now() + 3000)); });
+  await t('host sets start time far in the past (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await D(set(ref(db('alice'), 'raids/r1/startAt'), Date.now() - 600000)); });
+  await t('host moves start time again (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), Object.assign(bare(), { startAt: Date.now() }))); await D(set(ref(db('alice'), 'raids/r1/startAt'), Date.now() - 2000)); });
+  await t('host sets boss health to 1 (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await D(set(ref(db('alice'), 'raids/r1/maxHp'), 1)); });
+  await t('host sets normal boss health', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await A(set(ref(db('alice'), 'raids/r1/maxHp'), 150000)); });
+  await t('host changes boss health after it is set (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), Object.assign(bare(), { maxHp: 150000 }))); await D(set(ref(db('alice'), 'raids/r1/maxHp'), 20000)); });
+  await t('host sets a raid length of 10 seconds (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await D(set(ref(db('alice'), 'raids/r1/endAt'), Date.now() + 10000)); });
 
   console.log('Final + state');
   const lease = () => Date.now() + 5 * MIN;

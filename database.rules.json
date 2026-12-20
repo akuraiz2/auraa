@@ -13,17 +13,25 @@
             }
           },
           "del": {
-            "$task": { ".validate": "newData.isNumber()" }
+            "$task": {
+              ".validate": "newData.isNumber()"
+            }
           },
-          "$other": { ".validate": false }
+          "$other": {
+            ".validate": false
+          }
         },
         "l": {
           "$day": {
             ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
-            "$entry": { ".validate": "newData.hasChild('entryId')" }
+            "$entry": {
+              ".validate": "newData.hasChild('entryId')"
+            }
           }
         },
-        "$other": { ".validate": false }
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "raidActive": {
@@ -64,9 +72,18 @@
           ".write": "auth != null && ((data.parent().child('host').val() == auth.uid && newData.val() != 'won' && newData.val() != 'lost') || ((newData.val() == 'won' || newData.val() == 'lost') && data.parent().child('runner').val() == auth.uid && data.parent().child('runnerLeaseUntil').isNumber() && data.parent().child('runnerLeaseUntil').val() > now))",
           ".validate": "newData.isString() && (newData.val() == 'lobby' || newData.val() == 'countdown' || newData.val() == 'live' || newData.val() == 'won' || newData.val() == 'lost' || newData.val() == 'ended')"
         },
-        "startAt": { ".write": "auth != null && data.parent().child('host').val() == auth.uid", ".validate": "newData.isNumber()" },
-        "endAt": { ".write": "auth != null && data.parent().child('host').val() == auth.uid", ".validate": "newData.isNumber()" },
-        "maxHp": { ".write": "auth != null && data.parent().child('host').val() == auth.uid", ".validate": "newData.isNumber() && newData.val() > 0" },
+        "startAt": {
+          ".write": "auth != null && data.parent().child('host').val() == auth.uid && !data.exists()",
+          ".validate": "newData.isNumber() && newData.val() > now - 3000 && newData.val() < now + 20000"
+        },
+        "endAt": {
+          ".write": "auth != null && data.parent().child('host').val() == auth.uid && !data.exists()",
+          ".validate": "newData.isNumber() && newData.val() > now + 30000 && newData.val() < now + 1100000"
+        },
+        "maxHp": {
+          ".write": "auth != null && data.parent().child('host').val() == auth.uid && !data.exists()",
+          ".validate": "newData.isNumber() && newData.val() >= 20000 && newData.val() <= 1000000"
+        },
         "players": {
           "$uid": {
             ".write": "auth != null && ($uid == auth.uid || data.parent().parent().child('host').val() == auth.uid)",
@@ -76,7 +93,7 @@
         "hits": {
           "$uid": {
             ".write": "auth != null && $uid == auth.uid && data.parent().parent().child('state').val() == 'live'",
-            ".validate": "newData.hasChildren(['dmg','n','t']) && newData.child('dmg').isNumber() && newData.child('dmg').val() >= 0 && newData.child('dmg').val() <= 1000000 && newData.child('n').isNumber() && newData.child('n').val() >= 0 && newData.child('t').isNumber() && (data.exists() ? (newData.child('dmg').val() <= data.child('dmg').val() + 5000 && newData.child('n').val() <= data.child('n').val() + 50 && newData.child('t').val() >= data.child('t').val() + 300) : (newData.child('dmg').val() <= 5000 && newData.child('n').val() <= 50))"
+            ".validate": "newData.hasChildren(['dmg','n','t','c','k']) && newData.child('dmg').isNumber() && newData.child('dmg').val() >= 0 && newData.child('dmg').val() <= 1000000 && newData.child('n').isNumber() && newData.child('n').val() >= 0 && newData.child('t').isNumber() && newData.child('c').isNumber() && newData.child('c').val() >= 0 && newData.child('k').isNumber() && newData.child('k').val() >= 0 && root.child('raids').child($raidId).child('lim').child('gap').isNumber() && root.child('raids').child($raidId).child('startAt').isNumber() && newData.child('c').val() <= (now - root.child('raids').child($raidId).child('startAt').val()) / root.child('raids').child($raidId).child('lim').child('gap').val() + 15 && newData.child('k').val() <= (now - root.child('raids').child($raidId).child('startAt').val()) / root.child('raids').child($raidId).child('lim').child('word').val() + 2 && newData.child('dmg').val() <= newData.child('c').val() * root.child('raids').child($raidId).child('lim').child('click').val() + newData.child('k').val() * root.child('raids').child($raidId).child('lim').child('crit').val() && (data.exists() ? (newData.child('dmg').val() >= data.child('dmg').val() && newData.child('dmg').val() <= data.child('dmg').val() + 5000 && newData.child('c').val() >= data.child('c').val() && newData.child('c').val() <= data.child('c').val() + 40 && newData.child('k').val() >= data.child('k').val() && newData.child('k').val() <= data.child('k').val() + 2 && newData.child('n').val() <= data.child('n').val() + 50 && newData.child('t').val() >= data.child('t').val() + 300) : (newData.child('dmg').val() <= 5000 && newData.child('c').val() <= 40 && newData.child('k').val() <= 2 && newData.child('n').val() <= 50))"
           }
         },
         "invited": {
@@ -84,6 +101,10 @@
             ".write": "auth != null && data.parent().parent().child('host').val() == auth.uid",
             ".validate": "newData.val() == true"
           }
+        },
+        "lim": {
+          ".write": "auth != null && data.parent().child('host').val() == auth.uid && !data.exists()",
+          ".validate": "newData.hasChildren(['gap','word','click','crit']) && newData.child('gap').isNumber() && newData.child('gap').val() >= 50 && newData.child('gap').val() <= 5000 && newData.child('word').isNumber() && newData.child('word').val() >= 3000 && newData.child('word').val() <= 120000 && newData.child('click').isNumber() && newData.child('click').val() >= 1 && newData.child('click').val() <= 1000 && newData.child('crit').isNumber() && newData.child('crit').val() >= 1 && newData.child('crit').val() <= 3000"
         }
       }
     },

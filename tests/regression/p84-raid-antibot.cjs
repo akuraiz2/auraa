@@ -11,14 +11,14 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await p.locator('[data-raid-host]').click(); await p.waitForSelector('.raid-room', { timeout: 8000 });
     await p.locator('[data-raid-start]').click(); await p.waitForSelector('.raid-live-page', { timeout: 8000 });
     await sleep(p, 3600);
-    await p.evaluate(() => { const A = window.AuraApp, o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { botJitterMs: 20 }) }); } catch (x) {} return e; }; });
+    await p.evaluate(() => { const A = window.AuraApp, o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { botJitterMs: 20 }), ui: Object.assign({}, e.raid && e.raid.ui, { msgBot: 'ADMIN CUSTOM BOT LINE' }) }); } catch (x) {} return e; }; });
     const dmg = () => p.evaluate(() => Number(document.querySelector('[data-raid-your-damage]').textContent) || 0);
     const coach = () => p.evaluate(() => (document.querySelector('[data-raid-coach]') || {}).textContent || '');
     ok(/Step 1/.test(await coach()), 'beginner coach line missing: ' + await coach());
     // 1. untrusted (script/extension style) clicks
     for (let i = 0; i < 5; i++) { await p.evaluate(() => document.querySelector('[data-raid-hit]').click()); await sleep(p, 100); }
     ok(await dmg() === 0, 'untrusted clicks did damage: ' + await dmg());
-    ok(/robot click|actual hand/.test(await coach()), 'no warning for untrusted click: ' + await coach());
+    ok(/ADMIN CUSTOM BOT LINE/.test(await coach()), 'no warning for untrusted click: ' + await coach());
     // 2. human-like trusted clicks (random gaps, moving mouse)
     const box = await p.locator('[data-raid-hit]').boundingBox();
     for (let i = 0; i < 12; i++) { await p.mouse.click(box.x + box.width / 2 + (i * 7) % 40, box.y + box.height / 2 + (i * 11) % 30); await sleep(p, 90 + (i * 37) % 120); }
