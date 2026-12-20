@@ -24,7 +24,7 @@ const H = require('../harness/harness.cjs');
   const before = await p.evaluate((me) => window.__fake.getDoc('users/' + me).auraSpent || 0, me);
   const buy = await p.$('.hc-card [data-buy]'); if (!buy) fail('no buy button');
   const id = await buy.getAttribute('data-buy');
-  await buy.click(); await p.waitForTimeout(200); // first click arms the confirm
+  await p.locator('.hc-card [data-buy="' + id + '"]').first().click(); await p.waitForTimeout(200); // first click arms the confirm
   const b2 = await p.$('.hc-card [data-buy="' + id + '"]') || await p.$('[data-buy="' + id + '"]');
   const watch = p.evaluate(() => new Promise(r => { const got = { loading: false, owned: false, glow: false }; const o = new MutationObserver(() => { if (document.querySelector('[data-buy].is-loading')) got.loading = true; if (document.querySelector('.fx-owned')) got.owned = true; if (document.querySelector('.hc-bal.fx-down,.hc-bal.fx-up')) got.glow = true; if (got.owned && got.glow) { o.disconnect(); r(got); } }); o.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); setTimeout(() => { o.disconnect(); r(got); }, 3000); }));
   await p.locator('[data-buy="' + id + '"]').first().click();
