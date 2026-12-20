@@ -101,6 +101,19 @@
       }).catch(function () { });
     }
     function finish(result) { var hr = ref("raids/" + id + "/hits"); (hr && hr.once ? hr.once("value") : Promise.resolve({ val: function () { return {}; } })).then(function (sn) { var all = sn.val() || {}, tot = 0; Object.keys(all).forEach(function (k) { tot += Number(all[k] && all[k].dmg) || 0; }); window.__raidStats = { sec: Math.max(0, Math.round((Math.min(Date.now(), Number(end) || Date.now()) - (Number(data.startAt) || Date.now())) / 1000)), dmg: tot, mine: Number(all[me()] && all[me()].dmg) || 0 }; }).catch(function () { window.__raidStats = null; }).then(function () { return payout(result); }).then(function (x) { return releaseActive().then(function () { showResults(result, x.amount, x.message); }); }); }
+    var finishedOnce = false;
+    function finishOnce(r) { if (finishedOnce) return; finishedOnce = true; finish(r); }
+    // A player who is not the runner (or lost the race to write the result) waits for the saved final result and shows it.
+    function followFinal(next, tries) {
+      tries = tries || 0; if (finishedOnce) return;
+      var f = ref("raids/" + id + "/final"); if (!f || !f.once) return;
+      f.once("value").then(function (sn) {
+        var v = sn.val();
+        if (v && v.state) finishOnce(v.state);
+        else if (tries < 40) setTimeout(function () { followFinal(next, tries + 1); }, 500);
+        else resolveState(next);
+      }).catch(function () { if (tries < 40) setTimeout(function () { followFinal(next, tries + 1); }, 500); });
+    }
     function resolveState(next) {
       runnerLease(true)
         .then(function (ok) { return ok ? true : electRunner(); })
@@ -121,9 +134,9 @@
         })
         .then(function (finalResult) {
           if (!finalResult || finalResult.committed === false) throw new Error("final snapshot was not committed");
-          finish(next);
+          finishOnce(next);
         })
-        .catch(function () { });
+        .catch(function () { followFinal(next, 0); });
     }
     function tick() { if (dead) return; write(); var now = Date.now(), seconds = Math.max(0, Math.ceil((end - now) / 1000)), hitsRef = ref("raids/" + id + "/hits"); runnerLease(true).then(function (hasLease) { if (!hasLease) electRunner(); }); if (!hitsRef || !hitsRef.once) { var offlineLive = root.querySelector(".raid-live-page"); if (offlineLive) { var offlineTime = root.querySelector("[data-raid-time]"); if (offlineTime) offlineTime.textContent = seconds + "s"; } return; } hitsRef.once("value").then(function (s) { if (dead) return; var all = s.val() || {}, sum = Object.keys(all).reduce(function (a, k) { return a + (Number(all[k] && all[k].dmg) || 0); }, 0), hp = Math.max(0, max - sum), ratio = hp / max, phase = ratio <= .1 ? "final" : ratio <= .5 ? "angry" : "calm", live = root.querySelector(".raid-live-page"); try { var cbx = root.querySelector(".raid-combo b"), cel = root.querySelector(".raid-combo span"), cem = root.querySelector(".raid-combo em"); if (cbx) { cbx.textContent = Math.round(sum / Math.max(1, (Date.now() - (Number(data.startAt) || Date.now())) / 1000)).toLocaleString("en-US") + "/s"; if (cel) cel.textContent = "TEAM DPS"; if (cem) cem.style.width = Math.round(100 * (1 - ratio)) + "%"; } } catch (e6) {} if (!live || live.getAttribute("data-raid-phase") !== phase) draw(hp, phase, seconds, phase === "final" ? "The core is exposed. Every hit counts." : phase === "angry" ? "The boss is enraged. Keep the team together." : boss.name + " is waiting. Hit the core."); else { var n = root.querySelector("[data-raid-hp]"), t = root.querySelector("[data-raid-time]"), bar = root.querySelector(".raid-hp em"); if (n) n.textContent = Math.round(hp).toLocaleString() + " / " + max.toLocaleString(); if (t) t.textContent = seconds + "s"; if (bar) bar.style.width = Math.max(0, ratio * 100) + "%"; } if (!seconds || !hp) { dead = true; clearInterval(timer); resolveState(hp ? "lost" : "won"); } }); }
     draw(max, "calm", Math.ceil((end - Date.now()) / 1000), boss.name + " is waiting. Hit the core."); try { if (window.__raidEngineStop) window.__raidEngineStop(); } catch (e0) {} window.__raidEngineStop = function () { dead = true; clearInterval(timer); }; timer = setInterval(tick, 500); tick();

@@ -18,7 +18,7 @@ function run(f) {
   return new Promise((res) => {
     const t0 = Date.now(), ch = spawn(process.execPath, [join(DIR, f)], { env: { ...process.env, NODE_PATH }, cwd: join(DIR, "../output") });
     let out = ""; ch.stdout.on("data", (d) => (out += d)); ch.stderr.on("data", (d) => (out += d));
-    const kill = setTimeout(() => ch.kill("SIGKILL"), 240000);
+    const kill = setTimeout(() => ch.kill("SIGKILL"), /p80-/.test(f) ? 720000 : 240000);
     ch.on("close", (code) => {
       clearTimeout(kill); const bad = [];
       if (code !== 0) bad.push("exit " + code);

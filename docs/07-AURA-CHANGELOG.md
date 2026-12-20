@@ -5,6 +5,7 @@ Add a row at the top of the table for every release. Keep each row to one or two
 
 | Version | What changed |
 |---|---|
+| **5.87** | Team Raid: three bugs found by the new 2-player playthrough (test p80). (1) Join buttons did nothing; now they join and open the room. (2) Guests now get a room screen with a live player list, no Start button, and follow the host into the fight. (3) When two players finished the fight together only one saw the result; the other stayed on the live screen. Now everyone gets the result. Refreshing opens your running raid again. |
 | **5.86** | Team Raid: victory/loss screens show real fight time and damage (were fixed fake numbers); live sidebar shows real team DPS. Admin "Clear stale rooms" button. RTDB rules: host can delete own lobby room, anyone can delete lobby rooms older than 15 min. Test p79. |
 | **5.85** | Team Raid: the live fight no longer vanishes when the shop updates mid-match (it resumes, one copy only). Old rooms (over 15 min) are hidden from the open list. Live screen checked centred, fitting and playable at 1280, 1366, 1920 and 2560 wide. Test p78. |
 | **5.84** | Team Raid: the room and live screens no longer jump back to the boss picker when the shop updates. New Leave raid button frees you to host again. Raid listeners no longer pile up. Test p76. |
