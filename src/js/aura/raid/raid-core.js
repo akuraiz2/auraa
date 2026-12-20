@@ -116,6 +116,11 @@
     function rstart(id, data) { var c = cfg(), r = ref("raids/" + id); if (!r || c.enabled === false) return offline(root); var delay = Math.max(0, Number(c.startDelayMs) || 0), endAt = Date.now() + delay + (Number(c.durationMs) || 0), startAt = Date.now() + delay; r.update({ state: "countdown", startAt: startAt, endAt: endAt, maxHp: 150000 }).then(function () { if (window.AuraRaidEngine) AuraRaidEngine.start(root, id, Object.assign({}, data, { state: "live", startAt: startAt, endAt: endAt, maxHp: 150000 })); }); }
     if (window.__raidKeep) { checkActive().then(function (cur) { if (cur && cur.id) resumeRaid(root, cur.id, cur.room, renderRoom); else { window.__raidKeep = ""; draw(); } }).catch(function () { window.__raidKeep = ""; draw(); }); } else draw();
   }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-raid-clear-stale]"); if (!b) return;
+    var msg = document.querySelector("[data-raid-clear-msg]"), r = ref("raids"); if (!r) { if (msg) msg.textContent = "Database not available."; return; }
+    r.once("value").then(function (s) { var v = s.val() || {}, old = Object.keys(v).filter(function (k) { return v[k] && v[k].state === "lobby" && Number(v[k].createdAt) < Date.now() - 900000; }); return Promise.all(old.map(function (k) { return ref("raids/" + k).remove().then(function () { return 1; }, function () { return 0; }); })).then(function (rs) { if (msg) msg.textContent = "Removed " + rs.reduce(function (a, n) { return a + n; }, 0) + " of " + old.length + " stale rooms."; }); }).catch(function () { if (msg) msg.textContent = "Could not clear rooms."; });
+  });
   window.AuraRaid = { mount: mount, config: cfg };
   window.__raidMount = function (root, tab) { if (tab === "raid" && root) { var main = root.querySelector(".hc-main"); if (main) AuraRaid.mount(main); } };
 })();
