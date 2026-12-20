@@ -93,10 +93,11 @@ Game plays normally with the AI unreachable; with a fake Gemini, a "Generate now
 - **P7** B: client prefetch + stats + retire logic + Daily Word and Ladder wiring, release, rules file, report.
 
 ## Progress (tick when done)
-- [x] P1  - [x] P2  - [x] P3  - [ ] P4  - [ ] P5  - [ ] P6  - [ ] P7
+- [x] P1  - [x] P2  - [x] P3  - [~] P4 (test written, NOT yet run: emulator download blocked in cloud; run `npm run test:rules` on PC, needs Java 11+)  - [ ] P5  - [ ] P6  - [ ] P7
 
 ## Final report format
 What changed (3 to 6 lines) · tests run and results · rules changed? (which file, give the full file) · open items · "Push to main?"
 
 ## Open items (Claude Code writes here)
-- (none yet)
+- P4: tests/rules/rtdb-rules.test.cjs (47 cases from A7 + lobby delete) written, untested. Run on PC; paste any FAIL lines back.
+- Track C (planned after P5): animated raid bosses. Layered SVG rigs (idle, hit flinch, attack wind-up and strike, angry form, death), hit VFX at click point, boss attacks with a visible tell that knock a player out ~5 s (personal shield). Only transform/opacity, respect html[data-perf] and reduced motion, desktop only, all settings in admin control center, connected body parts, no mouths. Reference art: docs/art-ref/raid/boss-*.png (storm golem, lava golem, void eye, ice golem).
