@@ -63,7 +63,7 @@ async function playthrough(w, hgt, mode) {
         if (i % 4 === 0) log.push('round ' + i + ' hits=' + JSON.stringify(await rt(hp, 'raids/' + id + '/hits')));
       }
     } else {
-      await hit(hp, 5); await sleep(hp, 800);
+      await hit(hp, 15); await sleep(hp, 800);
     }
     try {
       await hp.waitForSelector('.raid-victory-screen', { timeout: 45000 });

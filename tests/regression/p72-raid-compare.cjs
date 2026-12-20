@@ -29,6 +29,7 @@ const RUN = Date.now().toString(36);
     await p.waitForSelector('[data-raid-start]', { state: 'attached', timeout: 10000 });
     await p.locator('[data-raid-start]').click();
     await p.waitForSelector('.raid-live-page', { timeout: 5000 });
+    await p.waitForTimeout(3600);
 
     for (const [label, refName, totalHits] of PHASES) {
       if (totalHits) await hitRealCore(p, totalHits);
