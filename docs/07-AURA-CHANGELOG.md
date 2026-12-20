@@ -5,6 +5,7 @@ Add a row at the top of the table for every release. Keep each row to one or two
 
 | Version | What changed |
 |---|---|
+| **5.84** | Team Raid: the room and live screens no longer jump back to the boss picker when the shop updates. New Leave raid button frees you to host again. Raid listeners no longer pile up. Test p76. |
 | **5.83** | Team Raid: refreshing mid-raid no longer locks you out. Hosting while a raid is running resumes it, the open-rooms list shows a Resume button, a stale active marker is cleared, and raid error screens have a Back button. The full-screen raid is now centred and fits the monitor (a leftover page transform was pushing it off-screen). Firebase rules unchanged. |
 | **5.82** | Team Raid: the raid database connection now retries with the explicit database address and loads its SDK if missing. When it still can't connect, the offline message says why. Firebase rules unchanged. |
 | **5.81** | Team Raid: players host or join a raid (invites, live presence), full-screen fight with a weak-spot typing bar, floating damage numbers, team combo and phases, 4 bosses (Storm Titan, Inferno Guardian, Void Kraken, Frost Guardian) with their own rules, victory screen with reward chest and podium, once-per-raid payouts with daily caps, admin controls and safe fallbacks. Realtime Database rules changed (new `raids`, `raidActive`, `invites`; `/u` unchanged). Firestore rules unchanged. |

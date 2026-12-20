@@ -93,7 +93,7 @@ Game plays normally with the AI unreachable; with a fake Gemini, a "Generate now
 - **P7** B: client prefetch + stats + retire logic + Daily Word and Ladder wiring, release, rules file, report.
 
 ## Progress (tick when done)
-- [ ] P1  - [ ] P2  - [ ] P3  - [ ] P4  - [ ] P5  - [ ] P6  - [ ] P7
+- [x] P1  - [ ] P2  - [ ] P3  - [ ] P4  - [ ] P5  - [ ] P6  - [ ] P7
 
 ## Final report format
 What changed (3 to 6 lines) · tests run and results · rules changed? (which file, give the full file) · open items · "Push to main?"

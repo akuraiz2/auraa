@@ -90,6 +90,7 @@
     }
     function writeFinal(result) { var rootRef = ref("raids/" + id), finalRef = rootRef.child("final"); return rootRef.once("value").then(function (s) { var raid = s.val() || {}, hits = raid.hits || {}, players = raid.players || {}, snapshot = { state: result, at: Date.now(), players: {} }; Object.keys(players).forEach(function (playerId) { var h = hits[playerId] || {}, count = Number(h.n) || 0; snapshot.players[playerId] = { hits: count, dmg: Math.max(0, Number(h.dmg) || 0), eligible: !raid.practice && count >= Number((window.AuraApp && AuraApp.eco ? AuraApp.eco() : {}).raid && AuraApp.eco().raid.minHits || 10) }; }); return finalRef.transaction(function (existing) { return existing || snapshot; }); }); }
     function releaseActive() {
+      window.__raidKeep = "";
       var active = ref("raidActive/" + me());
       if (!active || !active.once) return Promise.resolve();
       return active.once("value").then(function (snapshot) {
