@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-app-20261220-v591';
+const CACHE_NAME = 'aura-app-20261220-v592';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {

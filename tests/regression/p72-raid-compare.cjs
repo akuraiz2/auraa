@@ -62,7 +62,7 @@ async function openRaid(page) {
 
 async function hitRealCore(page, count) {
   await page.waitForSelector('[data-raid-hit]', { timeout: 5000 });
-  await page.evaluate(async function (n) { const A = window.AuraApp; if (A && !A.__fastPlay) { const o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { clickDmg: 500, clickGapMs: 30 }) }); } catch (x) {} return e; }; A.__fastPlay = 1; } const b = document.querySelector('[data-raid-hit]'); for (let i = 0; i < n; i++) { b.click(); await new Promise(r => setTimeout(r, 34)); } }, Math.ceil(count / 5));
+  await page.evaluate(async function (n) { const A = window.AuraApp; if (A && !A.__fastPlay) { const o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { clickDmg: 500, clickGapMs: 30, antiBot: false }) }); } catch (x) {} return e; }; A.__fastPlay = 1; } const b = document.querySelector('[data-raid-hit]'); for (let i = 0; i < n; i++) { b.click(); await new Promise(r => setTimeout(r, 34)); } }, Math.ceil(count / 5));
   await page.waitForTimeout(700);
 }
 

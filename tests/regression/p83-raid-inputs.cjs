@@ -11,6 +11,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await p.locator('[data-raid-host]').click(); await p.waitForSelector('.raid-room', { timeout: 8000 });
     await p.locator('[data-raid-start]').click(); await p.waitForSelector('.raid-live-page', { timeout: 8000 });
     await sleep(p, 3600);
+    await p.evaluate(() => { const A = window.AuraApp; const o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { antiBot: false, typoLockMs: 300 }) }); } catch (x) {} return e; }; });
     const dmg = () => p.evaluate(() => Number(document.querySelector('[data-raid-your-damage]').textContent) || 0);
     ok(await p.locator('.raid-next-btn').count() === 0, 'Next button still there');
     ok(await dmg() === 0, 'damage not 0 at start');
@@ -24,15 +25,15 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await sleep(p, 100); await p.evaluate(() => document.querySelector('[data-raid-hit]').click());
     ok(await dmg() === 200, 'slow click did not count, got ' + await dmg());
     // lit word: chip visible, real word, crit once
-    await p.waitForFunction(() => { const c = document.querySelector('[data-raid-chip]'); return c && !c.hidden; }, null, { timeout: 15000 });
+    await p.waitForFunction(() => { const c = document.querySelector('[data-raid-chip]'); return c && c.getAttribute('data-state') === 'lit' && parseFloat(document.querySelector('[data-raid-chip-bar]').style.width) > 60; }, null, { timeout: 25000 });
     const word = await p.evaluate(() => document.querySelector('[data-raid-chip-word]').textContent);
     ok(/^[A-Z]{3,8}$/.test(word), 'bad word ' + word);
     await inp.fill('nope'); await sleep(p, 100); ok(await dmg() === 200, 'wrong word did damage');
     await inp.fill(word.toLowerCase()); await sleep(p, 200);
     ok(await dmg() === 1200, 'lit word crit should add 1000, got ' + await dmg());
-    await sleep(p, 300); await inp.fill(word); await sleep(p, 200);
+    await sleep(p, 300); await p.evaluate((w) => { const i = document.querySelector('[data-raid-word]'); i.value = w; i.dispatchEvent(new Event('input', { bubbles: true })); }, word); await sleep(p, 200);
     ok(await dmg() === 1200, 'same word crit twice: ' + await dmg());
-    ok(await p.evaluate(() => document.querySelector('[data-raid-chip]').hidden), 'chip should hide after crit');
+    ok(await p.evaluate(() => document.querySelector('[data-raid-chip]').getAttribute('data-state') === 'done'), 'chip should show done after crit');
     const cmb = await p.evaluate(() => document.querySelector('[data-raid-combo]').textContent); ok(cmb === '×1.0', 'solo combo should be ×1.0, got ' + cmb);
     // damage reaches the shared boss
     await sleep(p, 1500);

@@ -238,3 +238,27 @@ html[data-raid-active] .raid-combo-chip i{grid-column:1/3;height:4px;border-radi
 html[data-raid-active] .raid-combo-chip em{display:block;height:100%;background:linear-gradient(90deg,#4aa8ff,#ffd36a);transition:width .2s}
 html[data-raid-active] .raid-combo-chip small{grid-column:1/3;font:600 10px Inter,sans-serif;letter-spacing:0;color:#8ea2d0}
 .raid-lobby-page{padding-bottom:104px}
+/* v5.92 pop word chip, cooldown bar, coach line */
+html[data-raid-active] .raid-word-chip{right:auto;left:50%;top:6%;transform:translateX(-50%);min-width:210px;padding:10px 22px 12px;border-radius:16px;text-align:center;gap:4px;background:rgba(8,14,34,.82);border:1.5px solid rgba(120,150,230,.35);backdrop-filter:blur(6px);transition:border-color .2s,box-shadow .2s,transform .2s}
+html[data-raid-active] .raid-word-chip small{font:800 11px Inter,sans-serif;letter-spacing:.2em;color:#9fb4e8}
+html[data-raid-active] .raid-word-chip b{font:900 38px/1.05 Outfit,Inter,sans-serif;letter-spacing:.16em;color:#6f82b5;display:block}
+html[data-raid-active] .raid-word-chip b span{display:inline-block;transition:color .1s,transform .1s}
+html[data-raid-active] .raid-word-chip b span.on{color:#7dff9d;transform:translateY(-3px) scale(1.12);text-shadow:0 0 16px #46ff7e}
+html[data-raid-active] .raid-word-chip i{display:block;height:6px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}
+html[data-raid-active] .raid-word-chip em{display:block;height:100%;width:0;background:linear-gradient(90deg,#4aa8ff,#9fe0ff);transition:width .25s linear}
+html[data-raid-active] .raid-word-chip[data-state="lit"]{border-color:#ffd36a;transform:translateX(-50%) scale(1.06);box-shadow:0 0 0 3px rgba(255,211,106,.18),0 0 38px rgba(255,211,106,.55);animation:raidChipPop .9s ease-in-out infinite}
+html[data-raid-active] .raid-word-chip[data-state="lit"] small{color:#ffd36a}
+html[data-raid-active] .raid-word-chip[data-state="lit"] b{color:#fff;text-shadow:0 0 18px rgba(255,211,106,.9)}
+html[data-raid-active] .raid-word-chip[data-state="lit"] em{background:linear-gradient(90deg,#ff9f43,#ffd36a)}
+html[data-raid-active] .raid-word-chip[data-state="done"]{border-color:#46ff7e;box-shadow:0 0 26px rgba(70,255,126,.4)}
+html[data-raid-active] .raid-word-chip[data-state="done"] small{color:#7dff9d}
+html[data-raid-active] .raid-word-chip[data-state="done"] b{color:#7dff9d}
+@keyframes raidChipPop{50%{box-shadow:0 0 0 6px rgba(255,211,106,.1),0 0 56px rgba(255,211,106,.85)}}
+html[data-raid-active] .raid-action-dock.is-lit input[data-raid-word]{border-color:#ffd36a;box-shadow:0 0 0 3px rgba(255,211,106,.3),0 0 22px rgba(255,211,106,.5);background:rgba(255,211,106,.08)}
+html[data-raid-active] input[data-raid-word][readonly]{opacity:.65;cursor:not-allowed}
+html[data-raid-active] .raid-coach{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;max-width:92%;padding:8px 16px;border-radius:999px;background:rgba(8,14,34,.88);border:1px solid rgba(120,150,230,.4);font:700 14px Inter,sans-serif;color:#e6eeff;text-align:center;pointer-events:none}
+html[data-raid-active] .raid-coach[hidden]{display:none}
+html[data-raid-active] .raid-coach.warn{border-color:#ff6b6b;color:#ffd0d0;background:rgba(60,10,16,.92)}
+html[data-raid-active] .raid-boss-stage{position:relative}
+@media (prefers-reduced-motion:reduce){html[data-raid-active] .raid-word-chip[data-state="lit"]{animation:none}}
+html[data-raid-active] .raid-word-chip{pointer-events:none}

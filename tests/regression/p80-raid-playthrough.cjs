@@ -20,7 +20,7 @@ async function refresh(p, want, who) {
   const got = await stage(p);
   if (got !== want) throw new Error(who + ' refresh: wanted ' + want + ' got ' + got);
 }
-const hit = (p, n) => p.evaluate(async function (n) { const A = window.AuraApp; if (A && !A.__fastPlay) { const o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { clickDmg: 1000, clickGapMs: 30 }) }); } catch (x) {} return e; }; A.__fastPlay = 1; } const b = document.querySelector('[data-raid-hit]'); if (!b) return 0; for (let i = 0; i < n; i++) { b.click(); await new Promise(r => setTimeout(r, 34)); } return n; }, n);
+const hit = (p, n) => p.evaluate(async function (n) { const A = window.AuraApp; if (A && !A.__fastPlay) { const o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { clickDmg: 1000, clickGapMs: 30, antiBot: false }) }); } catch (x) {} return e; }; A.__fastPlay = 1; } const b = document.querySelector('[data-raid-hit]'); if (!b) return 0; for (let i = 0; i < n; i++) { b.click(); await new Promise(r => setTimeout(r, 34)); } return n; }, n);
 const rt = (p, path) => p.evaluate(function (x) { return firebase.database().ref(x).once('value').then(function (s) { return s.val(); }); }, path);
 const uidOf = (p) => p.evaluate(function () { return firebase.auth().currentUser.uid; });
 const aura = (p) => p.evaluate(function () { return firebase.firestore().collection('users').doc(localStorage.getItem('__smoke.email')).get().then(function (d) { return (d.data() || {}).aura || 0; }); }).catch(function () { return -1; });
