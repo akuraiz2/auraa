@@ -338,3 +338,53 @@ html[data-raid-active] .raid-word-chip{pointer-events:none}
 .bgx-crop-box img,.bgx-crop-box video{width:100%;height:100%;display:block;object-fit:contain;opacity:.55}
 .bgx-cf{position:absolute;border:2px solid #ffd36a;box-shadow:0 0 0 9999px rgba(0,0,0,.45);cursor:move;border-radius:4px}
 .bgx-cf span{position:absolute;top:4px;left:6px;font:800 10px Inter,sans-serif;color:#ffd36a;letter-spacing:.08em}
+/* v5.98 one-screen lobby: details live in popups */
+.raid-v6:not(.raid-pops) .raid-dock,.raid-v6 .raid-rulepop,.raid-v6 .raid-pop-x,.raid-v6 .raid-pop-bg{display:none}
+.raid-v6:not(.raid-pops) .raid-pop-x{display:none}
+.raid-v6.raid-pops{display:flex;flex-direction:column;gap:12px;height:calc(100vh - 250px);min-height:520px;overflow:hidden}
+.raid-pops>.raid-hero{flex:1 1 auto;min-height:250px;height:auto;margin:0}
+.raid-pops>.raid-hero .raid-hero-boss{height:100%;display:flex;align-items:center}
+.raid-pops>.raid-hero .raid-hero-boss svg{max-height:92%;width:auto}
+.raid-pops>.raid-notice{flex:none}
+.raid-pops .raid-stats,.raid-pops .raid-statstrip,.raid-pops .raid-stat-strip{display:none}
+.raid-pops .raid-lobby-grid{display:block;flex:none}
+.raid-pops .raid-lobby-grid>.raid-panel{display:grid;grid-template-columns:1.5fr 1fr;grid-template-areas:"t1 t2" "picks diffs";column-gap:18px;row-gap:6px;padding:12px 14px}
+.raid-pops .raid-lobby-grid>.raid-panel>.raid-panel-title:first-child{grid-area:t1;margin:0}
+.raid-pops .raid-lobby-grid>.raid-panel>.raid-diff-title{grid-area:t2;margin:0}
+.raid-pops .raid-picks{grid-area:picks;grid-template-columns:repeat(4,1fr);gap:8px}
+.raid-pops .raid-diffs{grid-area:diffs;grid-template-columns:repeat(3,1fr);gap:8px}
+.raid-pops .raid-pick{padding:8px;gap:8px}.raid-pops .raid-pick .raid-pick-art,.raid-pops .raid-pick svg{max-height:46px;width:auto}
+.raid-pops .raid-pick-text small{display:none}
+.raid-pops .raid-diff{padding:8px 10px}.raid-pops .raid-diff small{font-size:11px}
+.raid-dock{display:flex;gap:10px;flex:none;justify-content:center}
+.raid-dock button{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid rgba(120,150,230,.3);background:rgba(255,255,255,.06);color:#e6eeff;font:700 13px Inter,sans-serif;cursor:pointer}
+.raid-dock button:hover{background:rgba(255,255,255,.12)}
+.raid-dock i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffd36a;color:#2a1a00;font-weight:900;font-size:11px}
+.raid-dock em{font-style:normal;background:#2fd47a;color:#04210f;border-radius:999px;padding:1px 7px;font-size:11px}.raid-dock em:empty{display:none}
+.raid-v6.raid-pops .raid-guide,.raid-v6.raid-pops .raid-start-panel,.raid-v6.raid-pops .raid-open-panel,.raid-v6.raid-pops .raid-chips{display:none!important}
+.raid-pops[data-pop] .raid-pop-bg{display:block;position:fixed;inset:0;z-index:9000;background:rgba(3,6,18,.72);backdrop-filter:blur(5px)}
+.raid-v6.raid-pops[data-pop=guide] .raid-guide,.raid-v6.raid-pops[data-pop=host] .raid-start-panel,.raid-v6.raid-pops[data-pop=rooms] .raid-open-panel,.raid-v6.raid-pops[data-pop=rule] .raid-rulepop{display:block!important;position:fixed;z-index:9001;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,92vw);max-height:86vh;overflow:auto;margin:0;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+.raid-pops[data-pop=guide] .raid-guide{background:linear-gradient(180deg,#0f1833,#0a1129);border-radius:18px}
+.raid-pops[data-pop] .raid-pop-x{display:grid;place-items:center;position:absolute;top:10px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(120,150,230,.3);background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;cursor:pointer;z-index:2}
+.raid-pops[data-pop=host] .raid-start-panel .raid-selected-art,.raid-pops[data-pop=host] .raid-start-panel .raid-rule{display:none}
+.raid-pops[data-pop=rule] .raid-rulepop .raid-selected-art{max-height:240px;display:flex;justify-content:center}.raid-pops[data-pop=rule] .raid-rulepop .raid-selected-art svg{max-height:230px;width:auto}
+.raid-pops .raid-guide summary{padding-right:52px}
+.raid-invpop[hidden]{display:none}.raid-invpop{position:fixed;inset:0;z-index:9001;display:grid;place-items:center}
+.raid-invpop .raid-pop-bg{display:block;position:fixed;inset:0;background:rgba(3,6,18,.72);backdrop-filter:blur(5px)}
+.raid-invbox{position:relative;z-index:1;width:min(520px,92vw);display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#0f1833,#0a1129);color:#e6eeff;padding:18px;border-radius:18px;border:1px solid rgba(120,150,230,.25)}
+.raid-invbox input[type=text]{padding:10px;border-radius:10px;background:#0a1129;color:#fff;border:1px solid rgba(120,150,230,.28)}
+.raid-invbox .raid-invite-list label{color:#e6eeff}
+.raid-room .raid-invite-open{margin-top:8px}
+.raid-notice.raid-err{background:#3a0f16;border:1px solid #ff6b81;color:#ffd5db}
+@media(max-width:900px){.raid-pops{height:auto;overflow:visible}.raid-pops .raid-lobby-grid>.raid-panel{grid-template-columns:1fr;grid-template-areas:"t1" "picks" "t2" "diffs"}}
+.raid-v6.raid-pops .raid-pick{flex-direction:column;align-items:center;text-align:center;padding:8px 4px;gap:4px}
+.raid-v6.raid-pops .raid-pick-text{width:100%}.raid-v6.raid-pops .raid-pick-text b{font-size:13px;white-space:nowrap}
+.raid-v6.raid-pops .raid-pick-text span{display:none}
+.raid-v6.raid-pops .raid-hero-copy h2{font-size:clamp(28px,3.5vw,46px);line-height:1}
+.raid-v6.raid-pops .raid-hero-copy{gap:6px}
+.raid-dock button{background:linear-gradient(180deg,#121c3d,#0c1330)!important;color:#e6eeff!important}
+.raid-v6.raid-pops .raid-start-panel{display:none;gap:12px}
+.raid-v6.raid-pops[data-pop=host] .raid-start-panel{display:grid!important}
+.raid-v6.raid-pops .raid-start-panel .raid-host-btn{width:100%;justify-content:space-between;display:flex}
+.raid-v6.raid-pops .raid-start-panel [data-raid-refresh]{display:none}
+.raid-v6.raid-pops[data-pop] .raid-panel-title{padding-right:46px}

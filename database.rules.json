@@ -99,7 +99,7 @@
         "invited": {
           "$uid": {
             ".write": "auth != null && data.parent().parent().child('host').val() == auth.uid",
-            ".validate": "newData.val() == true"
+            ".validate": "newData.hasChildren(['email', 'expiresAt']) && newData.child('email').isString() && newData.child('expiresAt').isNumber()"
           }
         },
         "lim": {
