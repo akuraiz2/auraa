@@ -11,6 +11,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await p.locator('[data-raid-host]').click(); await p.waitForSelector('.raid-room', { timeout: 8000 });
     await p.locator('[data-raid-start]').click(); await p.waitForSelector('.raid-live-page', { timeout: 8000 });
     await sleep(p, 3600);
+    await p.evaluate(() => { const A = window.AuraApp, o = A.eco; A.eco = function () { const e = o.apply(this, arguments); try { e.raid = Object.assign({}, e.raid, { play: Object.assign({}, e.raid && e.raid.play, { botJitterMs: 20 }) }); } catch (x) {} return e; }; });
     const dmg = () => p.evaluate(() => Number(document.querySelector('[data-raid-your-damage]').textContent) || 0);
     const coach = () => p.evaluate(() => (document.querySelector('[data-raid-coach]') || {}).textContent || '');
     ok(/Step 1/.test(await coach()), 'beginner coach line missing: ' + await coach());
