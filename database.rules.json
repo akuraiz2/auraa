@@ -45,7 +45,7 @@
       ".read": "auth != null",
       "$raidId": {
         ".read": "auth != null",
-        ".write": "auth != null && ((!data.exists() && newData.child('host').val() == auth.uid && newData.child('state').val() == 'lobby') || (data.exists() && !newData.exists() && data.child('state').val() == 'lobby' && (data.child('host').val() == auth.uid || data.child('createdAt').val() < now - 900000)))",
+        ".write": "auth != null && ((!data.exists() && newData.child('host').val() == auth.uid && newData.child('state').val() == 'lobby') || (data.exists() && !newData.exists() && data.child('state').val() == 'lobby' && (data.child('host').val() == auth.uid || (!data.child('idleMs').exists() && data.child('createdAt').val() < now - 900000) || (data.child('lastActive').isNumber() && data.child('idleMs').isNumber() && data.child('lastActive').val() + data.child('idleMs').val() < now))))",
         "runner": {
           ".write": "auth != null && ((!data.exists() && newData.val() == auth.uid) || (data.val() == auth.uid) || (data.parent().child('runnerLeaseUntil').isNumber() && data.parent().child('runnerLeaseUntil').val() <= now && newData.val() == auth.uid))",
           ".validate": "newData.isString()"
@@ -105,6 +105,14 @@
         "lim": {
           ".write": "auth != null && data.parent().child('host').val() == auth.uid && !data.exists()",
           ".validate": "newData.hasChildren(['gap','word','click','crit']) && newData.child('gap').isNumber() && newData.child('gap').val() >= 50 && newData.child('gap').val() <= 5000 && newData.child('word').isNumber() && newData.child('word').val() >= 3000 && newData.child('word').val() <= 120000 && newData.child('click').isNumber() && newData.child('click').val() >= 1 && newData.child('click').val() <= 1000 && newData.child('crit').isNumber() && newData.child('crit').val() >= 1 && newData.child('crit').val() <= 3000"
+        },
+        "idleMs": {
+          ".write": "auth != null && data.parent().child('host').val() == auth.uid && !data.exists()",
+          ".validate": "newData.isNumber() && newData.val() >= 60000 && newData.val() <= 3600000"
+        },
+        "lastActive": {
+          ".write": "auth != null && (data.parent().child('host').val() == auth.uid || data.parent().child('players').child(auth.uid).exists())",
+          ".validate": "newData.isNumber() && newData.val() <= now + 10000 && newData.val() >= now - 120000"
         }
       }
     },

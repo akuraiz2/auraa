@@ -262,3 +262,5 @@ html[data-raid-active] .raid-coach.warn{border-color:#ff6b6b;color:#ffd0d0;backg
 html[data-raid-active] .raid-boss-stage{position:relative}
 @media (prefers-reduced-motion:reduce){html[data-raid-active] .raid-word-chip[data-state="lit"]{animation:none}}
 html[data-raid-active] .raid-word-chip{pointer-events:none}
+.raid-notice{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:rgba(255,211,106,.12);border:1px solid rgba(255,211,106,.45);color:#ffe6a3;font:600 14px Inter,sans-serif}
+.raid-idle{display:block;margin-top:6px;font:600 12px Inter,sans-serif;color:#ffd36a;letter-spacing:.02em}

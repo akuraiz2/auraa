@@ -67,6 +67,19 @@ const live = (host, extra) => lobby(host, Object.assign({ state: 'live', startAt
   await t('damage going down (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { hits: { bob: H(400, 2, 1000) } }))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(100, 2, 1500))); });
   await t('clicks going down (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), live('alice', { hits: { bob: H(400, 2, 1000) } }))); await D(set(ref(db('bob'), 'raids/r1/hits/bob'), H(400, 2, 1500, 1))); });
 
+  console.log('Idle rooms');
+  const idleRoom = (last, idle) => Object.assign(bare0(), { lastActive: last, idleMs: idle });
+  function bare0() { return { host: 'alice', state: 'lobby', createdAt: Date.now() - 20 * MIN, players: { alice: P } }; }
+  await t('other deletes a room idle past its limit', async () => { await seed((d) => set(ref(d, 'raids/r1'), idleRoom(Date.now() - 6 * MIN, 5 * MIN))); await A(remove(ref(db('bob'), 'raids/r1'))); });
+  await t('other deletes a room that is still active (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), idleRoom(Date.now() - 2 * MIN, 5 * MIN))); await D(remove(ref(db('bob'), 'raids/r1'))); });
+  await t('old room with a long idle limit is kept (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), idleRoom(Date.now() - 20 * MIN, 30 * MIN))); await D(remove(ref(db('bob'), 'raids/r1'))); });
+  await t('idle live room is never deleted (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), Object.assign(idleRoom(Date.now() - 60 * MIN, 5 * MIN), { state: 'live' }))); await D(remove(ref(db('bob'), 'raids/r1'))); });
+  await t('player in the room refreshes activity', async () => { await seed((d) => set(ref(d, 'raids/r1'), Object.assign(idleRoom(Date.now() - 2 * MIN, 5 * MIN), { players: { alice: P, bob: P } }))); await A(set(ref(db('bob'), 'raids/r1/lastActive'), Date.now())); });
+  await t('outsider refreshes activity (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), idleRoom(Date.now() - 2 * MIN, 5 * MIN))); await D(set(ref(db('carol'), 'raids/r1/lastActive'), Date.now())); });
+  await t('activity time far in the future (denied)', async () => { await seed((d) => set(ref(d, 'raids/r1'), idleRoom(Date.now(), 5 * MIN))); await D(set(ref(db('alice'), 'raids/r1/lastActive'), Date.now() + 3600000)); });
+  await t('host creates room with idle limit', () => A(set(ref(db('alice'), 'raids/r1'), { host: 'alice', state: 'lobby', createdAt: Date.now(), lastActive: Date.now(), idleMs: 300000 })));
+  await t('host creates room with idle limit of 10 hours (denied)', () => D(set(ref(db('alice'), 'raids/r1'), { host: 'alice', state: 'lobby', createdAt: Date.now(), lastActive: Date.now(), idleMs: 36000000 })));
+
   console.log('Start fields (host, once)');
   const bare = () => ({ host: 'alice', state: 'lobby', createdAt: Date.now(), players: { alice: P } });
   await t('host sets limits once', async () => { await seed((d) => set(ref(d, 'raids/r1'), bare())); await A(set(ref(db('alice'), 'raids/r1/lim'), LIM)); });
