@@ -17,7 +17,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     // 1. untrusted (script/extension style) clicks
     for (let i = 0; i < 5; i++) { await p.evaluate(() => document.querySelector('[data-raid-hit]').click()); await sleep(p, 100); }
     ok(await dmg() === 0, 'untrusted clicks did damage: ' + await dmg());
-    ok(/own mouse|finger/.test(await coach()), 'no warning for untrusted click: ' + await coach());
+    ok(/robot click|actual hand/.test(await coach()), 'no warning for untrusted click: ' + await coach());
     // 2. human-like trusted clicks (random gaps, moving mouse)
     const box = await p.locator('[data-raid-hit]').boundingBox();
     for (let i = 0; i < 12; i++) { await p.mouse.click(box.x + box.width / 2 + (i * 7) % 40, box.y + box.height / 2 + (i * 11) % 30); await sleep(p, 90 + (i * 37) % 120); }
@@ -25,7 +25,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     // 3. robot: same spot, exact same gap
     for (let i = 0; i < 16; i++) { await p.mouse.click(box.x + 100, box.y + 100); await sleep(p, 100); }
     const afterBot = await dmg();
-    ok(/Auto-click/.test(await coach()) || /paused/.test(await coach()), 'bot not flagged: ' + await coach());
+    ok(/Busted|Autoclicker|paused/i.test(await coach()), 'bot not flagged: ' + await coach());
     ok(afterBot - human <= 900, 'bot kept doing damage: ' + (afterBot - human));
     await sleep(p, 300); const frozen = await dmg(); await p.mouse.click(box.x + 100, box.y + 100); await sleep(p, 150);
     ok(await dmg() === frozen, 'hits counted during pause');

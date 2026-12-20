@@ -5,6 +5,7 @@ Add a row at the top of the table for every release. Keep each row to one or two
 
 | Version | What changed |
 |---|---|
+| **5.93** | Raid: boss HP bar no longer jumps back up (HP can only go down on screen; hit totals are kept warm so saves read the real number). Auto-click messages are now cheeky. Test p85. |
 | **5.92** | Raid fight: auto-click barrier (script clicks ignored, perfectly regular clicker in one spot is paused 5 s), step-by-step coach line for beginners, big glowing word with letter-by-letter highlight, time bar and cooldown, wrong word locks typing 1.5 s. New admin: Block auto-clickers, pause time, catch level, wrong-word cooldown, coach line switch. Test p84. |
 | **5.91** | Team Raid rewards v2. Reward depends on level (Easy 5,000, Normal 10,000, Hard 18,000), boss health now scales with level, 60% of the reward is guaranteed and 40% grows with your share of team damage, first win of the day x1.5, last paid raid of the day x0.5, daily cap 50,000. Boss shards: 2 per win, 1 per loss, 10 shards give a boss title (cosmetic hookup later). All numbers in admin "Rewards by level". No rules change. |
 | **5.90** | Team Raid fight is real. Only a click on the boss, or typing the lit word, does damage. Random letters and the old Next button no longer do. Lit word is the same for the whole room, one crit per player per word. Real team combo, click speed limit, honest boss rules. New admin block "In the fight". Lobby no longer sits under the chat button. Test p83. |
