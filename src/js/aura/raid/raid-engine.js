@@ -15,6 +15,7 @@
     } catch (e) { }
   }
   function start(root, id, data) {
+    window.__raidKeep = id;
     raidChrome(true);
     var boss = bosses.find(function (x) { return x.id === data.boss; }) || bosses[0], mechanic = window.AuraRaidBosses ? AuraRaidBosses.state(boss.id, Object.keys(data.players || {}).length) : null, pending = 0, lastWrite = 0, dead = false, timer;
     function currentPlayers() {
@@ -124,7 +125,7 @@
         .catch(function () { });
     }
     function tick() { if (dead) return; write(); var now = Date.now(), seconds = Math.max(0, Math.ceil((end - now) / 1000)), hitsRef = ref("raids/" + id + "/hits"); runnerLease(true).then(function (hasLease) { if (!hasLease) electRunner(); }); if (!hitsRef || !hitsRef.once) { var offlineLive = root.querySelector(".raid-live-page"); if (offlineLive) { var offlineTime = root.querySelector("[data-raid-time]"); if (offlineTime) offlineTime.textContent = seconds + "s"; } return; } hitsRef.once("value").then(function (s) { if (dead) return; var all = s.val() || {}, sum = Object.keys(all).reduce(function (a, k) { return a + (Number(all[k] && all[k].dmg) || 0); }, 0), hp = Math.max(0, max - sum), ratio = hp / max, phase = ratio <= .1 ? "final" : ratio <= .5 ? "angry" : "calm", live = root.querySelector(".raid-live-page"); if (!live || live.getAttribute("data-raid-phase") !== phase) draw(hp, phase, seconds, phase === "final" ? "The core is exposed. Every hit counts." : phase === "angry" ? "The boss is enraged. Keep the team together." : boss.name + " is waiting. Hit the core."); else { var n = root.querySelector("[data-raid-hp]"), t = root.querySelector("[data-raid-time]"), bar = root.querySelector(".raid-hp em"); if (n) n.textContent = Math.round(hp).toLocaleString() + " / " + max.toLocaleString(); if (t) t.textContent = seconds + "s"; if (bar) bar.style.width = Math.max(0, ratio * 100) + "%"; } if (!seconds || !hp) { dead = true; clearInterval(timer); resolveState(hp ? "lost" : "won"); } }); }
-    draw(max, "calm", Math.ceil((end - Date.now()) / 1000), boss.name + " is waiting. Hit the core."); timer = setInterval(tick, 500); tick();
+    draw(max, "calm", Math.ceil((end - Date.now()) / 1000), boss.name + " is waiting. Hit the core."); try { if (window.__raidEngineStop) window.__raidEngineStop(); } catch (e0) {} window.__raidEngineStop = function () { dead = true; clearInterval(timer); }; timer = setInterval(tick, 500); tick();
   }
   window.AuraRaidEngine = { start: start };
 })();
