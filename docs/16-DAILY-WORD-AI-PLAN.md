@@ -1,3 +1,5 @@
+> **SUPERSEDED by docs/18-FINAL-GUIDE.md. Background only. If this disagrees with 18, follow 18.**
+
 # Daily Word upgrade: word banks, categories, clues, Gemini (plan, decided 16 Dec 2026)
 Read with 01 (incl. "Admin control"), 02, 03, 04, 07, 11. Nothing here is built yet.
 

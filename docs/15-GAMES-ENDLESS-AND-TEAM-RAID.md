@@ -1,3 +1,5 @@
+> **SUPERSEDED by docs/18-FINAL-GUIDE.md. Background only. If this disagrees with 18, follow 18.**
+
 # Brief: endless mini games + a live team game (written 15 Dec 2026)
 > **Team Raid is replaced by `17-TEAM-RAID-BUILD.md` (16 Dec 2026). Use that file for the raid.**
 Read with 01-05, 07, 13. Plan only: nothing here is built or tested.

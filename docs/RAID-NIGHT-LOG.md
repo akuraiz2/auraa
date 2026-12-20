@@ -1,3 +1,5 @@
+> **SUPERSEDED by docs/18-FINAL-GUIDE.md. Background only. If this disagrees with 18, follow 18.**
+
 # Team Raid overnight build log
 
 ## Morning report

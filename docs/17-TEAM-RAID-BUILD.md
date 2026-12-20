@@ -1,3 +1,5 @@
+> **SUPERSEDED by docs/18-FINAL-GUIDE.md. Background only. If this disagrees with 18, follow 18.**
+
 # Team Raid: full build plan (approved by Reaksa, 16 Dec 2026)
 
 Read with: `CLAUDE.md`, `docs/REAKSA-WORKING-STYLE.md`, 01 (incl. "Admin control"), 02, 03, 04, 05, 07, 11, `15-GAMES-ENDLESS-AND-TEAM-RAID.md` (older idea; **this file wins**).
