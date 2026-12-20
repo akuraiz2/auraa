@@ -185,3 +185,46 @@ html[data-raid-active] .raid-angry-banner,html[data-raid-active] .raid-final-ban
 .raid-room .raid-open-row b{color:#f2f4ff}
 .raid-room .raid-open-row small{color:#9aa3c7}
 .raid-room .raid-lobby-head h2{color:#f2f4ff}
+/* v5.89: player look. Hero, chips, guide, invite picker. Boss art and fight animation untouched. */
+.raid-lobby-page,.raid-lobby-page *,.raid-room,.raid-room *{font-family:Inter,system-ui,sans-serif}
+.raid-lobby-page h2,.raid-lobby-page h3,.raid-lobby-page b,.raid-room h2,.raid-room b,.raid-lobby-page .raid-host-btn,.raid-lobby-page .raid-secondary-btn,.raid-lobby-page .raid-join-btn,.raid-room .raid-host-btn,.raid-room .raid-secondary-btn{font-family:Outfit,Inter,system-ui,sans-serif}
+.raid-lobby-page .raid-lobby-head{padding:30px 32px;background:radial-gradient(900px 260px at 85% -20%,color-mix(in srgb,var(--raid-accent,#79a9ff) 34%,transparent),transparent 70%),linear-gradient(135deg,#101830,#0a0d16 70%);border:1px solid color-mix(in srgb,var(--raid-accent,#79a9ff) 38%,transparent)}
+.raid-lobby-page .raid-lobby-head h2{font-size:clamp(28px,3.6vw,44px);line-height:1.05;margin:6px 0 8px;color:#fff;text-wrap:balance}
+.raid-lobby-page .raid-lobby-head p{font-size:15px;color:var(--raid-mute);max-width:52ch}
+.raid-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.raid-chip{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid var(--raid-line);background:linear-gradient(180deg,#10162a,#0a0d16);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.raid-chip small{font-size:10px;letter-spacing:.12em;color:var(--raid-mute)}
+.raid-chip b{font-size:20px;line-height:1.1;color:#f6c667;font-variant-numeric:tabular-nums}
+.raid-guide{border-radius:14px;border:1px solid color-mix(in srgb,#f6c667 34%,transparent);background:linear-gradient(180deg,#141a2c,#0a0d16);overflow:hidden}
+.raid-guide summary{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;list-style:none;color:var(--raid-ink)}
+.raid-guide summary::-webkit-details-marker{display:none}
+.raid-guide summary b{font-size:16px}
+.raid-guide summary small{margin-left:auto;color:var(--raid-mute);font-size:12px}
+.raid-guide-mark{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f6c667;color:#1b1405;font:800 15px Outfit,sans-serif}
+.raid-guide-body{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;padding:4px 18px 18px}
+.raid-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.raid-steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#0d1220;border:1px solid var(--raid-line);font-size:14px;line-height:1.4;color:var(--raid-ink)}
+.raid-steps li::before{content:counter(s);flex:0 0 26px;height:26px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--raid-accent,#79a9ff) 28%,#0b0d13);border:1px solid var(--raid-accent,#79a9ff);font:700 13px Outfit,sans-serif;color:#fff}
+.raid-guide-side{display:grid;gap:12px;align-content:start}
+.raid-guide-box{padding:12px 14px;border-radius:10px;background:#0d1220;border:1px solid var(--raid-line);font-size:13px;line-height:1.45;color:var(--raid-mute)}
+.raid-guide-box b{display:block;margin-bottom:6px;color:#fff;font-size:13px;letter-spacing:.04em}
+.raid-guide-box p{margin:0}.raid-guide-box strong{color:#f6c667}
+.raid-guide-box ul,.raid-room-tips ul{margin:0;padding-left:18px;display:grid;gap:5px}
+.raid-room-tips{padding:14px 18px;border-radius:12px;border:1px solid var(--raid-line);background:linear-gradient(180deg,#10162a,#0a0d16);font-size:13px;color:var(--raid-mute)}
+.raid-room-tips b{display:block;margin-bottom:6px;color:#fff;font-size:12px;letter-spacing:.08em}
+.raid-invite-label{display:grid;gap:8px;font-size:12px;color:var(--raid-ink)}
+.raid-invite-list{display:flex;flex-wrap:wrap;gap:8px}
+.raid-invite-list label{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid var(--raid-line);background:#0d1220;font-size:12px;cursor:pointer;color:var(--raid-ink)}
+.raid-invite-list label:has(input:checked){border-color:var(--raid-accent,#79a9ff);background:color-mix(in srgb,var(--raid-accent,#79a9ff) 22%,#0b0d13)}
+.raid-invite-list input{accent-color:#79a9ff;margin:0}
+.raid-invite-label input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--raid-line);background:#0b0f1a;color:var(--raid-ink);font-size:13px}
+.raid-invite-label>small{color:var(--raid-mute);font-size:11px}
+.raid-open-row{border-radius:10px;transition:border-color .15s,background .15s}.raid-open-row:hover{border-color:var(--raid-accent,#79a9ff);background:#0e1424}
+.raid-join-btn{border-radius:8px;padding:8px 16px}
+.raid-host-btn{border-radius:10px;padding:13px 16px;font-size:13px}
+@media(max-width:900px){.raid-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.raid-guide-body{grid-template-columns:1fr}.raid-lobby-page .raid-lobby-head{padding:20px}}
+.raid-lobby-page input[type=checkbox],.raid-room input[type=checkbox]{-webkit-appearance:auto;appearance:auto;opacity:1;width:16px;height:16px;flex:0 0 16px;margin:0;accent-color:#79a9ff;background:#fff}
+.raid-check{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid var(--raid-line);background:#0d1220;cursor:pointer}
+.raid-check small{display:block;color:var(--raid-mute)}
+.raid-guide .raid-when-open{display:none}.raid-guide[open] .raid-when-open{display:inline}.raid-guide[open] .raid-when-closed{display:none}
+.raid-steps{align-content:start}

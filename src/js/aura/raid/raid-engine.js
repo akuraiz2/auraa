@@ -3,7 +3,7 @@
   var bosses = (window.AuraRaidArt && AuraRaidArt.bosses) || [];
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
   var me = function () { try { if (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid) return String(firebase.auth().currentUser.uid); } catch (e) { } return String((window.state && state.user && (state.user.uid || state.user.email)) || "guest").toLowerCase().replace(/[^a-z0-9_-]/g, "_"); };
-  var nm = function () { return String((window.state && state.user && state.user.name) || "You"); };
+  var nm = function () { try { if (typeof state !== "undefined" && state && state.user && state.user.name) return String(state.user.name); } catch (e) { } return String((window.state && state.user && state.user.name) || "You"); };
   function ref(p) { try { var d = window.__raidRdb ? window.__raidRdb() : firebase.database(); return d ? d.ref(p) : null; } catch (e) { return null; } }
   function retry(fn, tries, delay) { return fn().catch(function (e) { if (tries <= 1) throw e; return new Promise(function (resolve) { setTimeout(resolve, delay); }).then(function () { return retry(fn, tries - 1, Math.min(1200, delay * 2)); }); }); }
   function leaderboard(data, hits, names) {
