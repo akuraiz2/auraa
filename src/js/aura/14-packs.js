@@ -145,8 +145,8 @@
       }
       // raw pack object -> { errors, items (valid only), css, nb, themeOf, pack (clean copy to store) }
       function pgHtml(img, it) {
-        const cl = "pgimg" + (it.px ? " px" : "") + (it.zoom ? " zm" : "");
-        return it.mt === "v" ? '<video class="' + cl + '" data-ref="' + img + '" data-sp="' + (it.sp || 1) + '" muted loop playsinline preload="metadata"></video>' : '<img class="' + cl + '" data-ref="' + img + '"' + (it.mt === "g" ? ' data-g="1"' : "") + ' alt="" decoding="async">';
+        const cl = "pgimg" + (it.px ? " px" : "") + (it.zoom ? " zm" : ""), ps = ' style="object-position:' + (it.fx == null ? 50 : it.fx) + '% ' + (it.fy == null ? 50 : it.fy) + '%"';
+        return it.mt === "v" ? '<video class="' + cl + '"' + ps + ' data-ref="' + img + '" data-sp="' + (it.sp || 1) + '" muted loop playsinline preload="metadata"></video>' : '<img class="' + cl + '"' + ps + ' data-ref="' + img + '"' + (it.mt === "g" ? ' data-g="1"' : "") + ' alt="" decoding="async">';
       }
       function pkBuild(raw) {
         const R = { errors: [], items: [], css: "", nb: {}, themeOf: {}, pack: null };
@@ -188,7 +188,7 @@
               it.mt = mt; keep.mt = mt;
               if (x.th != null && x.th !== "") { if (/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/=]{20,70000}$/.test(String(x.th))) { it.th = x.th; keep.th = x.th; } else E(w + "th must be a small picture."); }
               const nI = function (k, lo, hi, def) { const q = x[k] == null ? def : x[k]; if (!Number.isInteger(q) || q < lo || q > hi) { E(w + k + " must be a whole number, " + lo + " to " + hi + "."); return def; } it[k] = q; keep[k] = q; return q; };
-              nI("tf", 0, 60, 0); nI("bf", 0, 60, 0); nI("gr", 0, 40, 0); const ga = nI("glowA", 0, 60, 0);
+              nI("fx", 0, 100, 50); nI("fy", 0, 100, 50); nI("tf", 0, 60, 0); nI("bf", 0, 60, 0); nI("gr", 0, 40, 0); const ga = nI("glowA", 0, 60, 0);
               if (x.ec != null && x.ec !== "") { if (/^#[0-9a-fA-F]{6}$/.test(String(x.ec))) { it.ec = x.ec; keep.ec = x.ec; } else E(w + "ec must look like #aabbcc."); }
               if (ga) { const gl = String(x.glow || ""); if (/^#[0-9a-fA-F]{6}$/.test(gl)) { it.glow = gl; keep.glow = gl; } else E(w + "glow must look like #aabbcc."); }
               if (x.sp != null) { if (typeof x.sp === "number" && x.sp >= 0.5 && x.sp <= 1.5) { it.sp = x.sp; keep.sp = x.sp; } else E(w + "sp must be 0.5 to 1.5."); }
@@ -382,7 +382,7 @@
         return { ok: !R.errors.length, text: text, errors: R.errors, R: R };
       }
       let pkTab = "bg", bgFile = null, bgBusy = false;
-      const BGDEF = { as: "pg", py: 50, name: "", desc: "", price: "", url: "", dim: 25, edge: 35, ec: "#000000", glow: "#7aa2ff", glowA: 0, tint: "#000000", tintA: 0, tf: 0, bf: 0, gr: 0, sp: 100, zoom: false, px: false };
+      const BGDEF = { as: "pg", py: 50, name: "", desc: "", price: "", url: "", dim: 25, edge: 35, ec: "#000000", glow: "#7aa2ff", glowA: 0, tint: "#000000", tintA: 0, tf: 0, bf: 0, gr: 0, sp: 100, zoom: false, px: false, fx: 50, fy: 50 };
       let bgDraft = Object.assign({}, BGDEF);
       const BGPRE = {
         clean: { dim: 15, edge: 20, ec: "#000000", glowA: 0, tintA: 0, tf: 0, bf: 0, gr: 0 },
@@ -403,8 +403,8 @@
         }
         let media;
         if (src) {
-          const mt = bgFile ? bgFile.mt : (/\.(mp4|webm)$/.test(src) ? "v" : "i"), cl = "pgimg" + (g.px ? " px" : "") + (g.zoom ? " zm" : "");
-          media = mt === "v" ? '<video class="' + cl + '" src="' + esc(src) + '" muted loop autoplay playsinline></video>' : '<img class="' + cl + '" src="' + esc(src) + '" alt="">';
+          const mt = bgFile ? bgFile.mt : (/\.(mp4|webm)$/.test(src) ? "v" : "i"), cl = "pgimg" + (g.px ? " px" : "") + (g.zoom ? " zm" : ""), ps = ' style="object-position:' + g.fx + '% ' + g.fy + '%"';
+          media = mt === "v" ? '<video class="' + cl + '"' + ps + ' src="' + esc(src) + '" muted loop autoplay playsinline></video>' : '<img class="' + cl + '"' + ps + ' src="' + esc(src) + '" alt="">';
         } else media = '<span class="bgx-empty">Choose a file or paste a link to preview it here</span>';
         return media + '<div class="bgx-dim" style="opacity:' + (g.dim / 100) + '"></div><div class="pgbg-fx" style="' + esc(pgFxStyle(g)) + '"></div><div class="bgx-mock"><div class="bgx-card"><b>Daily goal</b><i></i></div><div class="bgx-card"><b>Current task</b><i></i><i></i></div></div>';
       }
@@ -413,9 +413,33 @@
         const fx = e.querySelector(".pgbg-fx"), dm = e.querySelector(".bgx-dim"), v = e.querySelector("video");
         const nf = e.querySelector("#ncp-f"); if (nf) { nf.style.background = nbmTint(bgDraft.tint, bgDraft.tintA / 100, bgDraft.dim / 100).replace(/^background:/, ""); ncpLayout(); }
         if (fx) fx.setAttribute("style", pgFxStyle(bgDraft)); if (dm) dm.style.opacity = bgDraft.dim / 100; if (v) v.playbackRate = bgDraft.sp / 100;
-        e.querySelectorAll(".pgimg").forEach(function (m) { m.classList.toggle("zm", !!bgDraft.zoom); m.classList.toggle("px", !!bgDraft.px); });
+        e.querySelectorAll(".pgimg").forEach(function (m) { m.classList.toggle("zm", !!bgDraft.zoom); m.classList.toggle("px", !!bgDraft.px); m.style.objectPosition = bgDraft.fx + "% " + bgDraft.fy + "%"; });
       }
       function bgPv() { const e = document.getElementById("bg-pv"); if (e) { e.innerHTML = bgPvHtml(); bgPvLive(); ncpLayout(); } }
+      // v5.97 crop frame: a 16:9 (1080p) frame over the whole source; drag it to choose the part that shows
+      function bgCropHtml() {
+        const g = bgDraft, src = bgFile ? bgFile.url : String(g.url || "").trim();
+        if (g.as === "deco" || !src) return "";
+        const v = bgFile ? bgFile.mt === "v" : /\.(mp4|webm)$/i.test(src);
+        return '<div class="bgx-crop" id="bg-crop"><div class="bgx-crop-box" id="bg-crop-box">' + (v ? '<video src="' + esc(src) + '" muted loop autoplay playsinline></video>' : '<img src="' + esc(src) + '" alt="" draggable="false">') + '<div class="bgx-cf" id="bg-cf" hidden><span>1080p</span></div></div><p class="nh-muted">Drag the frame to pick the part that shows. Pictures are saved as 1920 x 1080.</p></div>';
+      }
+      function bgCropLayout() {
+        const box = document.getElementById("bg-crop-box"), f = document.getElementById("bg-cf"); if (!box || !f) return;
+        const m = box.querySelector("img,video"), w = m && (m.naturalWidth || m.videoWidth), h = m && (m.naturalHeight || m.videoHeight); if (!w || !h) return;
+        box.style.aspectRatio = w + " / " + h; const ar = w / h, k = 16 / 9, fw = Math.min(100, k / ar * 100), fh = Math.min(100, ar / k * 100);
+        f.hidden = false; f.style.width = fw + "%"; f.style.height = fh + "%"; f.style.left = (100 - fw) * bgDraft.fx / 100 + "%"; f.style.top = (100 - fh) * bgDraft.fy / 100 + "%"; f.dataset.fw = fw; f.dataset.fh = fh;
+      }
+      document.addEventListener("load", function (e) { if (e.target && e.target.closest && e.target.closest("#bg-crop-box")) bgCropLayout(); }, true);
+      document.addEventListener("loadeddata", function (e) { if (e.target && e.target.closest && e.target.closest("#bg-crop-box")) bgCropLayout(); }, true);
+      let bgCd = null;
+      document.addEventListener("pointerdown", function (e) { const f = e.target.closest && e.target.closest("#bg-cf"); if (!f) return; const r = f.parentNode.getBoundingClientRect(); bgCd = { x: e.clientX, y: e.clientY, fx: bgDraft.fx, fy: bgDraft.fy, rw: r.width, rh: r.height, fw: Number(f.dataset.fw) || 100, fh: Number(f.dataset.fh) || 100 }; try { f.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+      document.addEventListener("pointermove", function (e) {
+        if (!bgCd) return; const roomX = (100 - bgCd.fw) / 100 * bgCd.rw, roomY = (100 - bgCd.fh) / 100 * bgCd.rh;
+        if (roomX > 1) bgDraft.fx = Math.round(Math.max(0, Math.min(100, bgCd.fx + (e.clientX - bgCd.x) / roomX * 100)));
+        if (roomY > 1) bgDraft.fy = Math.round(Math.max(0, Math.min(100, bgCd.fy + (e.clientY - bgCd.y) / roomY * 100)));
+        bgCropLayout(); bgPvLive();
+      });
+      document.addEventListener("pointerup", function () { bgCd = null; });
       function bgFormHtml() {
         const g = bgDraft, vid = bgFile ? bgFile.mt === "v" : /\.(mp4|webm)$/.test(String(g.url || "")), fv = function (k) { return esc(String(g[k] == null ? "" : g[k])); };
         return '<div class="bgx"><div class="bgx-main"><div class="bgx-chips"><button type="button" class="chip' + (g.as === "deco" ? "" : " on") + '" data-bgas="pg">Page background</button><button type="button" class="chip' + (g.as === "deco" ? " on" : "") + '" data-bgas="deco">Navbar</button></div>' +
@@ -426,7 +450,7 @@
           '<div class="bgx-sl">' + bgSl("dim", "Darken", 0, 60) + bgSl("edge", "Edge shadow", 0, 80) + bgCol("ec", "Edge colour") + bgSl("glowA", "Edge glow", 0, 60) + bgCol("glow", "Glow colour") + bgSl("tintA", "Colour tint", 0, 60) + bgCol("tint", "Tint colour") + bgSl("tf", "Fade at top", 0, 60) + bgSl("bf", "Fade at bottom", 0, 60) + bgSl("gr", "Film grain", 0, 40) + (vid ? bgSl("sp", "Video speed", 50, 150) : "") + "</div>" +
           '<div class="bgx-tg"><label><input type="checkbox" id="bg-zoom"' + (g.zoom ? " checked" : "") + "> Slow zoom</label><label><input type=\"checkbox\" id=\"bg-px\"" + (g.px ? " checked" : "") + "> Pixel art (keep sharp)</label></div></section>" +
           '<div class="bgx-act"><button type="button" class="btn primary" id="bg-add"' + (bgBusy ? " disabled" : "") + '>Add to shop</button><div class="bgx-prog" id="bg-prog"' + (bgBusy ? "" : " hidden") + '><i></i><span></span></div></div></div>' +
-          '<aside class="bgx-side"><div class="bg-pv" id="bg-pv">' + bgPvHtml() + '</div><p class="nh-muted">' + (g.as === "deco" ? "Drag the frame up or down to choose the part that shows in the navbar." : "Live preview. Cards sit on top of the background just like in the real app.") + '</p></aside></div>';
+          '<aside class="bgx-side"><div class="bg-pv" id="bg-pv">' + bgPvHtml() + '</div><p class="nh-muted">' + (g.as === "deco" ? "Drag the frame up or down to choose the part that shows in the navbar." : "Live preview. Cards sit on top of the background just like in the real app.") + '</p>' + bgCropHtml() + '</aside></div>';
       }
       function bgShrink(f) {
         return new Promise(function (ok, no) {

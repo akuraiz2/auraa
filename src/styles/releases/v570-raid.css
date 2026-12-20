@@ -333,3 +333,8 @@ html[data-raid-active] .raid-word-chip{pointer-events:none}
 .raid-v6 .raid-secondary-btn{background:rgba(255,255,255,.06);color:#e6eeff;border:1px solid rgba(120,150,230,.3);border-radius:12px}
 .raid-v6 .raid-start-panel p{color:#b9c6ee}
 .raid-v6 .raid-selected-art{padding-top:14px}.raid-v6 .raid-panel-title{margin-bottom:6px}
+/* v5.97 wallpaper crop frame */
+.bgx-crop{margin-top:12px}.bgx-crop-box{position:relative;width:100%;max-height:340px;background:#000;border-radius:12px;overflow:hidden;touch-action:none}
+.bgx-crop-box img,.bgx-crop-box video{width:100%;height:100%;display:block;object-fit:contain;opacity:.55}
+.bgx-cf{position:absolute;border:2px solid #ffd36a;box-shadow:0 0 0 9999px rgba(0,0,0,.45);cursor:move;border-radius:4px}
+.bgx-cf span{position:absolute;top:4px;left:6px;font:800 10px Inter,sans-serif;color:#ffd36a;letter-spacing:.08em}

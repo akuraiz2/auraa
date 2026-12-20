@@ -220,10 +220,19 @@
           } catch (e) { toast("Could not fit this file. Uploading the original.", "warn", 3500); }
           bgBusy = false;
         }
+        if (!nav && useFile && bgFile.mt === "i" && !g.px) {
+          try { // bake a 1920 x 1080 crop at the chosen spot (never scale up)
+            const im = await new Promise(function (ok, no) { const q = new Image(); q.onload = function () { ok(q); }; q.onerror = no; q.src = bgFile.url; });
+            const W = im.naturalWidth, Hh = im.naturalHeight, K = 16 / 9; let cw = W, ch = Math.round(W / K); if (ch > Hh) { ch = Hh; cw = Math.round(Hh * K); }
+            const sx = Math.round((W - cw) * g.fx / 100), sy = Math.round((Hh - ch) * g.fy / 100), sc = Math.min(1, 1920 / cw), ow = Math.round(cw * sc), oh = Math.round(ch * sc), c = document.createElement("canvas"); c.width = ow; c.height = oh; c.getContext("2d").drawImage(im, sx, sy, cw, ch, 0, 0, ow, oh);
+            const b = await new Promise(function (ok) { c.toBlob(ok, "image/webp", .86); });
+            if (b) { bgFile.blob = b; bgFile.th = await bgThumb(b, "i"); g.fx = 50; g.fy = 50; }
+          } catch (e) { }
+        }
         let item;
         if (nav) { item = { id: iid, slot: "deco", name: g.name || "", desc: g.desc || "", price: Number(g.price), media: { ref: ref, type: bgFile ? (bgFile.mt === "g" ? "gif" : bgFile.mt === "v" ? "video" : "image") : (/\.gif$/i.test(ref) ? "gif" : /\.(mp4|webm)$/i.test(ref) ? "video" : "image"), fit: "cover", pos: "center", py: npy, opacity: 1, dim: g.dim / 100, tintA: g.tintA / 100 } }; if (g.tintA) item.media.tint = g.tint; if (bgFile && bgFile.th) item.media.th = bgFile.th; }
         else {
-        item = { id: iid, slot: "pg", name: g.name || "", desc: g.desc || "", price: Number(g.price), img: ref, px: !!g.px, zoom: !!g.zoom, dim: g.dim, edge: g.edge, ec: g.ec, tintA: g.tintA, glowA: g.glowA, tf: g.tf, bf: g.bf, gr: g.gr, sp: g.sp / 100 };
+        item = { id: iid, slot: "pg", name: g.name || "", desc: g.desc || "", price: Number(g.price), img: ref, px: !!g.px, zoom: !!g.zoom, fx: Math.round(g.fx == null ? 50 : g.fx), fy: Math.round(g.fy == null ? 50 : g.fy), dim: g.dim, edge: g.edge, ec: g.ec, tintA: g.tintA, glowA: g.glowA, tf: g.tf, bf: g.bf, gr: g.gr, sp: g.sp / 100 };
         if (g.tintA) item.tint = g.tint; if (g.glowA) item.glow = g.glow;
         if (useFile) { item.mt = bgFile.mt; if (bgFile.th) item.th = bgFile.th; }
         }
