@@ -13,7 +13,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     ok(champ && /Top Tester/.test(champ.t) && /123,456/.test(champ.t) && !champ.img, 'champion card wrong: ' + JSON.stringify(champ));
     const diffs = await p.evaluate(() => Array.from(document.querySelectorAll('[data-raid-diff]')).map(b => b.innerText.replace(/\s+/g, ' ')));
     ok(/0\.6.*40,000/.test(diffs[0]) && /1.*120,000/.test(diffs[1]) && /1\.6.*300,000/.test(diffs[2]), 'difficulty cards wrong: ' + diffs.join(' | '));
-    ok(await p.locator('[data-raid-me]').innerText().then(t => /3 \/ 3/.test(t) && /×1\.2/.test(t)), 'personal bar missing');
+    ok(await p.locator('[data-raid-me]').innerText().then(t => /no limit/.test(t) && /×1\.2/.test(t)), 'personal bar missing');
     await p.click('[data-raid-boss="void"]'); await sleep(p, 500);
     ok(/VOID KRAKEN/.test(await p.locator('[data-raid-hero]').innerText()), 'hero did not follow the chosen boss');
     await p.locator('[data-raid-cta]').click(); await p.waitForSelector('.raid-room', { timeout: 8000 });

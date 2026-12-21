@@ -133,3 +133,5 @@ html.raid-lowfx .rb-img .rb-halo{animation-duration:12s}
 .rb-dead .rb-img .rb-fx,.rb-dead .rb-img .rb-aura{opacity:0;transition:opacity 1s}
 html.raid-lowfx .rb-img .rb-p2,html.raid-lowfx .rb-img .rb-bolt2{display:none!important}
 html.raid-lowfx .rb-img polyline{filter:none!important}
+/* v6.06 lobby picture: the old drop-shadow got clipped into a box around painted bosses */
+.raid-hero-boss svg.rb-img,.raid-boss-pick svg.rb-img,.raid-selected-art svg.rb-img{filter:none!important}

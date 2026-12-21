@@ -105,3 +105,10 @@ html.raid-fx-on .raid-boss-art>svg,html.raid-fx-on .raid-boss-art>img{animation:
 @media (prefers-reduced-motion:reduce){.rfx-flames,.rfx.low .rfx-red,html.raid-fx-on .raid-boss-art>svg{animation:none}}
 html.raid-fx-on .raid-damage-number{display:none!important}
 .rfx-hud{left:auto;bottom:auto;top:0;transform:none;padding:10px 12px;background:linear-gradient(90deg,rgba(6,8,16,.72),rgba(6,8,16,0));}
+
+/* v6.06 mouse mechanics */
+.rfx-charge{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:2px solid rgba(var(--tc,127,232,255),.9);box-shadow:0 0 18px rgba(var(--tc,127,232,255),.6),inset 0 0 14px rgba(var(--tc,127,232,255),.5);pointer-events:none;animation:rfx-charge .4s cubic-bezier(.3,0,.2,1) forwards}
+@keyframes rfx-charge{0%{transform:scale(1.7);opacity:0}100%{transform:scale(.55);opacity:1;border-color:#fff6d6}}
+.rfx-num.tag{font-size:13px;letter-spacing:.32em;color:#fff6d6}
+.rfx-num.chain{font-size:calc(15px*var(--s,1));color:rgba(var(--tc,127,232,255),1);opacity:.85}
+html.raid-lowfx .rfx-num.chain{display:none}

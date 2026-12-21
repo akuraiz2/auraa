@@ -70,3 +70,30 @@ html[data-nochat] #chat-fab, html[data-nochat] #chat-panel { display: none !impo
 .cc-eco .cc-ecogrid > .cc-sec{margin:0 0 16px;break-inside:avoid;display:inline-block;width:100%;box-sizing:border-box}
 .cc-eco .cc-row.wide{grid-column:span 2}
 .cc-eco textarea.cc-num{min-height:64px}
+/* v6.06 polish: rounded pill tabs, segmented toggles in one row, card rows, clear primary action */
+#cc-root .cc-tabs { border: 0; gap: 4px; padding: 4px; border-radius: 12px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+#cc-root .cc-tab { border: 0; border-radius: 9px; padding: 9px 15px; letter-spacing: .08em; transition: background .15s, color .15s; }
+#cc-root .cc-tab.on { background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 4px 14px rgba(0,0,0,.06); color: var(--accent); }
+#cc-root .cc-bar { border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.06); backdrop-filter: blur(8px); }
+#cc-root .cc-btn { border-radius: 9px; letter-spacing: .06em; transition: background .15s, transform .1s; }
+#cc-root .cc-btn:active:not(:disabled) { transform: translateY(1px); }
+#cc-root .cc-btn.go:not(:disabled) { background: var(--accent); color: #fff; border-color: var(--accent); }
+#cc-root .cc-btn.go:not(:disabled):hover { filter: brightness(1.08); }
+#cc-root .cc-sec { border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.04); }
+#cc-root .cc-sec h3 { display: flex; align-items: center; gap: 8px; }
+#cc-root .cc-sec h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+#cc-root .cc-grid { gap: 10px; }
+#cc-root .cc-row { border: 1px solid var(--glass-line-soft, var(--glass-line)); border-radius: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); transition: border-color .15s, background .15s; }
+#cc-root .cc-row:hover { border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--surface); }
+#cc-root .cc-row > span { flex: 1 1 auto; }
+#cc-root .cc-seg { flex-wrap: nowrap; border: 0; padding: 3px; gap: 2px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+#cc-root .cc-seg button { border: 0; border-radius: 999px; padding: 6px 11px; white-space: nowrap; letter-spacing: .06em; box-shadow: none; }
+#cc-root .cc-seg button.on { background: var(--accent); color: #fff; box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 40%, transparent); }
+#cc-root .cc-seg button.on.off { background: var(--error); color: #fff; box-shadow: 0 2px 6px color-mix(in srgb, var(--error) 35%, transparent); }
+#cc-root .cc-num { border-radius: 9px; }
+#cc-root .cx-chk { border-radius: 10px; }
+@media (max-width: 1200px) { #cc-root .cc-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } }
+#cc-root .cc-seg { display: inline-flex !important; flex-direction: row !important; align-self: center; }
+#cc-root .cc-row { flex-wrap: wrap; row-gap: 10px; }
+#cc-root .cc-seg { flex: 0 0 auto !important; width: auto !important; }
+#cc-root .cc-row:has(> .cc-seg) > span { flex-basis: 100%; }

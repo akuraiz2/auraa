@@ -20,7 +20,7 @@
     var L = document.createElement("div"); L.className = "rfx"; L.setAttribute("data-rfx", ""); L.setAttribute("data-tone", "none");
     L.innerHTML = '<i class="rfx-edge"></i><i class="rfx-flames"></i><i class="rfx-red"></i><i class="rfx-flash"></i><div class="rfx-cur" data-rfx-cur></div><div class="rfx-pops" data-rfx-pops></div>' +
       '<div class="rfx-word" data-rfx-word hidden><small data-rfx-wlabel>TYPE</small><b data-rfx-wtext></b><i><em data-rfx-wbar></em></i></div>' +
-      '<div class="rfx-strike" data-rfx-strike hidden><i></i><span>GUARD <kbd>SPACE</kbd></span></div>' +
+      '<div class="rfx-strike" data-rfx-strike hidden><i></i><span>GUARD <kbd>SPACE</kbd> or <kbd>RIGHT-CLICK</kbd></span></div>' +
       '<button type="button" class="rfx-weak" data-rfx-weak hidden aria-label="Weak point"><i></i></button>' +
       '<div class="rfx-hud"><div class="rfx-hp"><span>YOU</span><i><em data-rfx-hpbar></em></i><b data-rfx-hp>100</b></div><div class="rfx-pw" data-rfx-pw>' + new Array(POW_MAX + 1).join("<i></i>") + '</div><button type="button" class="rfx-guard" data-rfx-guard>GUARD</button></div>' +
       '<div class="rfx-down" data-rfx-down hidden><div><b>YOU ARE DOWN</b><p data-rfx-downmsg>Back in 15s</p><button type="button" class="rfx-rise" data-rfx-rise></button><small>Or a teammate can hold their cursor on you to lift you up.</small></div></div>';
@@ -157,20 +157,42 @@
     function liftEnd(btn) { clearTimeout(holdT); if (btn) btn.classList.remove("holding"); }
 
     // ---------- input ----------
+    // ---------- mouse mechanics: hold to charge, click rhythm chain, right-click guard ----------
+    var M = { downAt: 0, onBoss: false, lastCharge: 0, chain: 0, lastHit: 0, chargeEl: null, chargeT: 0, charges: 0, finishers: 0 };
+    function onBossEl(t) { return !!(t && t.closest && t.closest("[data-raid-hit], .raid-boss-art")); }
+    function chargeShow(ev) {
+      clearTimeout(M.chargeT); M.chargeT = setTimeout(function () { if (!M.onBoss || reduce) return; var pops = $("[data-rfx-pops]"); if (!pops) return; var c = document.createElement("i"); c.className = "rfx-charge"; c.style.left = ev.clientX + "px"; c.style.top = ev.clientY + "px"; pops.appendChild(c); M.chargeEl = c; }, 180);
+    }
+    function chargeHide() { clearTimeout(M.chargeT); if (M.chargeEl) { M.chargeEl.remove(); M.chargeEl = null; } }
+    function clickKind(ev) {
+      var now = Date.now(), held = M.onBoss && M.downAt ? now - M.downAt : 0, gap = now - M.lastHit; M.downAt = 0; chargeHide();
+      M.chain = gap >= 140 && gap <= 650 ? M.chain + 1 : 1; M.lastHit = now;
+      if (held >= 550 && now - M.lastCharge > 3500) { M.lastCharge = now; M.charges++; M.chain = 0; return { n: 3, mul: 3.2, kind: "charge" }; }
+      if (M.chain > 0 && M.chain % 12 === 0) { M.finishers++; return { n: 2, mul: 2.4, kind: "finish" }; }
+      return { n: 1, mul: 1, kind: "hit", chain: M.chain };
+    }
+    function onHeavy(ev, kind, dmg) {
+      var x = ev && ev.clientX || 0, y = ev && ev.clientY || 0, b = bossBox(); if (!x) { x = b.left + b.width / 2; y = b.top + b.height * .45; }
+      if (kind === "charge") { bossAnim("rb-crit", 360); hitStop(120); shake(10, 260); flash("crit"); ring(x, y, "big t-" + tone(Math.max(3, S.pw))); sparks(x, y, 18, "t-gold"); popNum(x, y - 20, dmg, "crit", 1.5); popNum(x, y - 64, "CHARGED", "tag", 1); }
+      else if (kind === "finish") { bossAnim("rb-crit", 300); hitStop(80); shake(7, 200); ring(x, y, "t-" + tone(Math.max(1, S.pw))); sparks(x, y, 12, "t-blue"); popNum(x, y - 20, dmg, "crit", 1.25); popNum(x, y - 58, "CHAIN x12", "tag", 1); }
+    }
+    function chainTag(ev, n) { if (n >= 4 && n % 12 !== 0 && ev && ev.clientX) popNum(ev.clientX + 26, ev.clientY - 34, "x" + n, "chain", .8); }
+    function onCtx(ev) { if (!page() || !ev.target.closest || !ev.target.closest(".raid-live-page")) return; ev.preventDefault(); guard(); }
     function onMove(ev) {
       var st = stage().getBoundingClientRect(); if (!st.width) return;
       S.cur.x = Math.max(0, Math.min(1, (ev.clientX - st.left) / st.width)); S.cur.y = Math.max(0, Math.min(1, (ev.clientY - st.top) / st.height));
       if (S.pw >= 9 && !reduce && Date.now() - S.trailAt > 35) { S.trailAt = Date.now(); var pops = $("[data-rfx-pops]"); if (pops && pops.childNodes.length < 50) { var e = document.createElement("i"); e.className = "rfx-ember"; e.style.left = ev.clientX + "px"; e.style.top = ev.clientY + "px"; pops.appendChild(e); setTimeout(function () { e.remove(); }, 600); } }
     }
-    function onKey(ev) { if (ev.code === "Space" || ev.key === " ") { var el = o.nowS() - o.startAt, near = strikes.some(function (s) { return el >= s - 2400 && el < s + 100; }); if (near || document.activeElement && document.activeElement.matches && document.activeElement.matches("[data-raid-word]")) { ev.preventDefault(); guard(); } } }
+    function onKey(ev) { var ae = document.activeElement, inWord = !!(ae && ae.matches && ae.matches("[data-raid-word]")); if (!inWord && (ev.key === "Enter" || ev.key === "/" || ev.key === "Tab") && !(ae && /INPUT|TEXTAREA/.test(ae.tagName))) { var wi = o.root.querySelector("[data-raid-word]"); if (wi && !wi.disabled) { ev.preventDefault(); wi.focus(); return; } } if (inWord && ev.key === "Escape") { ev.preventDefault(); ae.blur(); return; } if (ev.code === "Space" || ev.key === " ") { var el = o.nowS() - o.startAt, near = strikes.some(function (s) { return el >= s - 2400 && el < s + 100; }); if (near || document.activeElement && document.activeElement.matches && document.activeElement.matches("[data-raid-word]")) { ev.preventDefault(); guard(); } } }
     function onDown(ev) {
+      if (ev.button === 0 && onBossEl(ev.target)) { M.onBoss = true; M.downAt = Date.now(); chargeShow(ev); } else M.onBoss = false;
       var lb = ev.target.closest && ev.target.closest("[data-rfx-lift]"); if (lb) { ev.preventDefault(); liftStart(lb.getAttribute("data-rfx-lift"), lb); return; }
       if (ev.target.closest && ev.target.closest("[data-rfx-guard]")) { ev.preventDefault(); guard(); return; }
       if (ev.target.closest && ev.target.closest("[data-rfx-rise]")) { ev.preventDefault(); riseNow(); return; }
       var wk = ev.target.closest && ev.target.closest("[data-rfx-weak]"); if (wk && S.weak != null && !S.weakDone[S.weak]) { ev.preventDefault(); S.weakDone[S.weak] = 1; wk.hidden = true; var r = wk.getBoundingClientRect(); if (o.onWeak) o.onWeak({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, isTrusted: ev.isTrusted }); flash("crit"); ring(r.left + r.width / 2, r.top + r.height / 2, "big t-gold"); }
     }
-    function onUp() { var b = L.querySelector(".rfx-lift.holding"); liftEnd(b); }
-    document.addEventListener("pointermove", onMove, true); document.addEventListener("keydown", onKey, true); document.addEventListener("pointerdown", onDown, true); document.addEventListener("pointerup", onUp, true);
+    function onUp() { if (!M.downAt) chargeHide(); var b = L.querySelector(".rfx-lift.holding"); liftEnd(b); }
+    document.addEventListener("pointermove", onMove, true); document.addEventListener("keydown", onKey, true); document.addEventListener("pointerdown", onDown, true); document.addEventListener("pointerup", onUp, true); document.addEventListener("contextmenu", onCtx, true);
 
     // ---------- clock ----------
     function tick(w, state, left, litMs) {
@@ -207,13 +229,13 @@
 
     function stop() {
       if (S.stopped) return; S.stopped = true; clearInterval(clock);
-      document.removeEventListener("pointermove", onMove, true); document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("pointerup", onUp, true);
+      document.removeEventListener("pointermove", onMove, true); document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("pointerup", onUp, true); document.removeEventListener("contextmenu", onCtx, true); chargeHide();
       try { if (liveRef && liveRef.off) liveRef.off("value", listener); } catch (e) { }
       try { if (mine && mine.remove) mine.remove().catch(function () { }); } catch (e) { }
       L.remove(); document.documentElement.classList.remove("raid-fx-on", "raid-lowfx");
     }
     setPw(0); hud();
-    return { mult: mult, canHit: function () { return !S.down; }, onClick: onClick, onWord: onWord, onMiss: onMiss, onTyping: onTyping, tick: tick, stop: stop, guard: guard, stats: function () { return { words: S.words, parries: S.parries, revives: S.revives, paid: S.paid, pw: S.pw, hp: S.hp, down: S.down }; }, _strikes: strikes, _weaks: weaks, _hurt: hurt };
+    return { clickKind: clickKind, onHeavy: onHeavy, chainTag: chainTag, mult: mult, canHit: function () { return !S.down; }, onClick: onClick, onWord: onWord, onMiss: onMiss, onTyping: onTyping, tick: tick, stop: stop, guard: guard, stats: function () { return { charges: M.charges, finishers: M.finishers, words: S.words, parries: S.parries, revives: S.revives, paid: S.paid, pw: S.pw, hp: S.hp, down: S.down }; }, _strikes: strikes, _weaks: weaks, _hurt: hurt };
   }
   window.AuraRaidPlay = { create: create, POW_MAX: POW_MAX, POW_STEP: POW_STEP };
 })();
