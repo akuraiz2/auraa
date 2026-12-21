@@ -42,6 +42,7 @@
     else if (val && val.__fv === 'inc') o[k] = (Number(o[k]) || 0) + val.n;
     else if (val && val.__fv === 'au') { const a = Array.isArray(o[k]) ? o[k].slice() : []; val.els.forEach(function (e) { if (a.indexOf(e) < 0) a.push(e); }); o[k] = a; }
     else if (val && val.__fv === 'ar') { const a = Array.isArray(o[k]) ? o[k].slice() : []; val.els.forEach(function (e) { const i = a.indexOf(e); if (i >= 0) a.splice(i, 1); }); o[k] = a; }
+    else if (val && typeof val === 'object' && !Array.isArray(val) && !(val instanceof Timestamp) && JSON.stringify(val).indexOf('"__fv"') >= 0) { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; Object.keys(val).forEach(function (kk) { apply(o[k], kk, val[kk]); }); }
     else o[k] = clone(val);
   }
 

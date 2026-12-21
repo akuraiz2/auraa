@@ -93,7 +93,7 @@ Game plays normally with the AI unreachable; with a fake Gemini, a "Generate now
 - **P7** B: client prefetch + stats + retire logic + Daily Word and Ladder wiring, release, rules file, report.
 
 ## Progress (tick when done)
-- [x] P1  - [x] P2  - [x] P3  - [x] P5 (v5.87)  - [~] P4 (test written, NOT yet run: emulator download blocked in cloud; run `npm run test:rules` on PC, needs Java 11+)  - [ ] P5  - [ ] P6  - [ ] P7
+- [x] P1  - [x] P2  - [x] P3  - [x] P5 (v5.87)  - [~] P4 (test written, NOT yet run: emulator download blocked in cloud; run `npm run test:rules` on PC, needs Java 11+)  - [ ] P5  - [x] P6 (v6.10)  - [x] P7 (v6.10; Daily team word kept on the static list on purpose: pool loads at different times per PC, so mixing it in could give players different daily words)
 
 ## Final report format
 What changed (3 to 6 lines) · tests run and results · rules changed? (which file, give the full file) · open items · "Push to main?"

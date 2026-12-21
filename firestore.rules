@@ -196,6 +196,29 @@ service cloud.firestore {
     }
 
     // Shared settings (config/aura, config/shop, config/media): team reads, admins write.
+    // v6.10 AI words. Pool: everyone signed in reads, only admins write. Stats: staff add +1 counters only. Key: admins only.
+    match /wordPool/{docId} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    match /wordStats/{docId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['plays', 'solves', 'tries', 'words'])
+        && request.resource.data.plays == 1 && request.resource.data.solves <= 1 && request.resource.data.tries <= 8
+        && request.resource.data.words.size() == 1;
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plays', 'solves', 'tries', 'words'])
+        && request.resource.data.plays == resource.data.plays + 1
+        && request.resource.data.solves <= resource.data.solves + 1 && request.resource.data.solves >= resource.data.solves
+        && request.resource.data.tries <= resource.data.tries + 8 && request.resource.data.tries > resource.data.tries
+        && request.resource.data.words.size() <= resource.data.words.size() + 1;
+      allow delete: if isAdmin();
+    }
+    match /adminSecrets/{docId} {
+      allow read, write: if isAdmin();
+    }
+
     match /config/{docId} {
       allow read: if isStaff();
       allow write: if isAdmin();
