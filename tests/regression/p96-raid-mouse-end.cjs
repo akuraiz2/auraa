@@ -22,12 +22,15 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     ok(await p.evaluate(() => window.__raidPlay.stats().charges) === 1, 'charge not counted');
     for (let i = 0; i < 13; i++) { await p.mouse.move(cx + (i % 5) * 7, cy + (i % 3) * 6); await p.mouse.down(); await p.mouse.up(); await sleep(p, 230 + (i % 4) * 30); }
     ok(await p.evaluate(() => window.__raidPlay.stats().finishers) >= 1, 'chain finisher did not fire');
+    await sleep(p, 1000); const s0 = await dmg(); await p.mouse.move(cx - 110, cy - 40); await p.mouse.down(); await p.mouse.move(cx, cy, { steps: 3 }); await p.mouse.move(cx + 90, cy + 40, { steps: 3 }); await p.mouse.up(); await sleep(p, 300);
+    ok(await p.evaluate(() => window.__raidPlay.stats().slashes) === 1, 'swipe did not slash'); ok(await dmg() > s0, 'slash did no damage');
     await p.mouse.click(cx, cy, { button: 'right' }); await sleep(p, 200);
     await p.keyboard.press('Enter'); ok(await p.evaluate(() => document.activeElement && document.activeElement.matches('[data-raid-word]')), 'Enter did not focus the word box');
     await p.keyboard.press('Escape'); ok(await p.evaluate(() => !document.activeElement.matches('[data-raid-word]')), 'Esc did not leave the word box');
     // break the result save, then kill the boss: the fight must still end
     await p.evaluate(() => { const r = window.__raidRdb(); const o = r.ref.bind(r); r.ref = function (path) { const x = o(path); if (/\/final$/.test(path || '')) { x.transaction = function () { return Promise.reject(new Error('denied')); }; } return x; }; });
     await p.evaluate(async () => { const r = window.__raidRdb(); const s = await r.ref('raids').once('value'); const id = Object.keys(s.val())[0]; const v = s.val()[id]; const me = Object.keys(v.players)[0]; await r.ref('raids/' + id + '/hits/' + me).update({ dmg: 99999999 }); });
+    await p.waitForSelector('.raid-boss-art.rb-dying', { timeout: 30000, state: 'attached' });
     await p.waitForSelector('.raid-victory-screen', { timeout: 30000 });
     await p.click('[data-raid-done]'); await sleep(p, 800);
     ok(!(await p.locator('.raid-victory-screen').count()), 'Done did not close the result');

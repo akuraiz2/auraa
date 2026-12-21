@@ -20,7 +20,7 @@ t('start too far ahead', sim(lobby()).write('raids/r1', start({ startAt: now + 6
 t('fight shorter than 30s', sim(lobby()).write('raids/r1', start({ endAt: now + 10000 }), A).ok, false);
 t('fight longer than 18 min', sim(lobby()).write('raids/r1', start({ endAt: now + 2000000 }), A).ok, false);
 t('tiny boss health', sim(lobby()).write('raids/r1', start({ maxHp: 10 }), A).ok, false);
-t('limits too generous', sim(lobby()).write('raids/r1', start({ lim: { gap: 50, word: 12000, click: 1000, crit: 3001 } }), A).ok, false);
+t('limits too generous', sim(lobby()).write('raids/r1', start({ lim: { gap: 50, word: 12000, click: 3000, crit: 30001 } }), A).ok, false);
 t('limits gap too tiny', sim(lobby()).write('raids/r1', start({ lim: { gap: 10, word: 12000, click: 200, crit: 2000 } }), A).ok, false);
 const live = () => { const s = sim(lobby()); const r = s.write('raids/r1', start({ startAt: now - 2000 }), A); s.commit(r); return s; };
 t('start fields write once', live().write('raids/r1', { startAt: now }, A).ok, false);

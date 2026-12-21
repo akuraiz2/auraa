@@ -104,7 +104,7 @@
         },
         "lim": {
           ".write": "auth != null && data.parent().child('host').val() == auth.uid && !data.exists()",
-          ".validate": "newData.hasChildren(['gap','word','click','crit']) && newData.child('gap').isNumber() && newData.child('gap').val() >= 50 && newData.child('gap').val() <= 5000 && newData.child('word').isNumber() && newData.child('word').val() >= 3000 && newData.child('word').val() <= 120000 && newData.child('click').isNumber() && newData.child('click').val() >= 1 && newData.child('click').val() <= 1000 && newData.child('crit').isNumber() && newData.child('crit').val() >= 1 && newData.child('crit').val() <= 3000"
+          ".validate": "newData.hasChildren(['gap','word','click','crit']) && newData.child('gap').isNumber() && newData.child('gap').val() >= 50 && newData.child('gap').val() <= 5000 && newData.child('word').isNumber() && newData.child('word').val() >= 3000 && newData.child('word').val() <= 120000 && newData.child('click').isNumber() && newData.child('click').val() >= 1 && newData.child('click').val() <= 3000 && newData.child('crit').isNumber() && newData.child('crit').val() >= 1 && newData.child('crit').val() <= 30000"
         },
         "idleMs": {
           ".write": "auth != null && data.parent().child('host').val() == auth.uid && !data.exists()",

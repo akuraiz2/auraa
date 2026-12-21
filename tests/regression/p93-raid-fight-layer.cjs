@@ -30,7 +30,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await p.click('[data-raid-hit]', { force: true }).catch(() => {}); await sleep(p, 200);
     ok(await p.evaluate(() => document.querySelector('[data-raid-your-damage]').textContent) === before, 'downed player could still hit');
     await p.screenshot({ path: require('os').homedir() + '/shots/p93-down.png' }).catch(() => {});
-    await p.click('[data-rfx-rise]'); await sleep(p, 300);
+    await sleep(p, 1400); await p.click('[data-rfx-rise]'); await sleep(p, 300);
     const st = await p.evaluate(() => window.__raidPlay.stats()); ok(!st.down && st.paid === 1 && st.hp === 100 && st.pw === 0, 'rise wrong: ' + JSON.stringify(st));
     // a teammate cursor shows up, downed teammates can be lifted
     await p.evaluate(async () => { const r = window.__raidRdb(); const s = await r.ref('raids').once('value'); const id = Object.keys(s.val() || {})[0]; window.__rid = id; await r.ref('raidLive/' + id + '/ghost').set({ x: .3, y: .4, t: Date.now(), hp: 0, dn: true, pw: 7, c: 3, n: 'Ghost' }); });

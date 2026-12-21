@@ -123,3 +123,34 @@ html.raid-lowfx .rfx-num.chain{display:none}
 [data-tone=white] .rfx-me::after{animation-duration:.8s}
 @keyframes rfx-meSpin{0%,100%{transform:scale(.92)}50%{transform:scale(1.06)}}
 html.raid-lowfx .rfx-me::after{animation:none}
+/* v6.08 slash, stagger, storm burst, ground crack, death */
+.rfx-slash{position:absolute;height:4px;margin-top:-2px;transform-origin:0 50%;border-radius:4px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95) 40%,#fff 60%,rgba(var(--tc,127,232,255),.6));box-shadow:0 0 14px rgba(var(--tc,127,232,255),.9),0 0 30px rgba(255,255,255,.5);animation:rfx-slash .42s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rfx-slash{0%{clip-path:inset(0 100% 0 0);opacity:1}30%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 100%);opacity:0;height:1px}}
+.rfx.rfx-stag .rfx-edge{box-shadow:inset 0 0 120px 10px rgba(255,214,110,.35)!important}
+.rfx-storm,.rfx-crack{position:fixed;inset:0;pointer-events:none;opacity:0}
+.rfx-storm{background:radial-gradient(60% 50% at 50% 40%,rgba(234,255,255,.55),rgba(127,232,255,.25) 40%,transparent 75%),repeating-linear-gradient(105deg,transparent 0 120px,rgba(200,250,255,.0) 120px 121px)}
+.rfx-storm::before,.rfx-storm::after{content:"";position:absolute;top:0;bottom:0;width:3px;background:linear-gradient(#fff,rgba(127,232,255,.9),transparent);box-shadow:0 0 16px #7fe8ff,0 0 40px #7fe8ff;clip-path:polygon(0 0,100% 0,100% 22%,600% 30%,100% 48%,-400% 58%,100% 70%,100% 100%,0 100%)}
+.rfx-storm::before{left:24%;transform:skewX(-8deg)}.rfx-storm::after{left:71%;transform:skewX(10deg)}
+.rfx-storm.go{animation:rfx-storm .75s steps(1) forwards}
+@keyframes rfx-storm{0%{opacity:1}12%{opacity:.25}20%{opacity:.95}34%{opacity:.4}46%{opacity:.7}100%{opacity:0}}
+.rfx-crack{background:radial-gradient(70% 22% at 50% 92%,rgba(127,232,255,.55),rgba(127,232,255,.15) 45%,transparent 70%)}
+.rfx-crack.go{animation:rfx-crack .7s ease-out forwards}
+@keyframes rfx-crack{0%{opacity:1;transform:scaleX(.4)}35%{opacity:.9;transform:scaleX(1.05)}100%{opacity:0;transform:scaleX(1.2)}}
+.rfx-strike.burst{--sc:127,232,255}
+.rfx-strike.burst span::after{content:" · STORM";color:#7fe8ff}
+.rfx.rfx-dying .rfx-edge{box-shadow:inset 0 0 200px 30px rgba(255,255,255,.25)!important;transition:box-shadow .8s}
+html.raid-lowfx .rfx-storm::before,html.raid-lowfx .rfx-storm::after{display:none}
+/* result screen: fade + rise in instead of a hard cut */
+.raid-victory-screen{animation:raidResIn .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes raidResIn{0%{opacity:0;transform:scale(1.04);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+.raid-victory-screen .raid-reward-lines>*,.raid-victory-screen .raid-victory-stats>*{animation:raidResLine .5s cubic-bezier(.2,.8,.2,1) both}
+.raid-victory-screen .raid-reward-lines>*:nth-child(2),.raid-victory-screen .raid-victory-stats>*:nth-child(2){animation-delay:.08s}
+.raid-victory-screen .raid-reward-lines>*:nth-child(3),.raid-victory-screen .raid-victory-stats>*:nth-child(3){animation-delay:.16s}
+.raid-victory-screen .raid-reward-lines>*:nth-child(n+4),.raid-victory-screen .raid-victory-stats>*:nth-child(n+4){animation-delay:.24s}
+@keyframes raidResLine{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+html.raid-lowfx .raid-victory-screen{animation-name:raidResInL}
+@keyframes raidResInL{0%{opacity:0}100%{opacity:1}}
+
+/* v6.08: Rise button fades in after 1.2 s so spam-clicks on the boss cannot pay a revive by accident */
+.rfx-down:not([hidden]) .rfx-rise{animation:rfx-riseIn .3s ease-out 1.2s both}
+@keyframes rfx-riseIn{0%{opacity:0;pointer-events:none}100%{opacity:1;pointer-events:auto}}

@@ -151,3 +151,34 @@ html.raid-lowfx .rb-img polyline{filter:none!important}
 .rb-roar .rb-shock{animation:rbShock .9s ease-out .45s}
 .rb-dead .rb-ob{opacity:0!important;animation:none!important}
 html.raid-lowfx .rb-img .rb-ob{animation:none!important}
+/* v6.08 storm burst attack (core overload), stagger, death */
+.rfx-burstw .rb-core-glow{transform:scale(2.2)!important;opacity:1!important;transition:transform 2s cubic-bezier(.5,0,.9,.5)}
+.rfx-burstw .rb-ob{opacity:1!important;animation:rbObF .35s ease-in-out infinite!important}
+.rfx-burstw .rb-halo{animation:rbSpinB .9s linear infinite!important}
+@keyframes rbSpinB{0%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}100%{transform:rotate(-6deg)}}
+.rfx-burstw .rb-root-p{transform:translateY(-10px) scale(1.03);transition:transform 2s cubic-bezier(.45,0,.9,.6)}
+.rfx-burstw .rb-armL-p,.rfx-burstw .rb-armL-g{transform:rotate(-10deg) translate(-4px,-8px)!important;transition:transform 2s}
+.rfx-burstw .rb-bolt2{display:inline;animation-duration:.4s}
+.rfx-burst .rb-root-p{animation:rbBurst .6s cubic-bezier(.2,0,.2,1)}
+@keyframes rbBurst{0%{transform:translateY(-10px) scale(1.03)}15%{transform:translateY(4px) scale(1.08)}100%{transform:none}}
+.rfx-burst .rb-core-glow{animation:rbBurstC .6s ease-out}
+@keyframes rbBurstC{0%{transform:scale(2.2);opacity:1}25%{transform:scale(5);opacity:1}100%{transform:scale(1);opacity:.6}}
+.rfx-burst .rb-shock{animation:rbShock .6s ease-out}
+/* parry -> stagger: reels back, light gutters */
+.rb-stagger .rb-root-p{animation:rbStag 1.1s cubic-bezier(.2,.7,.3,1)}
+@keyframes rbStag{0%{transform:none}18%{transform:translate(14px,4px) rotate(3.5deg) scale(.97)}40%{transform:translate(8px,6px) rotate(2deg)}65%{transform:translate(10px,5px) rotate(2.6deg)}100%{transform:none}}
+.rb-stagger .rb-eye,.rb-stagger .rb-core-glow{animation:rbDie .5s steps(2) 2!important}
+/* death: overload, cracks blaze white, collapse, fade */
+.rb-dying .rb-root-h{animation:rbDyShake .09s steps(2) infinite}
+@keyframes rbDyShake{0%{transform:translate(3px,-1px)}50%{transform:translate(-3px,2px)}}
+.rb-dying .rb-gF,.rb-dying .rb-gA{opacity:1!important;animation:none!important;filter:brightness(1.8)}
+.rb-dying .rb-ob{opacity:1!important;animation:rbObF .25s infinite!important}
+.rb-dying .rb-core-glow{transform:scale(3)!important;opacity:1!important;transition:transform 1.6s}
+.rb-dying .rb-root-p{animation:rbDyKneel 1.7s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes rbDyKneel{0%{transform:none}30%{transform:translateY(-8px) rotate(-2deg) scale(1.03)}100%{transform:translateY(40px) rotate(4deg) scale(.97)}}
+.rb-dying .rb-halo-p{animation:rbHaloFall 1.6s cubic-bezier(.6,0,1,.6) .3s forwards}
+.rb-gone .rb-root-p{animation:rbGone 1.1s cubic-bezier(.4,0,1,1) forwards!important}
+@keyframes rbGone{0%{transform:translateY(40px) rotate(4deg) scale(.97);opacity:1;filter:brightness(1)}35%{filter:brightness(2.6) saturate(.3);opacity:1}100%{transform:translateY(70px) rotate(6deg) scale(.92);opacity:0;filter:brightness(3) saturate(0)}}
+html.raid-lowfx .rb-dying .rb-root-h{animation:none}
+html.raid-lowfx .rb-gone .rb-root-p{animation:rbGoneL .9s forwards!important}
+@keyframes rbGoneL{to{opacity:0;transform:translateY(60px)}}

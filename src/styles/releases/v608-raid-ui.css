@@ -1,0 +1,43 @@
+/* v6.08 fight page: cinematic layout. Arena is the hero; panels are quiet glass; HP is a heavy boss bar with a damage trail. */
+.raid-live-page.raid-takeover{--g1:rgba(12,16,26,.55);--gl:rgba(160,200,255,.10)}
+/* header: compact, title smaller, meta inline */
+.raid-takeover .raid-live-head{max-width:1500px;margin:0 auto;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:18px;padding:2px 0 0}
+.raid-takeover .raid-live-head h2{font-size:clamp(22px,2.1vw,34px)!important;letter-spacing:.01em;margin:2px 0 0;text-shadow:0 0 30px rgba(127,232,255,.25)}
+.raid-takeover .raid-eyebrow{letter-spacing:.28em;opacity:.75}
+.raid-takeover .raid-top-meta{display:flex;gap:8px;align-items:center}
+.raid-takeover .raid-timer-pill,.raid-takeover .raid-phase-pill{border-radius:999px!important;border:1px solid var(--gl)!important;background:var(--g1)!important;backdrop-filter:blur(6px);padding:6px 14px!important}
+.raid-takeover .raid-timer-pill b{font-variant-numeric:tabular-nums}
+/* boss bar */
+.raid-takeover .raid-hp{border:0!important;background:transparent!important;padding:6px 4px 0!important;margin-top:6px!important}
+.raid-takeover .raid-hp>div{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.raid-takeover .raid-hp>div span{font-weight:800;letter-spacing:.32em;font-size:12px;color:#dfe9ff}
+.raid-takeover .raid-hp>div b{font-variant-numeric:tabular-nums;font-size:13px;opacity:.85}
+.raid-takeover .raid-hp>i{position:relative;display:block;height:16px;border-radius:3px;background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 0 0 1px rgba(0,0,0,.6);overflow:hidden;transform:skewX(-14deg)}
+.raid-takeover .raid-hp>i::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--trail,100%);background:rgba(255,255,255,.75);transition:width .9s cubic-bezier(.3,0,.2,1) .35s}
+.raid-takeover .raid-hp>i>em{position:relative;z-index:1;height:100%;display:block;background:linear-gradient(90deg,#3e7bff,#7fe8ff 70%,#eaffff);box-shadow:0 0 18px rgba(127,232,255,.55);transition:width .18s linear}
+.raid-takeover .raid-hp>i>s{position:absolute;inset:0;z-index:2;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,.55) calc(10% - 1px) 10%);pointer-events:none}
+.raid-phase-angry .raid-hp>i>em{background:linear-gradient(90deg,#ff7a3e,#ffc36a 70%,#fff0d0)!important;box-shadow:0 0 18px rgba(255,150,80,.6)!important}
+.raid-phase-final .raid-hp>i>em{background:linear-gradient(90deg,#ff2d55,#ff7a7a 70%,#fff)!important;box-shadow:0 0 22px rgba(255,60,90,.75)!important;animation:raidHpPulse .8s ease-in-out infinite}
+@keyframes raidHpPulse{50%{filter:brightness(1.35)}}
+/* arena: no box, spotlight + floor */
+.raid-takeover .raid-arena,.raid-takeover .raid-boss-stage{border:0!important;box-shadow:none!important;background:transparent!important}
+.raid-takeover .raid-arena{background:radial-gradient(42% 58% at 50% 46%,rgba(127,232,255,.10),transparent 70%),radial-gradient(60% 14% at 50% 96%,rgba(127,232,255,.10),transparent 70%)!important}
+.raid-phase-angry .raid-arena{background:radial-gradient(42% 58% at 50% 46%,rgba(127,232,255,.16),transparent 70%),radial-gradient(60% 14% at 50% 96%,rgba(255,140,80,.14),transparent 70%)!important}
+.raid-phase-final .raid-arena{background:radial-gradient(42% 58% at 50% 46%,rgba(127,232,255,.22),transparent 70%),radial-gradient(60% 14% at 50% 96%,rgba(255,60,90,.18),transparent 70%)!important}
+.raid-takeover .raid-orbit{opacity:.22}
+.raid-phase-final .raid-orbit{opacity:.4}
+/* side panels: quiet glass */
+.raid-takeover .raid-feed,.raid-takeover .raid-leaderboard{background:var(--g1)!important;border:1px solid var(--gl)!important;border-radius:14px!important;backdrop-filter:blur(8px)}
+.raid-takeover .raid-side-title{letter-spacing:.24em;opacity:.7}
+/* action dock: one floating glass bar */
+.raid-takeover .raid-action-dock{border:1px solid var(--gl)!important;border-radius:16px!important;background:var(--g1)!important;backdrop-filter:blur(10px);box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.raid-takeover .raid-action-dock input[data-raid-word]{border-radius:12px!important;height:48px;font-size:18px!important;letter-spacing:.12em;text-transform:uppercase;background:rgba(0,0,0,.35)!important;transition:box-shadow .2s,border-color .2s}
+.raid-takeover .raid-action-dock input[data-raid-word]:focus{box-shadow:0 0 0 2px rgba(127,232,255,.7),0 0 30px rgba(127,232,255,.35)!important;border-color:transparent!important}
+.raid-takeover .raid-your-damage b,.raid-takeover [data-raid-your-damage]{font-variant-numeric:tabular-nums}
+/* low-end: drop the blur (expensive) */
+html.raid-lowfx .raid-takeover .raid-feed,html.raid-lowfx .raid-takeover .raid-leaderboard,html.raid-lowfx .raid-takeover .raid-action-dock,html.raid-lowfx .raid-takeover .raid-timer-pill{backdrop-filter:none}
+.rfx-hud{border-radius:999px!important;background:rgba(10,14,24,.6)!important;border:1px solid rgba(160,200,255,.12)!important;backdrop-filter:blur(8px);padding:6px 8px 6px 16px!important;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.rfx-hud .rfx-guard{border-radius:999px!important}
+html.raid-lowfx .rfx-hud{backdrop-filter:none}
+.raid-takeover .raid-boss-stage::before,.raid-takeover .raid-boss-stage::after{opacity:.35}
+.raid-takeover .raid-coach{border-radius:999px!important;backdrop-filter:blur(6px)}

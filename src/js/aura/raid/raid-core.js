@@ -208,13 +208,13 @@
         var delay = Math.max(0, Number(c.startDelayMs) || 0), startAt = Date.now() + off + delay, endAt = startAt + (Number(c.durationMs) || 0),
           lim = window.AuraRaidSafety ? AuraRaidSafety.limits(raw) : { gap: 70, word: 12000, click: 200, crit: 2000 }, hp = hpFor(data && data.diff);
         // Safe fallback: try the full write first, then drop the newest fields one by one if the published rules are older than the app.
-        var steps = [{ n: "full", d: { state: "live", startAt: startAt, endAt: endAt, maxHp: hp, lim: lim } }, { n: "no-limits", d: { state: "live", startAt: startAt, endAt: endAt, maxHp: hp } }, { n: "no-hp", d: { state: "live", startAt: startAt, endAt: endAt } }, { n: "state-only", d: { state: "live" } }], errs = [];
+        var limOld = Object.assign({}, lim, { click: Math.min(1000, lim.click), crit: Math.min(3000, lim.crit) }); var steps = [{ n: "full", d: { state: "live", startAt: startAt, endAt: endAt, maxHp: hp, lim: lim } }, { n: "old-limits", d: { state: "live", startAt: startAt, endAt: endAt, maxHp: hp, lim: limOld } }, { n: "no-limits", d: { state: "live", startAt: startAt, endAt: endAt, maxHp: hp } }, { n: "no-hp", d: { state: "live", startAt: startAt, endAt: endAt } }, { n: "state-only", d: { state: "live" } }], errs = [];
         var go = function (k) {
           if (k >= steps.length) { window.__raidStarting = ""; return startFail({ code: errs.join(" / ") }, { start: startAt - Date.now(), end: endAt - Date.now(), hp: hp, lim: lim }); }
           return r.update(steps[k].d).then(function () {
             window.__raidStarting = ""; window.__raidStartMode = steps[k].n;
             if (k > 0) { try { console.warn("raid started in compatibility mode: " + steps[k].n, errs); } catch (x) { } notifyOld(steps[k].n); }
-            var full = Object.assign({}, data, { state: "live", startAt: startAt, endAt: endAt, maxHp: hp, lim: lim });
+            var full = Object.assign({}, data, { state: "live", startAt: startAt, endAt: endAt, maxHp: hp, lim: steps[k].d.lim || limOld });
             if (window.AuraRaidEngine) AuraRaidEngine.start(root, id, full);
           }, function (e) { errs.push(steps[k].n + ":" + ((e && (e.code || e.message)) || "error")); return go(k + 1); });
         };
