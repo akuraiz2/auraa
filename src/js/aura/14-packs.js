@@ -382,7 +382,7 @@
         return { ok: !R.errors.length, text: text, errors: R.errors, R: R };
       }
       let pkTab = "bg", bgFile = null, bgBusy = false;
-      const BGDEF = { as: "pg", py: 50, name: "", desc: "", price: "", url: "", dim: 25, edge: 35, ec: "#000000", glow: "#7aa2ff", glowA: 0, tint: "#000000", tintA: 0, tf: 0, bf: 0, gr: 0, sp: 100, zoom: false, px: false, fx: 50, fy: 50 };
+      const BGDEF = { as: "pg", py: 50, name: "", desc: "", price: "", url: "", dim: 25, edge: 35, ec: "#000000", glow: "#7aa2ff", glowA: 0, tint: "#000000", tintA: 0, tf: 0, bf: 0, gr: 0, sp: 100, zoom: false, px: false, fx: 50, fy: 50, fz: 100 };
       let bgDraft = Object.assign({}, BGDEF);
       const BGPRE = {
         clean: { dim: 15, edge: 20, ec: "#000000", glowA: 0, tintA: 0, tf: 0, bf: 0, gr: 0 },
@@ -403,7 +403,7 @@
         }
         let media;
         if (src) {
-          const mt = bgFile ? bgFile.mt : (/\.(mp4|webm)$/.test(src) ? "v" : "i"), cl = "pgimg" + (g.px ? " px" : "") + (g.zoom ? " zm" : ""), ps = ' style="object-position:' + g.fx + '% ' + g.fy + '%"';
+          const mt = bgFile ? bgFile.mt : (/\.(mp4|webm)$/.test(src) ? "v" : "i"), cl = "pgimg" + (g.px ? " px" : "") + (g.zoom ? " zm" : ""), ps = ' style="object-position:' + g.fx + '% ' + g.fy + '%' + (g.fz < 100 ? ";transform:scale(" + 100 / g.fz + ");transform-origin:" + g.fx + "% " + g.fy + "%" : "") + '"';
           media = mt === "v" ? '<video class="' + cl + '"' + ps + ' src="' + esc(src) + '" muted loop autoplay playsinline></video>' : '<img class="' + cl + '"' + ps + ' src="' + esc(src) + '" alt="">';
         } else media = '<span class="bgx-empty">Choose a file or paste a link to preview it here</span>';
         return media + '<div class="bgx-dim" style="opacity:' + (g.dim / 100) + '"></div><div class="pgbg-fx" style="' + esc(pgFxStyle(g)) + '"></div><div class="bgx-mock"><div class="bgx-card"><b>Daily goal</b><i></i></div><div class="bgx-card"><b>Current task</b><i></i><i></i></div></div>';
@@ -413,26 +413,57 @@
         const fx = e.querySelector(".pgbg-fx"), dm = e.querySelector(".bgx-dim"), v = e.querySelector("video");
         const nf = e.querySelector("#ncp-f"); if (nf) { nf.style.background = nbmTint(bgDraft.tint, bgDraft.tintA / 100, bgDraft.dim / 100).replace(/^background:/, ""); ncpLayout(); }
         if (fx) fx.setAttribute("style", pgFxStyle(bgDraft)); if (dm) dm.style.opacity = bgDraft.dim / 100; if (v) v.playbackRate = bgDraft.sp / 100;
-        e.querySelectorAll(".pgimg").forEach(function (m) { m.classList.toggle("zm", !!bgDraft.zoom); m.classList.toggle("px", !!bgDraft.px); m.style.objectPosition = bgDraft.fx + "% " + bgDraft.fy + "%"; });
+        e.querySelectorAll(".pgimg").forEach(function (m) { m.classList.toggle("zm", !!bgDraft.zoom); m.classList.toggle("px", !!bgDraft.px); m.style.objectPosition = bgDraft.fx + "% " + bgDraft.fy + "%"; m.style.transform = bgDraft.fz < 100 ? "scale(" + 100 / bgDraft.fz + ")" : ""; m.style.transformOrigin = bgDraft.fx + "% " + bgDraft.fy + "%"; });
       }
       function bgPv() { const e = document.getElementById("bg-pv"); if (e) { e.innerHTML = bgPvHtml(); bgPvLive(); ncpLayout(); } }
-      // v5.97 crop frame: a 16:9 (1080p) frame over the whole source; drag it to choose the part that shows
+      // v5.99 crop + trim: a 16:9 (1080p) frame over the whole source. Starts at the biggest size; drag to move, slider to shrink.
+      // Pictures and videos are re-saved as one 1920 x 1080 file at Add time, so the big original is never stored.
+      function bgFmt(t) { t = Math.max(0, t || 0); return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") + "." + String(Math.floor(t * 10) % 10); }
+      function bgBitrate(dur) { return Math.max(1200000, Math.min(6000000, Math.floor(24 * 8e6 * 0.88 / Math.max(1, dur)))); }
       function bgCropHtml() {
         const g = bgDraft, src = bgFile ? bgFile.url : String(g.url || "").trim();
         if (g.as === "deco" || !src) return "";
-        const v = bgFile ? bgFile.mt === "v" : /\.(mp4|webm)$/i.test(src);
-        return '<div class="bgx-crop" id="bg-crop"><div class="bgx-crop-box" id="bg-crop-box">' + (v ? '<video src="' + esc(src) + '" muted loop autoplay playsinline></video>' : '<img src="' + esc(src) + '" alt="" draggable="false">') + '<div class="bgx-cf" id="bg-cf" hidden><span>1080p</span></div></div><p class="nh-muted">Drag the frame to pick the part that shows. Pictures are saved as 1920 x 1080.</p></div>';
+        const v = bgFile ? bgFile.mt === "v" : /\.(mp4|webm)$/i.test(src), vf = v && bgFile;
+        return '<div class="bgx-crop" id="bg-crop"><h5 class="bgx-crop-h">Crop' + (vf ? " and trim" : "") + '</h5><div class="bgx-crop-box" id="bg-crop-box">' + (v ? '<video src="' + esc(src) + '#t=0.1" muted preload="metadata" playsinline></video>' : '<img src="' + esc(src) + '" alt="" draggable="false">') + '<div class="bgx-cf" id="bg-cf" hidden><span>1080p</span></div></div>' +
+          '<label class="bgx-row"><span>Frame size</span><input type="range" id="bg-fz" min="25" max="100" value="' + (g.fz == null ? 100 : g.fz) + '"><b id="bg-fz-n">' + (g.fz == null ? 100 : g.fz) + '%</b></label>' +
+          (vf ? '<label class="bgx-row"><span>Start</span><input type="range" id="bg-t0" min="0" max="0" step="0.1" value="0" disabled><b id="bg-t0-n">0:00.0</b></label><label class="bgx-row"><span>End</span><input type="range" id="bg-t1" min="0" max="0" step="0.1" value="0" disabled><b id="bg-t1-n">0:00.0</b></label>' : "") +
+          '<p class="nh-muted" id="bg-crop-info">Drag the frame to choose the part that shows. Saved as one 1920 x 1080 file.</p></div>';
+      }
+      function bgCropInfo() {
+        const el = document.getElementById("bg-crop-info"), box = document.getElementById("bg-crop-box"); if (!el || !box) return;
+        const m = box.querySelector("img,video"), w = m && (m.naturalWidth || m.videoWidth), h = m && (m.naturalHeight || m.videoHeight); if (!w) return;
+        const f = document.getElementById("bg-cf"), cw = w * (Number(f.dataset.fw) || 100) / 100, ow = Math.min(1920, Math.round(cw)), oh = Math.round(ow * 9 / 16);
+        let t = "Original " + w + " x " + h + (bgFile ? " · " + (bgFile.blob.size / 1048576).toFixed(1) + " MB" : "") + ". Saved as " + ow + " x " + oh;
+        if (bgFile && bgFile.mt === "v" && bgFile.dur) { const d = Math.max(0.5, bgFile.t1 - bgFile.t0); t += " · " + d.toFixed(1) + " s · about " + Math.max(0.1, bgBitrate(d) * d / 8 / 1048576).toFixed(0) + " MB"; }
+        el.textContent = t + ".";
       }
       function bgCropLayout() {
         const box = document.getElementById("bg-crop-box"), f = document.getElementById("bg-cf"); if (!box || !f) return;
         const m = box.querySelector("img,video"), w = m && (m.naturalWidth || m.videoWidth), h = m && (m.naturalHeight || m.videoHeight); if (!w || !h) return;
-        box.style.aspectRatio = w + " / " + h; const ar = w / h, k = 16 / 9, fw = Math.min(100, k / ar * 100), fh = Math.min(100, ar / k * 100);
+        if (m.tagName === "VIDEO" && bgFile && !bgFile.dur && isFinite(m.duration)) {
+          bgFile.dur = m.duration; bgFile.t0 = 0; bgFile.t1 = m.duration; bgFile.vw = w; bgFile.vh = h;
+          ["bg-t0", "bg-t1"].forEach(function (id) { const r = document.getElementById(id); if (r) { r.max = m.duration.toFixed(1); r.disabled = false; r.value = id === "bg-t0" ? 0 : m.duration.toFixed(1); } });
+          const n1 = document.getElementById("bg-t1-n"); if (n1) n1.textContent = bgFmt(m.duration);
+        }
+        box.style.aspectRatio = w + " / " + h; const ar = w / h, k = 16 / 9, z = (bgDraft.fz == null ? 100 : bgDraft.fz) / 100, fw = Math.min(100, k / ar * 100) * z, fh = Math.min(100, ar / k * 100) * z;
         f.hidden = false; f.style.width = fw + "%"; f.style.height = fh + "%"; f.style.left = (100 - fw) * bgDraft.fx / 100 + "%"; f.style.top = (100 - fh) * bgDraft.fy / 100 + "%"; f.dataset.fw = fw; f.dataset.fh = fh;
+        bgCropInfo();
       }
       document.addEventListener("load", function (e) { if (e.target && e.target.closest && e.target.closest("#bg-crop-box")) bgCropLayout(); }, true);
       document.addEventListener("loadeddata", function (e) { if (e.target && e.target.closest && e.target.closest("#bg-crop-box")) bgCropLayout(); }, true);
+      document.addEventListener("input", function (e) {
+        const id = e.target && e.target.id; if (id !== "bg-fz" && id !== "bg-t0" && id !== "bg-t1") return;
+        const val = Number(e.target.value);
+        if (id === "bg-fz") { bgDraft.fz = val; bgDraft.fxSet = 1; document.getElementById("bg-fz-n").textContent = val + "%"; bgCropLayout(); bgPvLive(); return; }
+        if (!bgFile || !bgFile.dur) return;
+        if (id === "bg-t0") bgFile.t0 = Math.min(val, bgFile.t1 - 0.5); else bgFile.t1 = Math.max(val, bgFile.t0 + 0.5);
+        const a = document.getElementById("bg-t0"), b = document.getElementById("bg-t1"); a.value = bgFile.t0; b.value = bgFile.t1;
+        document.getElementById("bg-t0-n").textContent = bgFmt(bgFile.t0); document.getElementById("bg-t1-n").textContent = bgFmt(bgFile.t1);
+        const vv = document.querySelector("#bg-crop-box video"); if (vv) { try { vv.currentTime = id === "bg-t0" ? bgFile.t0 : bgFile.t1; } catch (x) { } }
+        bgCropInfo();
+      });
       let bgCd = null;
-      document.addEventListener("pointerdown", function (e) { const f = e.target.closest && e.target.closest("#bg-cf"); if (!f) return; const r = f.parentNode.getBoundingClientRect(); bgCd = { x: e.clientX, y: e.clientY, fx: bgDraft.fx, fy: bgDraft.fy, rw: r.width, rh: r.height, fw: Number(f.dataset.fw) || 100, fh: Number(f.dataset.fh) || 100 }; try { f.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+      document.addEventListener("pointerdown", function (e) { const f = e.target.closest && e.target.closest("#bg-cf"); if (!f) return; const r = f.parentNode.getBoundingClientRect(); bgCd = { x: e.clientX, y: e.clientY, fx: bgDraft.fx, fy: bgDraft.fy, rw: r.width, rh: r.height, fw: Number(f.dataset.fw) || 100, fh: Number(f.dataset.fh) || 100 }; bgDraft.fxSet = 1; try { f.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
       document.addEventListener("pointermove", function (e) {
         if (!bgCd) return; const roomX = (100 - bgCd.fw) / 100 * bgCd.rw, roomY = (100 - bgCd.fh) / 100 * bgCd.rh;
         if (roomX > 1) bgDraft.fx = Math.round(Math.max(0, Math.min(100, bgCd.fx + (e.clientX - bgCd.x) / roomX * 100)));
@@ -478,14 +509,15 @@
                     if (f.type === "image/gif" && !f.__ok) { const u = URL.createObjectURL(f), im = new Image(); im.onload = function () { URL.revokeObjectURL(u); if (im.naturalWidth > 2400 || im.naturalWidth * im.naturalHeight > 2500000) { toast("This GIF is too large. Up to 2400 px wide and 2.5 megapixels.", "warn", 4500); return; } f.__ok = 1; bgLoadFile(f); }; im.onerror = function () { URL.revokeObjectURL(u); toast("Could not open this GIF.", "warn", 3000); }; im.src = u; return; }
         }
         if (!/^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm))$/.test(f.type)) { toast("Use PNG, JPG, WebP, GIF, MP4 or WebM.", "warn", 3200); return; }
-        if (f.size > 31457280) { toast("That file is " + Math.round(f.size / 1048576) + " MB. The limit is 30 MB.", "warn", 4200); return; }
+        const big = f.type.indexOf("video/") === 0 ? 262144000 : 62914560;
+        if (f.size > big) { toast("That file is " + Math.round(f.size / 1048576) + " MB. The limit is " + Math.round(big / 1048576) + " MB.", "warn", 4200); return; }
         toast("Reading the file...", "info", 1500);
         const prep = f.type === "image/gif" || f.type.indexOf("video/") === 0 ? Promise.resolve({ blob: f, mt: f.type === "image/gif" ? "g" : "v" }) : bgShrink(f);
         prep.then(function (r) {
           return bgThumb(r.blob, r.mt).then(function (th) {
             if (bgFile && bgFile.url) URL.revokeObjectURL(bgFile.url);
             bgFile = { blob: r.blob, mt: r.mt, name: f.name, th: th, url: URL.createObjectURL(r.blob), info: (r.blob.size / 1048576).toFixed(r.blob.size > 1048576 ? 1 : 2) + " MB · " + (r.mt === "v" ? "video" : r.mt === "g" ? "GIF" : "picture") };
-            bgDraft.url = ""; bgAp = null; buildShopAdmin(true); apRun(false);
+            bgDraft.url = ""; bgDraft.fx = 50; bgDraft.fy = 50; bgDraft.fz = 100; bgDraft.fxSet = 0; bgAp = null; buildShopAdmin(true); apRun(false);
           });
         }).catch(function (m) { toast(String((m && m.message) || m || "Could not read that file."), "warn", 4200); });
       }

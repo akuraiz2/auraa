@@ -5,6 +5,7 @@ Add a row at the top of the table for every release. Keep each row to one or two
 
 | Version | What changed |
 |---|---|
+| 5.99 | Wallpaper add: crop frame starts at full size (no silent centre crop), Frame size slider, large or non-16:9 files ask you to position first; videos get Start/End trim and are re-saved as one 1920x1080 webm (no audio, about 24 MB max) so the 4K original is never stored; video limit 250 MB in, 30 MB out. Lobby and popups: popups now centre on the screen (an entry animation was trapping them), compact layout under 820 px tall, nothing under the chat button. Test p90 (fixture tests/fixtures/big4k.webm). |
 | 5.98 | Raid lobby fits one screen: How it works, Boss rule, Open rooms and Host options are popups (Esc closes; popup state survives page refreshes). Host gets an Invite teammates button inside the room. A rejected Start now shows the error code and sent values. Rules: `invited/$uid` accepts the invite object (was `true` only, so invited rooms could not be created). Tests p89. Popups are off under the test harness unless `window.__raidPops` is set. |
 | 5.97 | Wallpaper add: draggable 16:9 (1080p) crop frame over the source. Pictures are baked to 1920x1080 at the chosen spot; videos and GIFs keep the file and store the spot (fx, fy) for display. Test p88. |
 | 5.96 | Raid lobby redesign: hero stage per boss, live pill, quick join, personal progress (paid raids, first-win bonus, shards), real HP and reward on difficulty cards, thumbnail slot and champion card (admin links), dark panels in any theme. Test p87. |

@@ -204,11 +204,44 @@
         bf.info = (blob.size / 1048576).toFixed(blob.size > 1048576 ? 1 : 2) + " MB (was " + (old / 1048576).toFixed(1) + " MB)";
         return { py: npy, from: old, to: blob.size };
       }
+      // v5.99 re-encode a wallpaper video: crop to the chosen 16:9 frame, trim, 1920 x 1080 at most, no audio. Returns a Blob, null (keep the original) or false (stopped).
+      async function bgBakeVideo(g) {
+        const bf = bgFile, z = (g.fz == null ? 100 : g.fz) / 100; if (!bf || !window.MediaRecorder) return null;
+        const vid = document.createElement("video"); vid.muted = true; vid.playsInline = true; vid.preload = "auto"; vid.src = bf.url;
+        try { await new Promise(function (ok, no) { vid.onloadeddata = ok; vid.onerror = function () { no(new Error("video")); }; }); } catch (e) { return null; }
+        const W = vid.videoWidth, H = vid.videoHeight, dur = vid.duration, k = 16 / 9, ar = W / H; if (!W || !H || !isFinite(dur)) return null;
+        const t0 = Math.max(0, bf.t0 || 0), t1 = Math.min(dur, bf.t1 || dur), len = Math.max(0.5, t1 - t0);
+        const cw = W * Math.min(1, k / ar) * z, ch = H * Math.min(1, ar / k) * z, sx = (W - cw) * g.fx / 100, sy = (H - ch) * g.fy / 100;
+        const trimmed = t0 > 0.05 || t1 < dur - 0.05, plain = z > 0.995 && Math.abs(ar - k) < 0.01 && W <= 1920 && H <= 1080;
+        if (plain && !trimmed && bf.blob.size <= 31457280) return null; // already a small 1080p clip, keep as is
+        const ow = Math.max(2, Math.min(1920, Math.round(cw))) & ~1, oh = Math.max(2, Math.round(ow * 9 / 16)) & ~1;
+        const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].filter(function (m) { return MediaRecorder.isTypeSupported(m); })[0]; if (!mime) { toast("This browser cannot re-save videos. Use Chrome.", "warn", 4200); return false; }
+        const cv = document.createElement("canvas"); cv.width = ow; cv.height = oh; const cx = cv.getContext("2d", { alpha: false });
+        const rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: bgBitrate(len) }), chunks = [];
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        const stopped = new Promise(function (r) { rec.onstop = r; });
+        const pr = function (f) { const p = document.getElementById("bg-prog"); if (p) { p.hidden = false; p.firstChild.style.width = Math.round(f * 100) + "%"; p.lastChild.textContent = "Saving as 1080p " + Math.round(f * 100) + "% (keep this tab open)"; } };
+        bgBusy = true; buildShopAdmin(true);
+        try {
+          await new Promise(function (ok) { vid.onseeked = ok; vid.currentTime = t0; setTimeout(ok, 4000); });
+          cx.drawImage(vid, sx, sy, cw, ch, 0, 0, ow, oh); rec.start(500); await vid.play();
+          await new Promise(function (res) {
+            let done = false; const end = function () { if (!done) { done = true; res(); } };
+            const tick = function () { if (done) return; cx.drawImage(vid, sx, sy, cw, ch, 0, 0, ow, oh); pr(Math.min(1, (vid.currentTime - t0) / len)); if (vid.ended || vid.currentTime >= t1 - 0.04) return end(); if (vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(tick); else requestAnimationFrame(tick); };
+            vid.onended = end; setTimeout(end, (len + 8) * 1000); tick();
+          });
+          vid.pause(); rec.stop(); await stopped;
+        } catch (e) { try { vid.pause(); rec.stop(); } catch (x) { } bgBusy = false; toast("Could not save the video as 1080p. Uploading the original.", "warn", 4200); return null; }
+        bgBusy = false; const out = new Blob(chunks, { type: "video/webm" });
+        if (!out.size || out.size > 31457280) { toast("The 1080p video is still too large. Trim it shorter.", "warn", 4500); return false; }
+        toast("Saved as 1080p: " + (bf.blob.size / 1048576).toFixed(1) + " MB to " + (out.size / 1048576).toFixed(1) + " MB.", "success", 4000); return out;
+      }
       async function bgAdd() {
         if (bgBusy) return; const g = bgDraft;
         const slug = String(g.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 14), tail = Math.random().toString(36).slice(2, 5);
         const nav = g.as === "deco", iid = (nav ? "x_nb_" : "x_bg_") + (slug || "pic") + "_" + tail, useFile = !!bgFile, ref = useFile ? "fv:" + iid : String(g.url || "").trim();
         if (!ref) { toast("Choose a file or paste a link first.", "warn", 2600); return; }
+        if (!nav && useFile && !g.px && !g.fxSet && bgFile.mt !== "g") { const m = document.querySelector("#bg-crop-box img,#bg-crop-box video"), w = m && (m.naturalWidth || m.videoWidth), h = m && (m.naturalHeight || m.videoHeight); if (w && (w > 1920 || h > 1080 || Math.abs(w / h - 16 / 9) > 0.02)) { g.fxSet = 1; toast("This is a large or non-16:9 file. Drag the frame to position it, then press Add again.", "info", 5200); const c = document.getElementById("bg-crop"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "nearest" }); return; } }
         let npy = Math.round(Number(g.py == null ? 50 : g.py));
         if (nav && useFile && !bgFile.opt) {
           bgBusy = true; buildShopAdmin(true);
@@ -223,11 +256,17 @@
         if (!nav && useFile && bgFile.mt === "i" && !g.px) {
           try { // bake a 1920 x 1080 crop at the chosen spot (never scale up)
             const im = await new Promise(function (ok, no) { const q = new Image(); q.onload = function () { ok(q); }; q.onerror = no; q.src = bgFile.url; });
-            const W = im.naturalWidth, Hh = im.naturalHeight, K = 16 / 9; let cw = W, ch = Math.round(W / K); if (ch > Hh) { ch = Hh; cw = Math.round(Hh * K); }
+            const W = im.naturalWidth, Hh = im.naturalHeight, K = 16 / 9, z = (g.fz == null ? 100 : g.fz) / 100; let cw = W, ch = Math.round(W / K); if (ch > Hh) { ch = Hh; cw = Math.round(Hh * K); }
+            cw = Math.round(cw * z); ch = Math.round(ch * z);
             const sx = Math.round((W - cw) * g.fx / 100), sy = Math.round((Hh - ch) * g.fy / 100), sc = Math.min(1, 1920 / cw), ow = Math.round(cw * sc), oh = Math.round(ch * sc), c = document.createElement("canvas"); c.width = ow; c.height = oh; c.getContext("2d").drawImage(im, sx, sy, cw, ch, 0, 0, ow, oh);
             const b = await new Promise(function (ok) { c.toBlob(ok, "image/webp", .86); });
-            if (b) { bgFile.blob = b; bgFile.th = await bgThumb(b, "i"); g.fx = 50; g.fy = 50; }
+            if (b) { bgFile.blob = b; bgFile.th = await bgThumb(b, "i"); g.fx = 50; g.fy = 50; g.fz = 100; }
           } catch (e) { }
+        }
+        if (!nav && useFile && bgFile.mt === "v") {
+          const vb = await bgBakeVideo(g);
+          if (vb === false) { bgBusy = false; return; }
+          if (vb) { bgFile.blob = vb; bgFile.th = await bgThumb(vb, "v") || bgFile.th; g.fx = 50; g.fy = 50; g.fz = 100; }
         }
         let item;
         if (nav) { item = { id: iid, slot: "deco", name: g.name || "", desc: g.desc || "", price: Number(g.price), media: { ref: ref, type: bgFile ? (bgFile.mt === "g" ? "gif" : bgFile.mt === "v" ? "video" : "image") : (/\.gif$/i.test(ref) ? "gif" : /\.(mp4|webm)$/i.test(ref) ? "video" : "image"), fit: "cover", pos: "center", py: npy, opacity: 1, dim: g.dim / 100, tintA: g.tintA / 100 } }; if (g.tintA) item.media.tint = g.tint; if (bgFile && bgFile.th) item.media.th = bgFile.th; }
