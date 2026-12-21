@@ -24,7 +24,7 @@
       '<button type="button" class="rfx-weak" data-rfx-weak hidden aria-label="Weak point"><i></i></button>' +
       '<div class="rfx-hud"><div class="rfx-hp"><span>YOU</span><i><em data-rfx-hpbar></em></i><b data-rfx-hp>100</b></div><div class="rfx-pw" data-rfx-pw>' + new Array(POW_MAX + 1).join("<i></i>") + '</div><button type="button" class="rfx-guard" data-rfx-guard>GUARD</button></div>' +
       '<div class="rfx-down" data-rfx-down hidden><div><b>YOU ARE DOWN</b><p data-rfx-downmsg>Back in 15s</p><button type="button" class="rfx-rise" data-rfx-rise></button><small>Or a teammate can hold their cursor on you to lift you up.</small></div></div>';
-    document.body.appendChild(L); document.documentElement.classList.add("raid-fx-on");
+    document.body.appendChild(L); document.documentElement.classList.add("raid-fx-on"); try { var nv = navigator, low = (nv.hardwareConcurrency && nv.hardwareConcurrency <= 4) || (nv.deviceMemory && nv.deviceMemory <= 4) || (matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) || window.__raidLowFx === true; if (window.__raidLowFx === false) low = false; document.documentElement.classList.toggle("raid-lowfx", !!low); } catch (eL) { }
     var $ = function (s) { return L.querySelector(s); };
 
     function stage() { return o.root.querySelector(".raid-arena") || o.root.querySelector(".raid-boss-stage") || o.root; }
@@ -210,7 +210,7 @@
       document.removeEventListener("pointermove", onMove, true); document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("pointerup", onUp, true);
       try { if (liveRef && liveRef.off) liveRef.off("value", listener); } catch (e) { }
       try { if (mine && mine.remove) mine.remove().catch(function () { }); } catch (e) { }
-      L.remove(); document.documentElement.classList.remove("raid-fx-on");
+      L.remove(); document.documentElement.classList.remove("raid-fx-on", "raid-lowfx");
     }
     setPw(0); hud();
     return { mult: mult, canHit: function () { return !S.down; }, onClick: onClick, onWord: onWord, onMiss: onMiss, onTyping: onTyping, tick: tick, stop: stop, guard: guard, stats: function () { return { words: S.words, parries: S.parries, revives: S.revives, paid: S.paid, pw: S.pw, hp: S.hp, down: S.down }; }, _strikes: strikes, _weaks: weaks, _hurt: hurt };

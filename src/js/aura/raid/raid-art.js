@@ -1,7 +1,7 @@
 /* Team Raid R0 art registry. SVGs are local reviewed art refs; no runtime fetches. */
 (function () {
   var bosses = [
-    { id: "storm", name: "Storm Titan", role: "Skybreaker", tone: "storm", art: RAID_STORM_TITAN, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." },
+    { id: "storm", name: "Storm Titan", role: "Skybreaker", tone: "storm", get art() { return window.__rbImgOk === false ? RAID_STORM_TITAN_SVG : RAID_STORM_TITAN; }, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." },
     { id: "inferno", name: "Inferno Guardian", role: "Ashbound", tone: "inferno", art: RAID_INFERNO_GUARDIAN, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." },
     { id: "void", name: "Void Kraken", role: "Deepwatcher", tone: "void", art: RAID_VOID_KRAKEN, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." },
     { id: "frost", name: "Frost Guardian", role: "White Sentinel", tone: "frost", art: RAID_FROST_GUARDIAN, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." }

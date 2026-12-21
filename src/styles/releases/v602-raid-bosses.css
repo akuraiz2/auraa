@@ -87,3 +87,39 @@
 html[data-raid-active] .raid-boss-stage .raid-boss-art:has(svg.rb)::before,html[data-raid-active] .raid-boss-stage .raid-boss-art:has(svg.rb)::after{display:none}
 html[data-raid-active] .raid-boss-art svg.rb,.raid-boss-art svg.rb{filter:drop-shadow(0 16px 22px rgba(0,0,0,.6))!important;inset:7% 0 0;height:93%!important}
 html.raid-fx-on .raid-hit-sparks{display:none!important}
+/* v6.03 painted-layer rig (svg.rb-img). Poses are kept small so the cut art never shows gaps. */
+.rb-img image{image-rendering:auto}
+.rb-img .rb-halo{animation:rbHaloSway 7s ease-in-out infinite}
+@keyframes rbHaloSway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.raid-phase-final .rb-img .rb-halo{animation-duration:2.4s}
+.rb-img .rb-upper{animation-name:rbBreathI}
+@keyframes rbBreathI{0%,100%{transform:scale(1,1)}45%{transform:scale(1.006,1.014)}}
+.rb-img .rb-gA,.rb-img .rb-gF{opacity:0;transition:opacity 1.2s}
+.raid-phase-angry .rb-img .rb-gA{opacity:1}
+.raid-phase-final .rb-img .rb-gF{opacity:1;animation:rbGF 1.4s ease-in-out infinite}
+@keyframes rbGF{0%,100%{opacity:.85}50%{opacity:1}}
+.raid-phase-final .rb-img.rb .rb-root-h,.rb-img .rb-root-h{filter:none}
+.rb-img .rb-core-glow{mix-blend-mode:screen}
+.raid-phase-angry .rb-img .rb-seam{opacity:1}
+.raid-phase-final .rb-img .rb-root-p{animation:none}
+/* poses for the cut arm: wind-up lifts the gauntlet out to the side, strike slams it down and in */
+.rfx-wind .rb-img .rb-armL-p,.rfx-wind .rb-img .rb-armL-g{transform:rotate(30deg) translate(-6px,-14px)}
+.rfx-wind .rb-img .rb-root-p{transform:rotate(-2deg) translate(6px,2px)}
+.rfx-hit .rb-img .rb-armL-p,.rfx-hit .rb-img .rb-armL-g{transform:rotate(-16deg) scale(1.08)}
+.rb-img .rb-armL-g{transition:transform 1.8s cubic-bezier(.45,0,.9,.6);opacity:0;pointer-events:none}
+.rb-img .rb-gh1{transition-delay:.035s}.rb-img .rb-gh2{transition-delay:.07s}
+.rfx-hit .rb-img .rb-armL-g{transition:transform .11s cubic-bezier(.2,0,.4,1)}
+.rfx-hit .rb-img .rb-gh1{transition-delay:.03s;animation:rbGh1 .32s ease-out}
+.rfx-hit .rb-img .rb-gh2{transition-delay:.06s;animation:rbGh2 .38s ease-out}
+.rfx-wind .rb-img .rb-gh1{animation:rbGhW .9s ease-out}
+@keyframes rbGh1{0%{opacity:.45}100%{opacity:0}}
+@keyframes rbGh2{0%{opacity:.25}100%{opacity:0}}
+@keyframes rbGhW{0%{opacity:.18}100%{opacity:0}}
+.rb-dead .rb-img .rb-armL-p,.rb-img.rb-dead .rb-armL-p{animation:rbArmDropI 1.4s .6s forwards}
+@keyframes rbArmDropI{to{transform:rotate(-6deg) translateY(26px)}}
+.rb-dead .rb-gA,.rb-dead .rb-gF{opacity:0!important;animation:none!important}
+/* low-end PCs: no ghosts, no drop shadow, slower idle, fewer flickers */
+html.raid-lowfx .rb-img .rb-armL-g{display:none}
+html.raid-lowfx .raid-boss-art svg.rb{filter:none!important}
+html.raid-lowfx .rb-img .rb-core,html.raid-lowfx .rb-img .rb-eye,html.raid-lowfx .rb-img .rb-gF{animation:none!important}
+html.raid-lowfx .rb-img .rb-halo{animation-duration:12s}
