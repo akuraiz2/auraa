@@ -2,10 +2,17 @@
       // v5.40 mythic cursors: Comet Trail, Neon Glitch, Void Rift. One canvas, runs only while the mouse moves or an effect plays.
       const MYTHS = [["x_comet", "Comet Trail", "Gold comet, teal tail. Click: Supernova."], ["x_glitch", "Neon Glitch", "RGB ghost arrows. Click: data burst."], ["x_void", "Void Rift", "Dark matter drifts in. Click: collapse."]];
       const MYTH_ID = MYTHS.map(function (m) { return m[0]; });
-      const mythName = function (id) { const m = MYTHS.filter(function (x) { return x[0] === id; })[0]; return m ? m[1] : "Mythic cursor"; };
+      // v6.17 earned (never sold, never from the spin): Stormcaller Hammer, unlocked by Storm Titan raid wins.
+      const EARNED = [["x_storm", "Stormcaller Hammer", "Hammer cursor. Click: a lightning strike lands where you click."]];
+      const ALL_CUR = MYTHS.concat(EARNED), ALL_ID = ALL_CUR.map(function (m) { return m[0]; });
+      function stormNeed() { try { const v = Number(((AuraApp.eco() || {}).raid || {}).stormcallerWins); return isFinite(v) && v >= 1 ? Math.round(v) : 25; } catch (e) { return 25; } }
+      function stormWins() { try { return Number(localStorage.getItem("aura.stormWins")) || 0; } catch (e) { return 0; } }
+      function ownCur(id) { if (id === "x_storm") { try { if (testMode()) return true; } catch (e) { } return stormWins() >= stormNeed() || owns(id); } return owns(id); }
+      window.__stormcaller = { need: stormNeed, wins: stormWins, set: function (n) { try { const before = stormWins(); localStorage.setItem("aura.stormWins", String(Math.max(0, Number(n) || 0))); if (before < stormNeed() && Number(n) >= stormNeed()) { toast("Stormcaller Hammer unlocked. Turn it on in Daily spin > Mythic cursors.", "success", 6000); } cometSync(); } catch (e) { } } };
+      const mythName = function (id) { const m = ALL_CUR.filter(function (x) { return x[0] === id; })[0]; return m ? m[1] : "Mythic cursor"; };
       function cometOn() { try { return localStorage.getItem("aura.comet") !== "0"; } catch (e) { return true; } }
       function curPick() { try { return localStorage.getItem("aura.cur") || ""; } catch (e) { return ""; } }
-      function curOwned() { return MYTH_ID.filter(function (id) { return owns(id); }); }
+      function curOwned() { return ALL_ID.filter(function (id) { return ownCur(id); }); }
       function curActive() { const o = curOwned(), p = curPick(); return o.indexOf(p) >= 0 ? p : (o[0] || ""); }
       const Comet = (function () {
         let cv = null, cx = null, pts = [], parts = [], fx = [], last = 0, raf = 0, on = false, dpr = 1, kind = "x_comet";
@@ -29,16 +36,29 @@
           pts.push({ x: x, y: y, t: now }); if (pts.length > (kind === "x_comet" ? 16 : 22)) pts.shift();
           if (kind === "x_comet") { if (sp > 4 && Math.random() < .26) add({ k: "star", x: x + (Math.random() - .5) * 14, y: y + (Math.random() - .5) * 14, l: 1, d: .028, s: 1.2 + Math.random() * 1.4, r: Math.random() * 6.28 }); if (Math.random() < .35) add({ k: "dust", x: x + (Math.random() - .5) * 6, y: y + (Math.random() - .5) * 6, vx: (Math.random() - .5) * .4, vy: (Math.random() - .5) * .4 + .1, l: 1, d: .022 + Math.random() * .012, s: .8 + Math.random() * .9, r: Math.random() * 6.28 }); }
           else if (kind === "x_glitch") { if (Math.random() < .5) add({ k: "px", x: x + (Math.random() - .5) * 26, y: y + (Math.random() - .5) * 26, l: 1, d: .035, w: 3 + Math.floor(Math.random() * 3) * 3, c: Math.floor(Math.random() * 3) }); }
+          else if (kind === "x_storm") { if (sp > 6 && Math.random() < .3) add({ k: "spark", x: x + 14 + (Math.random() - .5) * 10, y: y + 18 + (Math.random() - .5) * 10, vx: (Math.random() - .5) * 1.6, vy: -Math.random() * 1.2, l: 1, d: .05 }); }
           else { if (Math.random() < .7) { const a = Math.random() * 6.283, r = 26 + Math.random() * 30; add({ k: "orb", a: a, r: r, cx: x, cy: y, l: 1, d: .02, s: .9 + Math.random() * 1.4, w: .09 + Math.random() * .06 }); } }
           last = now; kick();
         }
         function click(e) {
           if (e.button || !allowed()) return; if (!cv) mk();
-          const x = e.clientX, y = e.clientY; fx.push({ x: x, y: y, t: performance.now(), k: kind, rot: Math.random() * 6.283 });
+          const x = e.clientX, y = e.clientY; let f0 = null; fx.push({ x: x, y: y, t: performance.now(), k: kind, rot: Math.random() * 6.283 });
           if (kind === "x_comet") for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + Math.random() * .25, v = 1.8 + Math.random() * 2.2; add({ k: "streak", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: .03, c: i % 3 }); }
           else if (kind === "x_glitch") { }   // v5.75 Orbit dots are drawn in effects(), no extra particles
+          else if (kind === "x_storm") { f0 = fx[fx.length - 1]; f0.pts = bolt(x, y); f0.dur = 520; for (let i = 0; i < 14; i++) { const a = -Math.PI * Math.random(), v = 1.5 + Math.random() * 3; add({ k: "spark", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: .03 }); } }
           else for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = 110 + Math.random() * 50; add({ k: "orb", a: a, r: r, cx: x, cy: y, l: 1, d: .028, s: 1.2 + Math.random() * 1.6, w: .16, fast: 1 }); }
           last = performance.now(); kick();
+        }
+        function bolt(x, y) { const top = Math.max(0, y - 260 - Math.random() * 120), pts = [[x + (Math.random() - .5) * 60, top]]; let cy = top, cxp = pts[0][0]; while (cy < y - 18) { cy += 22 + Math.random() * 26; cxp += (x - cxp) * .35 + (Math.random() - .5) * 34; pts.push([cxp, Math.min(cy, y)]); } pts.push([x, y]); return pts; }
+        // original runed stone war-hammer, held to the lower right of the pointer
+        function hammer(x, y, ang) {
+          cx.save(); cx.translate(x + 18, y + 26); cx.rotate(ang); cx.scale(1.35, 1.35);
+          cx.fillStyle = "#5a3a1e"; cx.fillRect(-2.2, -2, 4.4, 22); cx.fillStyle = "#c8a56a"; cx.fillRect(-2.6, 6, 5.2, 2); cx.fillRect(-2.6, 13, 5.2, 2);
+          const g = cx.createLinearGradient(-12, -14, 12, -2); g.addColorStop(0, "#d4dae4"); g.addColorStop(.55, "#7d8798"); g.addColorStop(1, "#3a414f");
+          cx.fillStyle = g; cx.strokeStyle = "#1e232c"; cx.lineWidth = 1.2; cx.beginPath(); cx.rect(-12, -14, 24, 12); cx.fill(); cx.stroke();
+          cx.fillStyle = "#5c6474"; cx.fillRect(-14, -12.5, 2.5, 9); cx.fillRect(11.5, -12.5, 2.5, 9);
+          cx.strokeStyle = "rgba(127,232,255,.95)"; cx.lineWidth = 1.1; cx.beginPath(); cx.moveTo(-6, -11); cx.lineTo(-4, -8); cx.lineTo(-6, -5); cx.moveTo(0, -12); cx.lineTo(0, -4); cx.moveTo(6, -11); cx.lineTo(4, -8); cx.lineTo(6, -5); cx.stroke();
+          cx.restore();
         }
         const ARROW = [[0, 0], [0, 17], [4.5, 13], [8, 20.5], [10.5, 19.4], [7, 12], [12.5, 12]];
         function arrow(x, y, dx, col, a) { cx.strokeStyle = "rgba(" + col + "," + a.toFixed(2) + ")"; cx.lineWidth = 1.5; cx.beginPath(); ARROW.forEach(function (p, i) { const px = x + dx + p[0], py = y + p[1]; if (i) cx.lineTo(px, py); else cx.moveTo(px, py); }); cx.closePath(); cx.stroke(); }
@@ -49,6 +69,9 @@
             if (Math.random() < .3) { cx.fillStyle = "rgba(45,226,230,.55)"; cx.fillRect(h.x - 40, h.y + (Math.random() - .5) * 30, 80, 2); }
             cx.globalCompositeOperation = "lighter"; glow("45,226,230", h.x, h.y, 16, .5); cx.globalCompositeOperation = "source-over";
             arrow(h.x, h.y, -2, "255,42,109", .95); arrow(h.x, h.y, 2, "45,226,230", .95);
+          } else if (kind === "x_storm") {
+            const sw = fx.length ? fx[fx.length - 1] : null, sp2 = sw && sw.k === "x_storm" ? (now - sw.t) / 260 : 1, ang = sp2 < 1 ? (sp2 < .35 ? -1.1 * (sp2 / .35) : -1.1 + 1.5 * ((sp2 - .35) / .65)) : 0;
+            cx.globalCompositeOperation = "lighter"; glow("127,232,255", h.x + 16, h.y + 14, 14, .35); cx.globalCompositeOperation = "source-over"; hammer(h.x, h.y, ang);
           } else if (kind === "x_void") {
             for (let i = 1; i < n; i++) { const p = pts[i], k = i / n; cx.fillStyle = "rgba(10,2,24," + (k * .8).toFixed(2) + ")"; cx.beginPath(); cx.arc(p.x, p.y, 2 + k * 8, 0, 6.283); cx.fill(); }
             cx.globalCompositeOperation = "lighter"; glow("155,92,255", h.x, h.y, 30, .75); cx.globalCompositeOperation = "source-over";
@@ -79,6 +102,7 @@
           for (let i = parts.length - 1; i >= 0; i--) {
             const q = parts[i]; q.l -= q.d; if (q.l <= 0) { parts.splice(i, 1); continue; }
             if (q.k === "dust") { q.x += q.vx; q.y += q.vy; const tw = .5 + .5 * Math.sin(q.r + q.l * 18); cx.fillStyle = "rgba(255,236,190," + (q.l * tw).toFixed(2) + ")"; cx.fillRect(q.x, q.y, q.s * 1.4, q.s * 1.4); if (tw > .85 && q.l > .5) glow("245,185,66", q.x, q.y, 3, q.l * .6); }
+            else if (q.k === "spark") { q.x += q.vx; q.y += q.vy; q.vy += .06; q.vx *= .96; cx.fillStyle = "rgba(220,250,255," + q.l.toFixed(2) + ")"; cx.fillRect(q.x, q.y, 2, 2); glow("127,232,255", q.x, q.y, 4, q.l * .7); }
             else if (q.k === "ember") { q.x += q.vx; q.y += q.vy; q.vy += .03; q.vx *= .97; glow("255,160,60", q.x, q.y, 3 + q.s * 2, q.l * .9); }
             else if (q.k === "star") { const s = q.s * (0.6 + q.l * .6) * (1 + .25 * Math.sin(q.r + q.l * 20)); cx.strokeStyle = "rgba(255,240,200," + q.l.toFixed(2) + ")"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(q.x - s * 2, q.y); cx.lineTo(q.x + s * 2, q.y); cx.moveTo(q.x, q.y - s * 2); cx.lineTo(q.x, q.y + s * 2); cx.stroke();  glow("255,226,150", q.x, q.y, 2 + s * 2.2, q.l * .55); }
             else if (q.k === "streak") { q.x += q.vx; q.y += q.vy; q.vx *= .95; q.vy *= .95; cx.strokeStyle = "rgba(" + ST[q.c] + "," + q.l.toFixed(2) + ")"; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(q.x, q.y); cx.lineTo(q.x - q.vx * 4, q.y - q.vy * 4); cx.stroke(); }
@@ -92,6 +116,14 @@
           for (let i = fx.length - 1; i >= 0; i--) {
             const f = fx[i], p = (now - f.t) / 900; if (p >= 1) { fx.splice(i, 1); continue; }
             cx.globalCompositeOperation = "lighter";
+            if (f.k === "x_storm" && f.pts) {
+              const q = (now - f.t) / (f.dur || 520); if (q < 1) { const fl = q < .12 || (q > .2 && q < .3) || (q > .38 && q < .45) ? 1 : .35 * (1 - q);
+                cx.globalCompositeOperation = "source-over"; cx.lineJoin = "miter"; const path = function () { cx.beginPath(); f.pts.forEach(function (pt, i) { if (i) cx.lineTo(pt[0], pt[1]); else cx.moveTo(pt[0], pt[1]); }); }; cx.strokeStyle = "rgba(14,40,90," + (.55 * fl).toFixed(2) + ")"; cx.lineWidth = 7; path(); cx.stroke(); cx.globalCompositeOperation = "lighter"; cx.strokeStyle = "rgba(127,232,255," + (.55 * fl).toFixed(2) + ")"; cx.lineWidth = 9; cx.beginPath(); f.pts.forEach(function (pt, i) { if (i) cx.lineTo(pt[0], pt[1]); else cx.moveTo(pt[0], pt[1]); }); cx.stroke();
+                cx.strokeStyle = "rgba(245,255,255," + fl.toFixed(2) + ")"; cx.lineWidth = 2.4; cx.stroke();
+                glow("127,232,255", f.x, f.y, 46, .9 * (1 - q), "rgba(234,255,255,1)");
+                cx.strokeStyle = "rgba(191,246,255," + (1 - q).toFixed(2) + ")"; cx.lineWidth = 2; cx.beginPath(); cx.ellipse(f.x, f.y, 10 + q * 60, 3 + q * 16, 0, 0, 6.283); cx.stroke(); }
+              continue;
+            }
             if (f.k === "x_glitch") {
               // v5.80 Orbit dots+: two counter-spinning pixel rings, a soft pink/cyan split ring and a short flash. Smooth ease-out, about 0.85 s, under 70 px.
               const pp = Math.min(1, p * 1.06), ease = 1 - Math.pow(1 - pp, 3), fade = pp < .5 ? 1 : 1 - Math.pow((pp - .5) / .5, 1.4);
@@ -132,7 +164,7 @@
       })();
       let cometTryT = 0;
       function cometTry(id) {
-        id = MYTH_ID.indexOf(id) >= 0 ? id : "x_comet";
+        id = ALL_ID.indexOf(id) >= 0 ? id : "x_comet";
         const pf = document.documentElement.getAttribute("data-perf"); if (pf === "off" || pf === "reduced") { toast("Mythic cursors need Full graphics. Change it in Settings > Effects.", "info", 4200); return; }
         clearTimeout(cometTryT); Comet.set(true, id); toast("Move your mouse and click. " + mythName(id) + " for 15 seconds.", "info", 2800);
         cometTryT = setTimeout(function () { cometTryT = 0; cometSync(); }, 15000);
@@ -140,5 +172,7 @@
       function cometSync() { if (cometTryT) return; const act = curActive(), own = !!act && (!window.AuraApp || AuraApp.feat("comet")); try { localStorage.setItem("aura.comet.own", own ? "1" : "0"); } catch (e) { } Comet.set(own && cometOn(), act || "x_comet"); }
       function curUse(id) { try { if (id) { localStorage.setItem("aura.cur", id); localStorage.setItem("aura.comet", "1"); } else localStorage.setItem("aura.comet", "0"); } catch (e) { } cometSync(); }
       setTimeout(cometSync, 1500);
+      // read Storm Titan wins once after sign-in (for the earned Stormcaller Hammer)
+      (function () { let tries = 0; const t = setInterval(function () { tries++; try { const em = state && state.user && state.user.email; if (!em || typeof firebase === "undefined" || !firebase.firestore) { if (tries > 30) clearInterval(t); return; } clearInterval(t); firebase.firestore().collection("users").doc(String(em).toLowerCase()).get().then(function (d) { const w = d.exists ? ((d.data() || {}).raidWins || {}) : {}; if (Number(w.storm) > window.__stormcaller.wins()) window.__stormcaller.set(Number(w.storm)); }).catch(function () { }); } catch (e) { if (tries > 30) clearInterval(t); } }, 2000); })();
       window.__curUse = curUse;
 

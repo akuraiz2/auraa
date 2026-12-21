@@ -101,3 +101,9 @@ html:not([data-hud]) .wh-myths { border-radius: 16px; }
 .fxh-lab { font: 700 12px Outfit, Inter, sans-serif; letter-spacing: .4em; color: #ff6bd6; }
 .fxh-foot .fxd-acts { animation: none; margin-top: 14px; }
 html[data-perf="off"] :is(.fxd-card, .fxh-card, .fxd-acts, .fxh-foot) { animation: none !important; opacity: 1 !important; }
+/* v6.17 Stormcaller Hammer (earned) */
+.wm-pv.k-x_storm { background: radial-gradient(circle at 50% 80%, rgba(127,232,255,.45), transparent 55%), linear-gradient(160deg, #13243a, #070b14); position: relative; overflow: hidden; }
+.wm-pv.k-x_storm::before { content: ""; position: absolute; left: 22%; top: 24%; width: 46%; height: 26%; border-radius: 3px; background: linear-gradient(135deg, #d4dae4, #7d8798 55%, #3a414f); box-shadow: inset 0 0 0 1px #1e232c; transform: rotate(-30deg); }
+.wm-pv.k-x_storm::after { content: ""; position: absolute; left: 44%; top: 40%; width: 8%; height: 46%; background: #5a3a1e; transform: rotate(-30deg); transform-origin: top; }
+.wm-earned .wm-prog { display: block; height: 4px; margin-top: 6px; border-radius: 3px; background: rgba(127,232,255,.15); overflow: hidden; }
+.wm-earned .wm-prog em { display: block; height: 100%; background: linear-gradient(90deg, #3e7bff, #7fe8ff); }
