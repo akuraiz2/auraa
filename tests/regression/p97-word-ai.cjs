@@ -4,9 +4,10 @@ const H = require('../harness/harness.cjs');
 const ok = (c, m) => { if (!c) throw new Error(m); };
 (async () => {
   const h = await H.launch({ dir: __dirname + '/../../dist', viewport: { width: 1366, height: 900 }, user: { me: 'wai.admin@digitaldividedata.com', name: 'Word Admin', firstName: 'Word' } });
-  const p = h.page; let calls = 0, mode = 'good';
+  const p = h.page; let calls = 0, techGen = 0, mode = 'good';
   await p.route(/generativelanguage\.googleapis\.com/, async (r) => {
     calls++; const url = r.request().url();
+    if (/Category: Tech/.test(r.request().postData() || '')) techGen++;
     if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-9-flash-image', supportedGenerationMethods: ['generateContent'] }, { name: 'models/text-embed-1', supportedGenerationMethods: ['embedContent'] }, { name: 'models/gemini-9-flash', supportedGenerationMethods: ['generateContent'] }] }) });
     if (mode === 'only9' && url.indexOf('gemini-9-flash:') < 0) return r.fulfill({ status: 404, body: 'nope' });
     const body = JSON.parse(r.request().postData() || '{}'), txt = body.contents[0].parts[0].text;
@@ -42,6 +43,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     const g9 = await A(() => AuraWordAI.generate('Sports', 'e').then(r => r.added, e => 'ERR ' + e.message)); ok(g9 > 0, 'model discovery failed: ' + g9);
     ok(await A(() => localStorage.getItem('aura.geminiModel')) === 'gemini-9-flash', 'picked wrong model');
     mode = 'good'; await A(() => { localStorage.removeItem('aura.geminiModel'); window.__aiCfg.cats = ['General']; });
+    // one call pair per category, all levels
+    await A(() => { window.__aiCfg.cats = ['Tech']; window.__aiCfg.levels = ['e', 'm', 'h']; }); const c0 = calls;
+    const gc = await A(() => AuraWordAI.generateCat('Tech').then(r => r.added, e => 'ERR ' + e.message)); ok(gc > 0 && techGen === 1, 'generateCat: ' + gc + ' generate calls for Tech ' + techGen);
+    await A(() => { window.__aiCfg.cats = ['General']; window.__aiCfg.levels = ['e']; });
     // second run: all duplicates now
     const g2 = await A(() => AuraWordAI.generate('General', 'e')); ok(g2.added === 0, 'duplicates added: ' + JSON.stringify(g2));
     // approve-first

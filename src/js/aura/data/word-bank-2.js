@@ -848,4 +848,94 @@
     ["WORKDAY", "Nine to five", "A workday is often eight hours."],
     ["WORKSHOP", "Hands-on session", "Workshops teach by doing."]
   ]);
+  // v6.16: split "MCU & Movies" into MCU and Movies (DC heroes count as Movies).
+  (function () {
+    var old = B.categories["MCU & Movies"] || [], mcu = {};
+    "THANOS GROOT HULK THOR LOKI VENOM ODIN HELA FURY KANG DRAX STARK WANDA GAMORA NEBULA VISION ULTRON FALCON ASGARD ROCKET WAKANDA HAWKEYE IRONMAN MJOLNIR AVENGER CAPTAIN INFINITY GAUNTLET GALAXY MANTIS MUTANT PORTAL QUANTUM SHIELD SNAP VALKYRIE WIDOW AGENT ANTMAN ARMOR DEADPOOL ETERNAL GOBLIN KORG MAGNETO MARVEL MORBIUS MYSTIC NOVA PATROL PHOENIX RAVAGER SAKAAR SHURI SORCERER STORM SUIT SYMBIOTE TITAN WEBSLING XAVIER YONDU BANNER SUPER HERO VILLAIN".split(" ").forEach(function (w) { mcu[w] = 1; });
+    B.categories.MCU = B.categories.MCU || []; B.categories.Movies = B.categories.Movies || [];
+    old.forEach(function (x) { x.cat = mcu[x.w] ? "MCU" : "Movies"; B.categories[x.cat].push(x); });
+    delete B.categories["MCU & Movies"];
+  })();
+  add("Movies", [
+    ["BATCAVE", "Hidden hero garage", "The Batcave sits under Wayne Manor."],
+    ["MATRIX", "Red pill or blue", "The Matrix came out in 1999."],
+    ["GODZILLA", "King of monsters", "Godzilla first stomped Tokyo in 1954."],
+    ["JURASSIC", "Dinosaurs come back", "Jurassic Park came out in 1993."],
+    ["NEMO", "Lost little clownfish", "Finding Nemo came out in 2003."],
+    ["ROCKY", "Runs up the steps", "Rocky came out in 1976."],
+    ["BOND", "Shaken, not stirred", "James Bond films began in 1962."],
+    ["HOBBIT", "Small, hairy feet", "The Hobbit films were shot in New Zealand."],
+    ["GANDALF", "You shall not pass", "Gandalf appears in Lord of the Rings."],
+    ["VADER", "I am your father", "Darth Vader first appeared in 1977."],
+    ["SIMBA", "Pride Rock king", "The Lion King came out in 1994."],
+    ["ELSA", "Let it go queen", "Frozen came out in 2013."],
+    ["WOODY", "Toy cowboy", "Toy Story was the first fully computer-animated film."],
+    ["BARBIE", "Pink world doll", "Barbie the film came out in 2023."],
+    ["JOKER", "Why so serious", "Heath Ledger won an Oscar as the Joker."],
+    ["DUNE", "Spice and sandworms", "Dune came out in 2021."],
+    ["AVATAR", "Blue people, Pandora", "Avatar is one of the top-earning films."],
+    ["MINIONS", "Yellow helpers", "Minions speak their own language."],
+    ["KUNGFU", "Panda with skills", "Kung Fu Panda came out in 2008."],
+    ["SHAZAM", "Say the magic word", "Shazam is a DC hero."],
+    ["AQUAMAN", "King of the seas", "Aquaman came out in 2018."],
+    ["SUPERMAN", "Man of steel", "Superman first appeared in 1938."]
+  ]);
+  add("Anime", [
+    ["ANIME", "Japanese cartoons", "Anime is watched all over the world."],
+    ["MANGA", "Read right to left", "Manga is read from right to left."],
+    ["OTAKU", "Superfan", "Otaku means a big fan in Japanese."],
+    ["KAWAII", "Too cute", "Kawaii means cute in Japanese."],
+    ["SENSEI", "Teacher title", "Sensei means teacher in Japanese."],
+    ["SENPAI", "Notice me, please", "Senpai means an older schoolmate."],
+    ["NINJA", "Hidden village fighter", "Ninja were real spies in old Japan."],
+    ["SAMURAI", "Code of honor", "Samurai followed a code called bushido."],
+    ["KATANA", "Curved blade", "Katanas are folded steel swords."],
+    ["NARUTO", "Wants to be Hokage", "Naruto ran from 2002 to 2017 on TV."],
+    ["SASUKE", "Last of his clan", "Sasuke is Naruto's rival."],
+    ["KAKASHI", "Masked silver-haired teacher", "Kakashi reads a book while fighting."],
+    ["HOKAGE", "Village leader", "Hokage means fire shadow."],
+    ["CHAKRA", "Ninja energy", "Chakra powers jutsu in Naruto."],
+    ["HINATA", "Shy Hyuga girl", "Hinata marries Naruto."],
+    ["ITACHI", "Older brother secret", "Itachi is Sasuke's brother."],
+    ["GOKU", "Spiky hair, power up", "Goku first appeared in 1984."],
+    ["VEGETA", "Prince with pride", "Vegeta is the Saiyan prince."],
+    ["SAIYAN", "Golden hair warrior race", "Saiyans turn gold when they power up."],
+    ["PICCOLO", "Green mentor", "Piccolo trains Gohan."],
+    ["GOHAN", "Son of the hero", "Gohan is Goku's son."],
+    ["LUFFY", "Rubber pirate", "Luffy wants to be King of the Pirates."],
+    ["ZORO", "Three swords", "Zoro fights with three swords."],
+    ["SANJI", "Kicks and cooks", "Sanji is the cook of the crew."],
+    ["NAMI", "Navigator who loves money", "Nami draws sea charts."],
+    ["PIKACHU", "Yellow electric mouse", "Pikachu is the face of Pokemon."],
+    ["POKEMON", "Gotta catch them all", "Pokemon began in 1996."],
+    ["EEVEE", "Evolves many ways", "Eevee has eight evolutions."],
+    ["POKEBALL", "Red and white capture", "Poke Balls catch Pokemon."],
+    ["TOTORO", "Big forest spirit", "My Neighbor Totoro came out in 1988."],
+    ["GHIBLI", "Miyazaki's studio", "Studio Ghibli was founded in 1985."],
+    ["CHIHIRO", "Lost in the bathhouse", "Spirited Away won an Oscar in 2003."],
+    ["TANJIRO", "Kind demon slayer", "Tanjiro fights to save his sister."],
+    ["NEZUKO", "Bamboo in her mouth", "Nezuko carries a bamboo muzzle."],
+    ["SLAYER", "Demon hunter job", "Demon Slayer broke box office records."],
+    ["EREN", "Walls and titans", "Eren is the lead of Attack on Titan."],
+    ["MIKASA", "Red scarf fighter", "Mikasa wears a red scarf."],
+    ["LEVI", "Strongest soldier", "Levi is a fan favorite captain."],
+    ["SAITAMA", "One punch hero", "Saitama wins with one punch."],
+    ["DEKU", "Quirkless at first", "Deku is the hero of My Hero Academia."],
+    ["GOJO", "Blindfold, strongest", "Gojo is the strongest sorcerer."],
+    ["DORAEMON", "Robot cat with gadgets", "Doraemon has a magic pocket."],
+    ["SAILOR", "Moon guardian", "Sailor Moon began in 1992."],
+    ["GUNDAM", "Giant robot suit", "Gundam began in 1979."],
+    ["MECHA", "Giant robots genre", "Mecha shows feature piloted robots."],
+    ["SHONEN", "Action for young readers", "Shonen manga targets teen boys."],
+    ["CHIBI", "Tiny cute style", "Chibi draws characters small and cute."],
+    ["BANKAI", "Final sword release", "Bankai is a power in Bleach."],
+    ["ICHIGO", "Orange-haired reaper", "Ichigo is the hero of Bleach."],
+    ["RYUK", "Apple-loving reaper", "Ryuk loves apples in Death Note."],
+    ["KIRA", "Name in the notebook", "Kira is Light's secret name."],
+    ["JUTSU", "Ninja technique", "Jutsu means technique in Naruto."],
+    ["COSPLAY", "Dress as a character", "Cosplay is big at anime events."],
+    ["KURAMA", "Nine-tailed fox", "Kurama lives inside Naruto."],
+    ["SHINOBI", "Another word for ninja", "Shinobi means a hidden person."]
+  ]);
+  B.cats = Object.keys(B.categories);
 })();

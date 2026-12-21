@@ -1,13 +1,15 @@
       // ===== v5.74 Daily Word W1: reviewed category banks, daily categories, clue and fact =====
       const WD_FALLBACK = ["LIDAR", "FRAME", "LABEL", "TRUCK", "SHIFT", "QUEUE", "AUDIT", "SCENE", "TRACK", "POINT", "CLOUD", "BRAKE", "LIGHT", "SPEED", "PITCH", "WHEEL", "ROUTE", "CRANE", "TRAIN", "CABLE", "VISOR", "GUARD", "CROSS", "SLOPE", "CURVE", "NOISE", "PIXEL", "FOCUS", "DEPTH", "ANGLE", "SCALE", "VALUE", "ERROR", "CHECK", "TOKEN", "STAMP", "TIMER", "BADGE", "SPARK", "FLARE", "LASER", "ORBIT", "PRISM", "OCEAN", "RIVER", "STORM", "QUEST", "BLOOM", "EMBER", "FROST"];
       const WD_BANK = window.AuraWordBank || { categories: { General: WD_FALLBACK.map(function (w) { return { w: w, cat: "General", lvl: "e", clue: "A useful word in daily life", fact: "This word is used in everyday English." }; }) }, cats: ["General"] };
-      const WD_CATS = ["General", "Animals", "Food", "Cambodia", "MCU & Movies", "Sports", "Tech", "Work"];
+      const WD_CATS = ["General", "Animals", "Food", "Cambodia", "MCU", "Movies", "Anime", "Sports", "Tech", "Work"];
       let WD_SCHED = {}, WD_CAT_SCHED = {}, WD_WEEK = [], WD_PINS = {}, WD_ENABLED = WD_CATS.slice(), WD_ROTATE = WD_CATS.slice(), WD_CUSTOM = [], WD_ONLY = false, WD_SET = "easy", WD_MIN = 5, WD_MAX = 5, WD_TRIES = 6, WD_LEVEL = "mixed", WD_LADDER_LEVELS = ["e", "m", "h", "mixed"], WD_LADDER_CATS = WD_CATS.slice(), WD_LADDER_DEFAULT = "mixed", WD_LADDER_MULT = { e: 1, m: 1.25, h: 1.5, mixed: 1.2 }, WD_HINTS = 2, WD_HCOST = 0.25, WD_HFREE = 1, WD_ENDLESS = true, WD_CLUE = true, WD_CLUE_AFTER = 2, WD_FACT = true, WD_NAMES = true, WD_RETIRED = {};
       const WD_PAY = [5000, 4000, 3000, 2200, 1500, 1000]; let WD_STEP = 0.1, WD_SMAX = 0.5;
       function wdNorm(v) { return String(v || "").toUpperCase().replace(/[^A-Z]/g, ""); }
       function wdLevelOK(x, level) { return level === "mixed" || !level || x.lvl === level; }
+      // v6.16: "MCU & Movies" became two categories; old saved settings count as both.
+      function wdSplitOld(G) { try { const t = JSON.stringify(G); if (t.indexOf("MCU & Movies") < 0) return G; return JSON.parse(t.replace(/"MCU & Movies"/g, '"MCU","Movies"').replace(/MCU & Movies/g, "MCU")); } catch (e) { return G; } }
       function wdEco() {
-        const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null, G = (E && E.word) || {};
+        const E = window.AuraApp && AuraApp.eco ? AuraApp.eco() : null, G = wdSplitOld((E && E.word) || {});
         (G.pay || []).forEach(function (x, i) { if (i < 6 && isFinite(x) && x >= 0) WD_PAY[i] = Math.min(50000, Number(x)); });
         WD_STEP = Math.max(0, Math.min(0.5, (Number(G.step) >= 0 ? Number(G.step) : 10) / 100)); WD_SMAX = Math.max(0, Math.min(2, (Number(G.smax) >= 0 ? Number(G.smax) : 50) / 100));
         const cl = function (v, lo, hi, d) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : d; };

@@ -50,20 +50,22 @@
       return listModels(key).then(function (ms) { if (!ms.length) throw new Error("Your key has no text models. Check the key in AI Studio."); try { localStorage.setItem("aura.geminiModel", ms[0]); } catch (e2) { } return ask0(key, ms[0], prompt, ms[1] || ms[0]); });
     });
   }
+  var lastCall = 0, PACE = 4500;
+  function paced(fn) { var wait = Math.max(0, lastCall + PACE - Date.now()); lastCall = Date.now() + wait; return new Promise(function (ok) { setTimeout(ok, wait); }).then(fn); }
   function ask0(key, model, prompt, alt) {
     var models = [model, alt, "gemini-flash-latest", "gemini-2.5-flash"].filter(function (m, i, a) { return m && a.indexOf(m) === i; });
     var tryModel = function (mi, attempt) {
       var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
-      return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(models[mi]) + ":generateContent?key=" + encodeURIComponent(key), {
+      return paced(function () { return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(models[mi]) + ":generateContent?key=" + encodeURIComponent(key), {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl ? ctl.signal : undefined,
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, responseMimeType: "application/json" } })
-      }).then(function (r) {
+      }); }).then(function (r) {
         clearTimeout(to);
         if (r.status === 404 && mi + 1 < models.length) return tryModel(mi + 1, 0);
-        if ((r.status === 429 || r.status >= 500) && attempt < 2) return new Promise(function (ok) { setTimeout(ok, 2500 * Math.pow(2, attempt)); }).then(function () { return tryModel(mi, attempt + 1); });
-        if ((r.status === 429 || r.status >= 500 || r.status === 400) && mi + 1 < models.length) return tryModel(mi + 1, 0);
+        if (r.status >= 500 && attempt < 2) return new Promise(function (ok) { setTimeout(ok, 2500 * Math.pow(2, attempt)); }).then(function () { return tryModel(mi, attempt + 1); });
+        if ((r.status >= 500 || r.status === 400) && mi + 1 < models.length) return tryModel(mi + 1, 0);
         if (r.status === 503) throw new Error("Gemini is busy right now (503). Try again in a few minutes.");
-        if (r.status === 429) throw new Error("Gemini free limit reached for now (429). Try later or lower the batch size.");
+        if (r.status === 429) throw new Error("Gemini free limit reached for now (429). It continues by itself next time an admin opens Aura.");
         if (r.status === 403) throw new Error("Gemini refused the key (403). Check the key in AI Studio.");
         if (!r.ok) throw new Error("Gemini " + r.status);
         return r.json().then(function (j) { var t = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text; if (!t) throw new Error("empty"); return JSON.parse(String(t).replace(/^```(json)?|```$/g, "").trim()); });
@@ -72,9 +74,10 @@
     return tryModel(0, 0);
   }
   var LVL = { e: "EASY: very common everyday words a non-native English speaker at work knows", m: "MEDIUM: common words, a little less everyday", h: "HARD: real, well-known words that are trickier (less common letters, double letters, longer)" };
+  function catNote(cat) { return (cat === "Cambodia" ? " (English words about Cambodia, or very well-known Khmer words in Latin letters; no rare spellings)" : "") + (cat === "MCU" ? " (Marvel Cinematic Universe: heroes, villains, places, items; famous names allowed)" : cat === "Movies" ? " (film words and famous non-Marvel movies; famous names allowed)" : cat === "Anime" ? " (only anime words and names MOST people know, even non-fans: Naruto, Pokemon, Dragon Ball, One Piece, Ghibli level; no obscure series)" : ""); }
   function genPrompt(cat, lvl, n, avoid) {
     return "You make words for a team word-guessing game (like Wordle). Return ONLY JSON: an array of " + n + " objects {\"w\",\"clue\",\"fact\"}.\n" +
-      "Category: " + cat + (cat === "Cambodia" ? " (English words about Cambodia, or very well-known Khmer words in Latin letters; no rare spellings)" : "") + (cat === "MCU & Movies" ? " (movie words; famous character names allowed)" : "") + ".\n" +
+      "Category: " + cat + (cat === "Cambodia" ? " (English words about Cambodia, or very well-known Khmer words in Latin letters; no rare spellings)" : "") + (cat === "MCU" ? " (Marvel Cinematic Universe: heroes, villains, places, items; famous names allowed)" : cat === "Movies" ? " (film words and famous non-Marvel movies; famous names allowed)" : cat === "Anime" ? " (only anime words and names MOST people know, even non-fans: Naruto, Pokemon, Dragon Ball, One Piece, Ghibli level; no obscure series)" : "") + ".\n" +
       "Level: " + LVL[lvl] + ".\nRules for w: one word, letters A-Z only, 4 to 8 letters, mix of lengths, safe for work, no plurals of other words in the list, not any of: " + avoid.slice(0, 300).join(",") + ".\n" +
       "Rules for clue: 2 to 6 words, a nudge not the answer. Never the word, part of it, a rhyme, a translation, its letter count or first letter. No dictionary definition. Hint at a use, a place, a habit, a feeling or a famous moment. Easier word = vaguer clue.\n" +
       "Rules for fact: one short true sentence, safe for work, under 140 characters.";
@@ -119,14 +122,46 @@
     inflight[k] = job; job.then(function () { delete inflight[k]; }, function () { delete inflight[k]; });
     return job;
   }
+
+  // v6.16: one category, all levels, in ONE Gemini call + ONE check call (was 2 calls per level).
+  function genPromptCat(cat, levels, n, avoid) {
+    return "You make words for a team word-guessing game (like Wordle). Return ONLY JSON: an array of " + n + " objects {\"w\",\"lvl\",\"clue\",\"fact\"}, an even mix of lvl values " + levels.map(function (l) { return "\"" + l + "\""; }).join(", ") + ".\n" +
+      "lvl e = " + LVL.e + "; m = " + LVL.m + "; h = " + LVL.h + ".\n" +
+      "Category: " + cat + catNote(cat) + ".\nRules for w: one word, letters A-Z only, 4 to 8 letters, mix of lengths, safe for work, no plurals of other words in the list, not any of: " + avoid.slice(0, 400).join(",") + ".\n" +
+      "Rules for clue: 2 to 6 words, a nudge not the answer. Never the word, part of it, a rhyme, a translation, its letter count or first letter. No dictionary definition.\nRules for fact: one short true sentence, safe for work, under 140 characters.";
+  }
+  function generateCat(cat) {
+    var c = cfg(); if (!isAdmin()) return Promise.reject(new Error("admins only")); if (c.kill) return Promise.reject(new Error("kill switch is on"));
+    var k = "cat:" + cat; if (inflight[k]) return inflight[k];
+    var job = Promise.all([getKey(), readMeta()].concat(c.levels.map(function (l) { return poolRef(cat, l).get().catch(function () { return null; }); }))).then(function (r) {
+      var key = r[0], meta = r[1]; if (!key) throw new Error("no key");
+      var left = c.dayCap - (Number(meta.made) || 0); if (left <= 0) throw new Error("daily cap reached");
+      var pools = {}, have = bankWords(); c.levels.forEach(function (l, i) { var sn = r[2 + i]; pools[l] = sn && sn.exists ? (sn.data().items || []) : []; pools[l].forEach(function (x) { have[x.w] = 1; }); });
+      var n = Math.min(c.batch * c.levels.length, left, 60);
+      return ask(key, c.model, genPromptCat(cat, c.levels, n, Object.keys(have))).then(function (arr) {
+        if (!Array.isArray(arr)) throw new Error("bad JSON");
+        var good = [], bad = 0; arr.forEach(function (x) { var l = c.levels.indexOf(x && x.lvl) >= 0 ? x.lvl : c.levels[0], v = check(x, have, cat, l); if (typeof v === "string") bad++; else { have[v.w] = 1; good.push(v); } });
+        if (!good.length) return bump("rejected", bad).then(function () { return { added: 0, rejected: bad }; });
+        return ask(key, c.model, verifyPrompt(good)).then(function (vr) {
+          var okW = {}; (Array.isArray(vr) ? vr : []).forEach(function (y) { if (y && y.ok === true) okW[String(y.w || "").toUpperCase()] = 1; });
+          var pass = good.filter(function (x) { return okW[x.w]; }), now = Date.now(); bad += good.length - pass.length;
+          return Promise.all(c.levels.map(function (l) { var add = pass.filter(function (x) { return x.lvl === l; }).map(function (x) { return { w: x.w, clue: x.clue, fact: x.fact, genAt: now, status: c.auto ? "live" : "pending" }; }); if (!add.length) return 0; return poolRef(cat, l).set({ cat: cat, lvl: l, items: pools[l].concat(add).slice(-400), updatedAt: now }, { merge: true }).then(function () { return add.length; }); }))
+            .then(function (ns) { var a = ns.reduce(function (x, y) { return x + y; }, 0); return Promise.all([bump("made", a), bump("rejected", bad)]).then(function () { return { added: a, rejected: bad }; }); });
+        });
+      });
+    });
+    inflight[k] = job; job.then(function () { delete inflight[k]; }, function () { delete inflight[k]; }); return job;
+  }
   // Admin opens the app: fill low buckets (one batch per bucket per call, stops at the cap), then retire by play stats.
   function topUp() {
     var c = cfg(); if (!isAdmin() || !c.on || c.kill) return Promise.resolve({ skipped: true });
-    var jobs = []; c.cats.forEach(function (cat) { c.levels.forEach(function (lvl) { jobs.push([cat, lvl]); }); });
-    var out = { added: 0, rejected: 0, retired: 0, errors: 0 };
-    return jobs.reduce(function (p, j) { return p.then(function () {
-      return poolRef(j[0], j[1]).get().then(function (s) { var items = s.exists ? (s.data().items || []) : [], live = items.filter(function (x) { return x.status === "live"; }).length; if (live >= c.min) return; return generate(j[0], j[1], "topup").then(function (r) { out.added += r.added; out.rejected += r.rejected; }); }).catch(function (e) { out.errors++; if (/no key|cap/.test(String(e && e.message))) throw e; });
-    }); }, Promise.resolve()).catch(function () { }).then(function () { return retire(); }).then(function (n) { out.retired = n || 0; return out; });
+    var out = { added: 0, rejected: 0, retired: 0, errors: 0 }, done = 0;
+    return c.cats.reduce(function (p, cat) { return p.then(function () {
+      if (done >= 3 || out.stop) return;
+      return Promise.all(c.levels.map(function (l) { return poolRef(cat, l).get().then(function (s) { return (s.exists ? (s.data().items || []) : []).filter(function (x) { return x.status === "live"; }).length; }).catch(function () { return 0; }); }))
+        .then(function (lives) { if (Math.min.apply(null, lives) >= c.min) return; done++; return generateCat(cat).then(function (r) { out.added += r.added; out.rejected += r.rejected; }); })
+        .catch(function (e) { out.errors++; if (/no key|cap|429|limit/.test(String(e && e.message))) out.stop = true; });
+    }); }, Promise.resolve()).then(function () { return retire(); }).then(function (n) { out.retired = n || 0; return out; });
   }
   function retire() {
     var c = cfg(), d = fs(); if (!d || !isAdmin()) return Promise.resolve(0); var total = 0;
@@ -174,7 +209,7 @@
   }
   function review(cat, lvl, w, ok) { return poolRef(cat, lvl).get().then(function (s) { var it = s.exists ? (s.data().items || []) : []; it = ok ? it.map(function (x) { return x.w === w ? Object.assign({}, x, { status: "live" }) : x; }) : it.filter(function (x) { return x.w !== w; }); return poolRef(cat, lvl).set({ items: it }, { merge: true }); }); }
 
-  window.AuraWordAI = { listModels: listModels, cfg: cfg, slug: slug, check: check, generate: generate, topUp: topUp, retire: retire, prefetch: prefetch, inject: inject, stat: stat, saveKey: saveKey, keyInfo: keyInfo, summary: summary, review: review };
+  window.AuraWordAI = { generateCat: generateCat, listModels: listModels, cfg: cfg, slug: slug, check: check, generate: generate, topUp: topUp, retire: retire, prefetch: prefetch, inject: inject, stat: stat, saveKey: saveKey, keyInfo: keyInfo, summary: summary, review: review };
   // start: players prefetch quietly; admins top up quietly a little after load
   setTimeout(function () { var t = setInterval(function () { try { if (!(state && state.user)) return; } catch (e) { return; } clearInterval(t); prefetch().catch(function () { }); if (isAdmin()) setTimeout(function () { topUp().catch(function () { }); }, 8000); }, 2000); }, 3000);
 })();
