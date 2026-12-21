@@ -29,7 +29,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     // a rejected start shows a message
     await p.evaluate(() => { const r = window.__raidRdb(); const o = r.ref.bind(r); r.ref = function (path) { const x = o(path); if (/^raids\/[^/]+$/.test(path || '')) { const u = x.update; x.update = function () { return Promise.reject({ code: 'PERMISSION_DENIED' }); }; } return x; }; });
     await p.click('[data-raid-start]'); await sleep(p, 800);
-    ok(/Could not start the raid \(PERMISSION_DENIED\)/.test(await p.locator('[data-raid-starterr]').innerText()), 'start error not shown');
+    ok(/Could not start the raid .*PERMISSION_DENIED/.test(await p.locator('[data-raid-starterr]').innerText()), 'start error not shown');
     const errs = h.errors.filter(e => !/qr\.png|404|example\.com|ERR_|raid start failed/.test(e)); ok(!errs.length, 'errors ' + errs.join(' | '));
     console.log('p89 ok');
   } finally { await h.close(); }

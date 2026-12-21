@@ -205,8 +205,8 @@
         return { py: npy, from: old, to: blob.size };
       }
       // v5.99 re-encode a wallpaper video: crop to the chosen 16:9 frame, trim, 1920 x 1080 at most, no audio. Returns a Blob, null (keep the original) or false (stopped).
-      async function bgBakeVideo(g) {
-        const bf = bgFile, z = (g.fz == null ? 100 : g.fz) / 100; if (!bf || !window.MediaRecorder) return null;
+      async function bgBakeVideo(g, bfIn, quiet) {
+        const bf = bfIn || bgFile, z = (g.fz == null ? 100 : g.fz) / 100; if (!bf || !window.MediaRecorder) return null;
         const vid = document.createElement("video"); vid.muted = true; vid.playsInline = true; vid.preload = "auto"; vid.src = bf.url;
         try { await new Promise(function (ok, no) { vid.onloadeddata = ok; vid.onerror = function () { no(new Error("video")); }; }); } catch (e) { return null; }
         const W = vid.videoWidth, H = vid.videoHeight, dur = vid.duration, k = 16 / 9, ar = W / H; if (!W || !H || !isFinite(dur)) return null;
@@ -220,8 +220,8 @@
         const rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: bgBitrate(len) }), chunks = [];
         rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
         const stopped = new Promise(function (r) { rec.onstop = r; });
-        const pr = function (f) { const p = document.getElementById("bg-prog"); if (p) { p.hidden = false; p.firstChild.style.width = Math.round(f * 100) + "%"; p.lastChild.textContent = "Saving as 1080p " + Math.round(f * 100) + "% (keep this tab open)"; } };
-        bgBusy = true; buildShopAdmin(true);
+        const pr = function (f) { if (quiet) return quiet(f); const p = document.getElementById("bg-prog"); if (p) { p.hidden = false; p.firstChild.style.width = Math.round(f * 100) + "%"; p.lastChild.textContent = "Saving as 1080p " + Math.round(f * 100) + "% (keep this tab open)"; } };
+        if (!quiet) { bgBusy = true; buildShopAdmin(true); }
         try {
           await new Promise(function (ok) { vid.onseeked = ok; vid.currentTime = t0; setTimeout(ok, 4000); });
           cx.drawImage(vid, sx, sy, cw, ch, 0, 0, ow, oh); rec.start(500); await vid.play();
@@ -231,13 +231,13 @@
             vid.onended = end; setTimeout(end, (len + 8) * 1000); tick();
           });
           vid.pause(); rec.stop(); await stopped;
-        } catch (e) { try { vid.pause(); rec.stop(); } catch (x) { } bgBusy = false; toast("Could not save the video as 1080p. Uploading the original.", "warn", 4200); return null; }
-        bgBusy = false; const out = new Blob(chunks, { type: "video/webm" });
-        if (!out.size || out.size > 31457280) { toast("The 1080p video is still too large. Trim it shorter.", "warn", 4500); return false; }
-        toast("Saved as 1080p: " + (bf.blob.size / 1048576).toFixed(1) + " MB to " + (out.size / 1048576).toFixed(1) + " MB.", "success", 4000); return out;
+        } catch (e) { try { vid.pause(); rec.stop(); } catch (x) { } if (!quiet) { bgBusy = false; toast("Could not save the video as 1080p. Uploading the original.", "warn", 4200); } return null; }
+        if (!quiet) bgBusy = false; const out = new Blob(chunks, { type: "video/webm" });
+        if (!out.size || out.size > 31457280) { if (!quiet) toast("The 1080p video is still too large. Trim it shorter.", "warn", 4500); return false; }
+        if (!quiet) toast("Saved as 1080p: " + (bf.blob.size / 1048576).toFixed(1) + " MB to " + (out.size / 1048576).toFixed(1) + " MB.", "success", 4000); return out;
       }
       async function bgAdd() {
-        if (bgBusy) return; const g = bgDraft;
+        if (bgBusy) return; const g = bgDraft; if (g.edit) return bgSaveEdit();
         const slug = String(g.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 14), tail = Math.random().toString(36).slice(2, 5);
         const nav = g.as === "deco", iid = (nav ? "x_nb_" : "x_bg_") + (slug || "pic") + "_" + tail, useFile = !!bgFile, ref = useFile ? "fv:" + iid : String(g.url || "").trim();
         if (!ref) { toast("Choose a file or paste a link first.", "warn", 2600); return; }
@@ -290,12 +290,98 @@
         } catch (e) { toast("Could not add it. Check your connection and the Firestore rules.", "error", 4500); }
         bgBusy = false; buildShopAdmin(true);
       }
+
+      // v6.00 change the picture or video of a background that is already in the shop. New file id, old file removed only after the item points at the new one.
+      function pkMediaRef(itemId) { return "x_" + String(itemId).replace(/^x_/, "").replace(/_[a-z0-9]{4}$/, "").replace(/[^a-z0-9_]/g, "").slice(0, 28) + "_" + Math.random().toString(36).slice(2, 6); }
+      async function bgBakeImage(bf, g) {
+        const im = await new Promise(function (ok, no) { const q = new Image(); q.onload = function () { ok(q); }; q.onerror = no; q.src = bf.url; });
+        const W = im.naturalWidth, Hh = im.naturalHeight, K = 16 / 9, z = (g.fz == null ? 100 : g.fz) / 100; let cw = W, ch = Math.round(W / K); if (ch > Hh) { ch = Hh; cw = Math.round(Hh * K); }
+        cw = Math.round(cw * z); ch = Math.round(ch * z);
+        const sx = Math.round((W - cw) * g.fx / 100), sy = Math.round((Hh - ch) * g.fy / 100), sc = Math.min(1, 1920 / cw), ow = Math.round(cw * sc), oh = Math.round(ch * sc), c = document.createElement("canvas"); c.width = ow; c.height = oh; c.getContext("2d").drawImage(im, sx, sy, cw, ch, 0, 0, ow, oh);
+        return await new Promise(function (ok) { c.toBlob(ok, "image/webp", .86); });
+      }
+      async function pkSwapMedia(docId, itemId, blob, mt, th, patch, onP) {
+        const d = pkDocs.filter(function (x) { return x.id === docId; })[0]; if (!d || !d.pack) throw new Error("gone");
+        const items = d.pack.items.slice(), idx = items.findIndex(function (i) { return i.id === itemId; }); if (idx < 0) throw new Error("gone");
+        const old = items[idx], oldRef = old.img || "", nid = pkMediaRef(itemId);
+        const ni = Object.assign({}, old, patch || {}, { img: "fv:" + nid, mt: mt }); if (th) ni.th = th; else delete ni.th; items[idx] = ni;
+        const R = pkBuild(Object.assign({}, d.pack, { items: items })); if (R.errors.length) throw new Error(R.errors[0]);
+        await bgUpload(nid, blob, onP || function () { });
+        try { await db.collection("config").doc(d.id).update({ pack: R.pack, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: meE() }); }
+        catch (e) { pgDelFile(nid); throw e; }
+        if (oldRef.indexOf("fv:") === 0 && oldRef !== "fv:" + nid) pgDelFile(oldRef.slice(3));
+        return nid;
+      }
+      function pkBgNow(i) { return i && i.slot === "pg" && String(i.img || "").indexOf("fv:") === 0; }
+      async function pkBulkResize(keys) {
+        const msg = function (t) { const m = document.getElementById("pk-bulk-msg"); if (m) m.textContent = t; };
+        if (bgBusy) return; bgBusy = true; let ok = 0, skip = 0, fail = 0;
+        for (let n = 0; n < keys.length; n++) {
+          const p = keys[n].split("|"), d = pkDocs.filter(function (x) { return x.id === p[0]; })[0], it = d && d.pack && d.pack.items.filter(function (i) { return i.id === p[1]; })[0];
+          const label = (it && it.name) || p[1]; msg("Item " + (n + 1) + " of " + keys.length + ": " + label);
+          let url = null;
+          try {
+            if (!pkBgNow(it) || it.mt === "g") { skip++; continue; }
+            const blob = await pgFetchFile(it.img.slice(3)); url = URL.createObjectURL(blob);
+            const mt = it.mt === "v" ? "v" : "i", bf = { blob: blob, mt: mt, url: url, t0: 0, t1: 0 }, g = { fx: it.fx == null ? 50 : it.fx, fy: it.fy == null ? 50 : it.fy, fz: 100, px: !!it.px };
+            let out = null;
+            if (mt === "i") {
+              if (it.px) { skip++; continue; }
+              const im = await new Promise(function (r, no) { const q = new Image(); q.onload = function () { r(q); }; q.onerror = no; q.src = url; });
+              if (im.naturalWidth <= 1920 && im.naturalHeight <= 1080 && Math.abs(im.naturalWidth / im.naturalHeight - 16 / 9) < 0.02 && blob.size <= 31457280) { skip++; continue; }
+              out = await bgBakeImage(bf, g);
+            } else out = await bgBakeVideo(g, bf, function (f) { msg("Item " + (n + 1) + " of " + keys.length + ": " + label + " " + Math.round(f * 100) + "%"); });
+            if (!out || !out.size) { if (mt === "v" && out === null) skip++; else fail++; continue; }
+            const th = await bgThumb(out, mt);
+            await pkSwapMedia(d.id, it.id, out, mt, th || it.th, { fx: 50, fy: 50 });
+            ok++;
+          } catch (e) { fail++; } finally { if (url) URL.revokeObjectURL(url); }
+        }
+        bgBusy = false; const t = "Resized " + ok + " of " + keys.length + (skip ? ", " + skip + " already fine" : "") + (fail ? ", " + fail + " failed (kept as they were)" : "") + ".";
+        toast(t, fail ? "warn" : "success", 5000); buildShopAdmin(true); msg(t);
+      }
+      async function pkEditStart(key) {
+        const p = key.split("|"), d = pkDocs.filter(function (x) { return x.id === p[0]; })[0], it = d && d.pack && d.pack.items.filter(function (i) { return i.id === p[1]; })[0];
+        if (!pkBgNow(it)) { toast("Only uploaded backgrounds can be edited here.", "info", 3000); return; }
+        toast("Loading the file...", "info", 1800);
+        try {
+          const blob = await pgFetchFile(it.img.slice(3)), mt = it.mt === "v" ? "v" : it.mt === "g" ? "g" : "i";
+          if (bgFile && bgFile.url) URL.revokeObjectURL(bgFile.url);
+          bgFile = { blob: blob, mt: mt, name: it.name || "Background", th: it.th || null, url: URL.createObjectURL(blob), info: (blob.size / 1048576).toFixed(blob.size > 1048576 ? 1 : 2) + " MB · current file" };
+          bgDraft = Object.assign({}, BGDEF, { as: "pg", name: it.name || "", desc: it.desc || "", price: it.price, fx: it.fx == null ? 50 : it.fx, fy: it.fy == null ? 50 : it.fy, fz: 100, fxSet: 1, edit: { doc: d.id, item: it.id } });
+          ["dim", "edge", "ec", "tintA", "glowA", "tf", "bf", "gr", "tint", "glow", "zoom", "px"].forEach(function (k) { if (it[k] != null) bgDraft[k] = it[k]; }); if (it.sp != null) bgDraft.sp = Math.round(it.sp * 100);
+          pkTab = "bg"; buildShopAdmin(true);
+        } catch (e) { toast("Could not load that file. Try again.", "error", 3500); }
+      }
+      async function bgSaveEdit() {
+        const g = bgDraft, ed = g.edit; if (!ed || bgBusy) return;
+        const d = pkDocs.filter(function (x) { return x.id === ed.doc; })[0], it = d && d.pack && d.pack.items.filter(function (i) { return i.id === ed.item; })[0]; if (!it) { toast("That item is gone.", "warn", 3000); return; }
+        const patch = { name: g.name || "", desc: g.desc || "", price: Number(g.price), px: !!g.px, zoom: !!g.zoom, dim: g.dim, edge: g.edge, ec: g.ec, tintA: g.tintA, glowA: g.glowA, tf: g.tf, bf: g.bf, gr: g.gr, sp: g.sp / 100 };
+        if (g.tintA) patch.tint = g.tint; if (g.glowA) patch.glow = g.glow;
+        bgBusy = true; buildShopAdmin(true);
+        const prog = function (f, txt) { const p = document.getElementById("bg-prog"); if (!p) return; p.hidden = false; p.firstChild.style.width = Math.round(f * 100) + "%"; p.lastChild.textContent = txt; };
+        try {
+          let blob = bgFile.blob, th = bgFile.th || it.th, mt = bgFile.mt;
+          if (mt === "i" && !g.px) { const b = await bgBakeImage(bgFile, g); if (b) { blob = b; th = await bgThumb(b, "i") || th; patch.fx = 50; patch.fy = 50; } }
+          else if (mt === "v") { bgBusy = false; const vb = await bgBakeVideo(g, bgFile); bgBusy = true; if (vb === false) { bgBusy = false; buildShopAdmin(true); return; } if (vb) { blob = vb; th = await bgThumb(vb, "v") || th; patch.fx = 50; patch.fy = 50; } }
+          const changed = blob !== bgFile.blob;
+          if (changed) await pkSwapMedia(d.id, it.id, blob, mt, th, patch, function (a, n) { prog(a / n, "Uploading " + a + " of " + n); });
+          else { const items = d.pack.items.map(function (i) { return i.id === it.id ? Object.assign({}, i, patch) : i; }), R = pkBuild(Object.assign({}, d.pack, { items: items })); if (R.errors.length) throw new Error(R.errors[0]); await db.collection("config").doc(d.id).update({ pack: R.pack, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: meE() }); }
+          const px = {}; px[it.id] = patch.price; if (d.on) db.collection("config").doc("shopIndex").set({ prices: px, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(function () { });
+          toast("Background updated.", "success", 3000);
+          if (bgFile && bgFile.url) URL.revokeObjectURL(bgFile.url); bgFile = null; bgDraft = Object.assign({}, BGDEF); pkTab = "lib";
+        } catch (e) { toast("Could not save the changes. The old background is untouched." + (e && e.message && e.message.length < 90 ? " (" + e.message + ")" : ""), "error", 5000); }
+        bgBusy = false; buildShopAdmin(true);
+      }
+      const pkSel = {};
       function pkLibHtml(slotName) {
         if (!pkDocs.length) return '<div class="pk-empty"><b>Nothing published yet</b><span>Add a background or import an AI item and it shows up here.</span></div>';
-        return pkDocs.map(function (d) {
+        const nSel = Object.keys(pkSel).filter(function (k) { return pkSel[k]; }).length;
+        const bar = '<div class="pk-bulk"><button type="button" class="btn ghost tiny" data-pk-selall="1">Select all backgrounds</button><button type="button" class="btn ghost tiny" data-pk-selall="0"' + (nSel ? "" : " disabled") + '>Clear</button><button type="button" class="btn tiny" id="pk-bulk-go"' + (nSel && !bgBusy ? "" : " disabled") + '>Resize ' + (nSel || "selected") + ' to 1080p</button><span id="pk-bulk-msg" class="nh-muted">Tick the backgrounds to shrink. Each one is re-saved as 1920 x 1080 at its chosen frame. Use Edit on one to move the frame yourself.</span></div>';
+        return bar + pkDocs.map(function (d) {
           const its = (d.pack && d.pack.items) || [];
           return '<div class="pk-pack"><div class="pk-ph"><span><b>' + esc((d.pack && d.pack.name) || d.id) + '</b><i class="pk-badge ' + (d.on ? "on" : "off") + '">' + (d.on ? "Live" : "Hidden") + '</i></span><span class="pk-btns"><button type="button" class="btn ghost tiny" data-pk-tog="' + esc(d.id) + '">' + (d.on ? "Hide" : "Show") + '</button><button type="button" class="btn ghost tiny" data-pk-del="' + esc(d.id) + '">Delete</button></span></div>' +
-            its.map(function (i) { const key = esc(d.id + "|" + i.id); return '<div class="pk-it"><div class="pk-pv">' + (BY[i.id] ? admPrev(BY[i.id]) : "") + '</div><span class="pk-inm"><b>' + esc(i.name) + "</b><i>" + (slotName[i.slot] || i.slot) + '</i></span><label class="pk-pr">Price<input class="text-input" type="number" min="0" step="1000" value="' + Number(i.price) + '" data-ipr="' + key + '"></label><span class="pk-btns"><button type="button" class="btn tiny" data-ipsave="' + key + '">Save</button><button type="button" class="btn ghost tiny" data-irem="' + key + '">Remove</button></span></div>'; }).join("") + "</div>";
+            its.map(function (i) { const key = esc(d.id + "|" + i.id); return '<div class="pk-it">' + (pkBgNow(i) ? '<input type="checkbox" class="pk-sel" data-pk-sel="' + key + '" aria-label="Select ' + esc(i.name) + '"' + (pkSel[d.id + "|" + i.id] ? " checked" : "") + '>' : "") + '<div class="pk-pv">' + (BY[i.id] ? admPrev(BY[i.id]) : "") + '</div><span class="pk-inm"><b>' + esc(i.name) + "</b><i>" + (slotName[i.slot] || i.slot) + '</i></span><label class="pk-pr">Price<input class="text-input" type="number" min="0" step="1000" value="' + Number(i.price) + '" data-ipr="' + key + '"></label><span class="pk-btns"><button type="button" class="btn tiny" data-ipsave="' + key + '">Save</button>' + (pkBgNow(i) ? '<button type="button" class="btn ghost tiny" data-pk-edit="' + key + '">Edit</button>' : "") + '<button type="button" class="btn ghost tiny" data-irem="' + key + '">Remove</button></span></div>'; }).join("") + "</div>";
         }).join("");
       }
       function pkItemEdit(key, mode) {
@@ -332,11 +418,12 @@
         if (k === "url") bgPv(); else if (!/^(name|desc|price)$/.test(k)) bgPvLive();
       });
       document.addEventListener("change", function (e) {
+        const sc = e.target && e.target.getAttribute && e.target.getAttribute("data-pk-sel"); if (sc && isOwner()) { if (e.target.checked) pkSel[sc] = 1; else delete pkSel[sc]; buildShopAdmin(true); return; }
         const t = e.target; if (!t || t.id !== "bg-file" || !isOwner() || !t.files || !t.files[0]) return;
         bgLoadFile(t.files[0]); t.value = "";
       });
       document.addEventListener("click", function (e) {
-        const t = e.target.closest && e.target.closest("[data-pktab],#pk-prompt1,[data-ipsave],[data-irem],[data-bgpre],[data-bgas],#bg-add,#bg-clear"); if (!t || !isOwner()) return;
+        const t = e.target.closest && e.target.closest("[data-pktab],#pk-prompt1,[data-ipsave],[data-irem],[data-bgpre],[data-bgas],#bg-add,#bg-clear,[data-pk-edit],[data-pk-selall],#pk-bulk-go,#bg-edit-cancel"); if (!t || !isOwner()) return;
         const ta = document.getElementById("pk-in"); if (ta) pkDraft = ta.value;
         if (t.hasAttribute("data-pktab")) { pkTab = t.getAttribute("data-pktab"); buildShopAdmin(true); return; }
         if (t.id === "pk-prompt1") { copyText(PK_PROMPT_ONE).then(function (ok) { toast(ok ? "AI prompt copied." : "Could not copy the prompt.", ok ? "success" : "warn", 2600); }); return; }
@@ -345,6 +432,10 @@
         if (t.hasAttribute("data-bgas")) { bgDraft.as = t.getAttribute("data-bgas"); buildShopAdmin(true); return; }
         if (t.hasAttribute("data-bgpre")) { Object.assign(bgDraft, BGPRE[t.getAttribute("data-bgpre")]); buildShopAdmin(true); return; }
         if (t.id === "bg-clear") { if (bgFile && bgFile.url) URL.revokeObjectURL(bgFile.url); bgFile = null; buildShopAdmin(true); return; }
+        if (t.hasAttribute("data-pk-edit")) { pkEditStart(t.getAttribute("data-pk-edit")); return; }
+        if (t.hasAttribute("data-pk-selall")) { const on = t.getAttribute("data-pk-selall") === "1"; Object.keys(pkSel).forEach(function (k) { delete pkSel[k]; }); if (on) pkDocs.forEach(function (d) { ((d.pack && d.pack.items) || []).forEach(function (i) { if (pkBgNow(i)) pkSel[d.id + "|" + i.id] = 1; }); }); buildShopAdmin(true); return; }
+        if (t.id === "pk-bulk-go") { const ks = Object.keys(pkSel).filter(function (k) { return pkSel[k]; }); if (ks.length) pkBulkResize(ks); return; }
+        if (t.id === "bg-edit-cancel") { if (bgFile && bgFile.url) URL.revokeObjectURL(bgFile.url); bgFile = null; bgDraft = Object.assign({}, BGDEF); pkTab = "lib"; buildShopAdmin(true); return; }
         if (t.id === "bg-add") bgAdd();
       });
       function pkIndexWrite(b, d, on) {

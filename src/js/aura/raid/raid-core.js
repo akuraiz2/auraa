@@ -198,7 +198,29 @@
         latest = d; var box = target.querySelector("[data-raid-players]"); if (box) box.innerHTML = rows(d);
       });
     }
-    function rstart(id, data) { var c = cfg(), r = ref("raids/" + id); if (!r || c.enabled === false) return offline(root); var so = ref(".info/serverTimeOffset"); (so && so.once ? so.once("value").then(function (sn) { var v = Number(sn.val()); return isFinite(v) ? v : 0; }).catch(function () { return 0; }) : Promise.resolve(0)).then(function (off) { var raw = {}; try { raw = AuraApp.eco().raid || {}; } catch (e) {} var delay = Math.max(0, Number(c.startDelayMs) || 0), startAt = Date.now() + off + delay, endAt = startAt + (Number(c.durationMs) || 0), lim = window.AuraRaidSafety ? AuraRaidSafety.limits(raw) : { gap: 70, word: 12000, click: 200, crit: 2000 }, hp = hpFor(data && data.diff); return r.update({ state: "countdown", startAt: startAt, endAt: endAt, maxHp: hp, lim: lim }).then(function () { if (window.AuraRaidEngine) AuraRaidEngine.start(root, id, Object.assign({}, data, { state: "live", startAt: startAt, endAt: endAt, maxHp: hp, lim: lim })); }).catch(function (e) { startFail(e, { start: startAt - Date.now(), end: endAt - Date.now(), hp: hp, lim: lim }); }); }).catch(function (e) { startFail(e, null); }); }
+    function rstart(id, data) {
+      var c = cfg(), r = ref("raids/" + id); if (!r || c.enabled === false) return offline(root);
+      if (window.__raidStarting === id) return; window.__raidStarting = id;
+      var so = ref(".info/serverTimeOffset");
+      (so && so.once ? so.once("value").then(function (sn) { var v = Number(sn.val()); return isFinite(v) ? v : 0; }).catch(function () { return 0; }) : Promise.resolve(0)).then(function (off) {
+        var raw = {}; try { raw = AuraApp.eco().raid || {}; } catch (e) { }
+        var delay = Math.max(0, Number(c.startDelayMs) || 0), startAt = Date.now() + off + delay, endAt = startAt + (Number(c.durationMs) || 0),
+          lim = window.AuraRaidSafety ? AuraRaidSafety.limits(raw) : { gap: 70, word: 12000, click: 200, crit: 2000 }, hp = hpFor(data && data.diff);
+        // Safe fallback: try the full write first, then drop the newest fields one by one if the published rules are older than the app.
+        var steps = [{ n: "full", d: { state: "live", startAt: startAt, endAt: endAt, maxHp: hp, lim: lim } }, { n: "no-limits", d: { state: "live", startAt: startAt, endAt: endAt, maxHp: hp } }, { n: "no-hp", d: { state: "live", startAt: startAt, endAt: endAt } }, { n: "state-only", d: { state: "live" } }], errs = [];
+        var go = function (k) {
+          if (k >= steps.length) { window.__raidStarting = ""; return startFail({ code: errs.join(" / ") }, { start: startAt - Date.now(), end: endAt - Date.now(), hp: hp, lim: lim }); }
+          return r.update(steps[k].d).then(function () {
+            window.__raidStarting = ""; window.__raidStartMode = steps[k].n;
+            if (k > 0) { try { console.warn("raid started in compatibility mode: " + steps[k].n, errs); } catch (x) { } notifyOld(steps[k].n); }
+            var full = Object.assign({}, data, { state: "live", startAt: startAt, endAt: endAt, maxHp: hp, lim: lim });
+            if (window.AuraRaidEngine) AuraRaidEngine.start(root, id, full);
+          }, function (e) { errs.push(steps[k].n + ":" + ((e && (e.code || e.message)) || "error")); return go(k + 1); });
+        };
+        return go(0);
+      }).catch(function (e) { window.__raidStarting = ""; startFail(e, null); });
+    }
+    function notifyOld(mode) { setTimeout(function () { var pg = document.querySelector(".raid-live-page"); if (pg && !pg.querySelector("[data-raid-compat]")) pg.insertAdjacentHTML("afterbegin", '<div class="raid-notice" data-raid-compat>Started in compatibility mode (' + mode + '). Publish the newest database.rules.json to turn the full cheat guard on.</div>'); }, 600); }
     function startFail(e, info) { try { console.error("raid start failed", e, info); } catch (x) { } var rm = document.querySelector(".raid-room"); if (!rm) return; var old = rm.querySelector("[data-raid-starterr]"); if (old) old.remove(); var code = e && (e.code || e.message) || "unknown", det = info ? " Sent: start +" + Math.round(info.start) + "ms, end +" + Math.round(info.end) + "ms, hp " + info.hp + ", limits " + [info.lim.gap, info.lim.word, info.lim.click, info.lim.crit].join("/") + "." : ""; rm.insertAdjacentHTML("afterbegin", '<div class="raid-notice raid-err" data-raid-starterr>Could not start the raid (' + esc(String(code)) + '). Press Start again. If it keeps failing, send this line to Reaksa.' + esc(det) + "</div>"); }
     checkActive().then(function (cur) { if (creating || root.querySelector(".raid-room") || model.pop) return; if (cur && cur.id) resumeRaid(root, cur.id, cur.room, renderRoom); else { window.__raidKeep = ""; draw(); } }).catch(function () { window.__raidKeep = ""; draw(); });
   }
@@ -207,6 +229,19 @@
     var msg = document.querySelector("[data-raid-clear-msg]"), r = ref("raids"); if (!r) { if (msg) msg.textContent = "Database not available."; return; }
     r.once("value").then(function (s) { var v = s.val() || {}, old = Object.keys(v).filter(function (k) { return v[k] && v[k].state === "lobby" && roomExpired(v[k]); }); return Promise.all(old.map(function (k) { return ref("raids/" + k).remove().then(function () { return 1; }, function () { return 0; }); })).then(function (rs) { if (msg) msg.textContent = "Removed " + rs.reduce(function (a, n) { return a + n; }, 0) + " of " + old.length + " stale rooms."; }); }).catch(function () { if (msg) msg.textContent = "Could not clear rooms."; });
   });
-  window.AuraRaid = { mount: mount, config: cfg };
+  // Admin check: tries each start-time write on a throw-away room and reports which ones the published rules accept.
+  function probe() {
+    var d = rdb(), me = uid(); if (!d || !me) return Promise.resolve([{ n: "database", ok: false, e: "not signed in or database offline" }]);
+    var id = "probe_" + me.slice(0, 12), r = d.ref("raids/" + id), now = Date.now(), out = [];
+    var step = function (n, fn) { return Promise.resolve().then(fn).then(function () { out.push({ n: n, ok: true }); }, function (e) { out.push({ n: n, ok: false, e: (e && (e.code || e.message)) || "error" }); }); };
+    var room = { host: me, state: "lobby", boss: "storm", diff: "normal", createdAt: now, lastActive: now, idleMs: 300000, players: {} }; room.players[me] = { name: "rules check", ready: true, joinedAt: now };
+    return r.remove().catch(function () { }).then(function () { return step("create room", function () { return r.set(room); }); }).then(function () {
+      if (!out[0].ok) return;
+      return step("start: state", function () { return r.update({ state: "live" }); }).then(function () { return step("start: times", function () { return r.update({ startAt: now - 2000, endAt: now + 243000 }); }); })
+        .then(function () { return step("start: boss health", function () { return r.update({ maxHp: 150000 }); }); }).then(function () { return step("start: limits", function () { return r.update({ lim: { gap: 70, word: 12000, click: 200, crit: 2000 } }); }); })
+        .then(function () { return step("fight: first hit", function () { var h = {}; h.dmg = 200; h.n = 1; h.t = Date.now(); h.c = 1; h.k = 0; return r.child("hits/" + me).set(h); }); });
+    }).then(function () { return r.remove().catch(function () { }); }).then(function () { return out; });
+  }
+  window.AuraRaid = { mount: mount, config: cfg, probe: probe };
   window.__raidMount = function (root, tab) { if (tab === "raid" && root) { var main = root.querySelector(".hc-main"); if (main) AuraRaid.mount(main); } };
 })();
