@@ -191,6 +191,19 @@
         for (let i = 0; i < 10; i++) chain = chain.then(function () { if (stop) return; const a = wAvail(); return wSpinNow(a.free <= 0, { batch: 1 }).then(function (r) { if (r && r.res) out.push(r.res); else stop = true; }); });
         chain.catch(function () { }).then(function () { wSpin = false; if (out.length) { wLast = out[out.length - 1]; try { localStorage.setItem(wSpinKey(), JSON.stringify({ at: Date.now(), res: wLast })); } catch (_) {} } wTenShow(out); });
       }
+      // v6.12: every landing reacts by rarity. Epic sparks, Legendary gold beams + shake, Mythic slow-mo, prism flash, big shake.
+      function wTenHit(ov, row, tier) {
+        const box = ov.querySelector(".wx-box"), lowfx = matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, r = row.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        row.setAttribute("data-hit", tier); row.classList.remove("hit"); void row.offsetWidth; row.classList.add("hit");
+        const shake = { rar: 0, epi: 4, leg: 9, myt: 16 }[tier] || 0;
+        if (shake && box && !lowfx) { box.style.setProperty("--wxs", shake + "px"); box.classList.remove("wx-shake"); void box.offsetWidth; box.classList.add("wx-shake"); }
+        if (tier === "leg" || tier === "myt") { const f = document.createElement("i"); f.className = "wx-flash t-" + tier; ov.appendChild(f); setTimeout(function () { f.remove(); }, 1200);
+          const st = document.createElement("b"); st.className = "wx-stamp t-" + tier; st.textContent = tier === "myt" ? "MYTHIC" : "LEGENDARY"; row.appendChild(st); }
+        if (tier === "myt") { ov.classList.add("wx-slow"); setTimeout(function () { ov.classList.remove("wx-slow"); }, 1400); const rays = document.createElement("i"); rays.className = "wx-rays"; rays.style.left = cx + "px"; rays.style.top = cy + "px"; ov.appendChild(rays); setTimeout(function () { rays.remove(); }, 2200); }
+        const n = { rar: 6, epi: 14, leg: 22, myt: 34 }[tier] || 0;
+        if (!lowfx) for (let k = 0; k < n; k++) { const p = document.createElement("i"), a = Math.random() * Math.PI * 2, d = 40 + Math.random() * (tier === "myt" ? 220 : tier === "leg" ? 150 : 90); p.className = "wx-p t-" + tier; p.style.left = cx + "px"; p.style.top = cy + "px"; p.style.setProperty("--dx", Math.cos(a) * d + "px"); p.style.setProperty("--dy", Math.sin(a) * d + "px"); p.style.animationDelay = (Math.random() * 120) + "ms"; ov.appendChild(p); setTimeout(function () { p.remove(); }, 1300); }
+        try { if (navigator.vibrate && (tier === "leg" || tier === "myt")) navigator.vibrate(tier === "myt" ? [40, 40, 90] : 50); } catch (e) { }
+      }
       function wTenShow(res) {
         const rank = { com: 0, unc: 1, rar: 2, epi: 3, leg: 4, myt: 5 }, lbl = function (t) { return (W_TIERS.filter(function (x) { return x[0] === t; })[0] || ["", ""])[1]; };
         if (!res.length) { toast("No spins went through. Nothing was charged.", "warn", 3500); if (window.__invDraw) window.__invDraw(); return; }
@@ -214,11 +227,11 @@
         };
         requestAnimationFrame(function () { rows.forEach(function (row, i) {
           const st = row.querySelector(".wx-strip"), at = Number(st.dataset.at), cw = 104, w = row.clientWidth || 600, edge = Math.random() < .6, off = edge ? (Math.random() < .5 ? -1 : 1) * (36 + Math.random() * 10) : (Math.random() * 2 - 1) * 30;
-          const x = Math.round(w / 2 - (at * cw + 48 + off)), dur = 2600 + i * 260 + Math.random() * 300; st.dataset.x = x;
+          const tr = res[i].tier, big = tr === "leg" || tr === "myt", x = Math.round(w / 2 - (at * cw + 48 + off)), dur = 2600 + i * 260 + Math.random() * 300 + (tr === "myt" ? 1600 : big ? 900 : 0); st.dataset.x = x; if (big) setTimeout(function () { row.classList.add("wx-tease", "t-" + tr); }, Math.max(0, dur - 1400));
           st.style.transition = "transform " + dur + "ms cubic-bezier(.06,.8,.04,1)"; st.style.transform = "translate3d(" + x + "px,0,0)";
-          setTimeout(function () { row.classList.add("on"); if (!--left) setTimeout(end, 350); }, dur);
+          setTimeout(function () { row.classList.add("on"); row.classList.remove("wx-tease"); try { wTenHit(ov, row, res[i].tier); } catch (eH) { } if (!--left) setTimeout(end, rank[res[best].tier] >= 4 ? 900 : 350); }, dur);
         }); });
-        setTimeout(end, 9000);
+        setTimeout(end, 12000);
         ov.addEventListener("click", function (e) { if (e.target.closest("[data-wx-skip]")) end(); if (e.target.closest("[data-wx-close]")) { ov.remove(); if (window.__invDraw) window.__invDraw(); } });
       }
       document.addEventListener("click", function (e) { const b = e.target.closest && e.target.closest("[data-spin10]"); if (b && !b.disabled) { e.preventDefault(); wSpinTen(b); } });

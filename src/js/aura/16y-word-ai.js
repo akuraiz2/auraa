@@ -36,7 +36,7 @@
 
   // ---------- Gemini ----------
   function ask(key, model, prompt) {
-    var models = [model, "gemini-flash-latest", "gemini-2.5-flash"].filter(function (m, i, a) { return m && a.indexOf(m) === i; });
+    var models = [model, "gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"].filter(function (m, i, a) { return m && a.indexOf(m) === i; });
     var tryModel = function (mi, attempt) {
       var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
       return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(models[mi]) + ":generateContent?key=" + encodeURIComponent(key), {
@@ -45,7 +45,11 @@
       }).then(function (r) {
         clearTimeout(to);
         if (r.status === 404 && mi + 1 < models.length) return tryModel(mi + 1, 0);
-        if ((r.status === 429 || r.status >= 500) && attempt < 2) return new Promise(function (ok) { setTimeout(ok, 1500 * Math.pow(2, attempt)); }).then(function () { return tryModel(mi, attempt + 1); });
+        if ((r.status === 429 || r.status >= 500) && attempt < 2) return new Promise(function (ok) { setTimeout(ok, 2500 * Math.pow(2, attempt)); }).then(function () { return tryModel(mi, attempt + 1); });
+        if ((r.status === 429 || r.status >= 500 || r.status === 400) && mi + 1 < models.length) return tryModel(mi + 1, 0);
+        if (r.status === 503) throw new Error("Gemini is busy right now (503). Try again in a few minutes.");
+        if (r.status === 429) throw new Error("Gemini free limit reached for now (429). Try later or lower the batch size.");
+        if (r.status === 400 || r.status === 403) throw new Error("Gemini refused the key (" + r.status + "). Check the key in AI Studio.");
         if (!r.ok) throw new Error("Gemini " + r.status);
         return r.json().then(function (j) { var t = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text; if (!t) throw new Error("empty"); return JSON.parse(String(t).replace(/^```(json)?|```$/g, "").trim()); });
       }, function (e) { clearTimeout(to); if (attempt < 2) return new Promise(function (ok) { setTimeout(ok, 1500 * Math.pow(2, attempt)); }).then(function () { return tryModel(mi, attempt + 1); }); throw e; });
