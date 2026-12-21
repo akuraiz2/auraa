@@ -1,0 +1,89 @@
+/* v6.02 rigged bosses. Every boss SVG uses the same group names; pivots come from inline transform-origin.
+   Layers: rb-root-p (pose) > rb-root-h (hit flinch) > halo / cloak / legs / rb-upper (breath) > arms (pose > idle > forearm) > head. */
+.rb{overflow:visible;--rbA:#7fe8ff;--rbB:#eaffff}
+.rb g,.rb polygon,.rb ellipse,.rb rect{transform-box:view-box}
+.raid-boss-art svg.rb{position:absolute;inset:2% 0 0;width:100%!important;height:98%!important;transform:none!important;animation:none!important}
+.raid-victory-boss-art svg.rb{width:100%!important;height:100%!important;transform:none!important;animation:none!important}
+/* idle life */
+.rb-upper{animation:rbBreath var(--rbT,3.8s) ease-in-out infinite}
+@keyframes rbBreath{0%,100%{transform:translateY(0) scale(1,1)}45%{transform:translateY(-4px) scale(1.008,1.018)}}
+.rb-head{animation:rbHead var(--rbT,3.8s) ease-in-out infinite;animation-delay:.25s}
+@keyframes rbHead{0%,100%{transform:rotate(0)}30%{transform:rotate(-1.4deg) translateY(-1px)}70%{transform:rotate(1deg)}}
+.rb-armL-i{animation:rbArmL var(--rbT,3.8s) ease-in-out infinite}
+@keyframes rbArmL{0%,100%{transform:rotate(0)}50%{transform:rotate(2.2deg)}}
+.rb-armR-i{animation:rbArmR var(--rbT,3.8s) ease-in-out infinite;animation-delay:.4s}
+@keyframes rbArmR{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
+.rb-claw{animation:rbClaw 2.7s ease-in-out infinite}
+@keyframes rbClaw{0%,80%,100%{transform:rotate(0)}86%{transform:rotate(-7deg)}92%{transform:rotate(3deg)}}
+.rb-cloak{animation:rbCloak 5.3s ease-in-out infinite}
+@keyframes rbCloak{0%,100%{transform:skewX(0) scaleY(1)}35%{transform:skewX(1.6deg) scaleY(1.012)}70%{transform:skewX(-1.2deg) scaleY(.995)}}
+.rb-halo{animation:rbSpin 46s linear infinite}
+@keyframes rbSpin{to{transform:rotate(360deg)}}
+.rb-halo-b{animation:rbFloat 5.6s ease-in-out infinite}
+@keyframes rbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.rb-shard{animation:rbShard 3.2s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes rbShard{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-6px);opacity:.5}}
+.rb-core{animation:rbCore 2.2s steps(1) infinite}
+@keyframes rbCore{0%{opacity:1}6%{opacity:.55}8%{opacity:1}40%{opacity:.85}43%{opacity:1}71%{opacity:.6}73%{opacity:1}}
+.rb-core-glow{animation:rbGlow var(--rbT,3.8s) ease-in-out infinite;transform-origin:200px 186px}
+@keyframes rbGlow{0%,100%{opacity:.55;transform:scale(.92)}45%{opacity:.9;transform:scale(1.06)}}
+.rb-eye{animation:rbEye 4.6s ease-in-out infinite}
+@keyframes rbEye{0%,100%{opacity:.85}48%{opacity:1}50%{opacity:.15}52%{opacity:1}}
+.rb-bolt,.rb-bolt2{opacity:0;animation:rbBolt 3.1s steps(1) infinite;animation-delay:var(--d)}
+@keyframes rbBolt{0%{opacity:0}4%{opacity:1}7%{opacity:.2}9%{opacity:1}13%{opacity:0}}
+.rb-bolt2{display:none}
+.rb-crack{opacity:0;transition:opacity .6s}
+.rb-seam{opacity:.85;animation:rbSeam 2.6s ease-in-out infinite}
+@keyframes rbSeam{0%,100%{opacity:.55}50%{opacity:1}}
+.rb-p{opacity:0}
+.rb-shock{opacity:0}
+.rb-floor{animation:rbGlow var(--rbT,3.8s) ease-in-out infinite;transform-origin:200px 504px}
+/* phases: angry = cracks + extra arcs + rising sparks + faster breath. final = everything burns, aura, halo races */
+.raid-phase-angry .rb{--rbT:2.6s}.raid-phase-final .rb{--rbT:1.6s}
+.raid-phase-angry .rb-crack{opacity:.55}.raid-phase-final .rb-crack{opacity:1}
+.raid-phase-angry .rb-bolt2,.raid-phase-final .rb-bolt2{display:inline}
+.raid-phase-angry .rb-bolt,.raid-phase-angry .rb-bolt2{animation-duration:2.2s}.raid-phase-final .rb-bolt,.raid-phase-final .rb-bolt2{animation-duration:1.2s}
+.raid-phase-angry .rb-p,.raid-phase-final .rb-p{animation:rbRise var(--t) linear infinite;animation-delay:var(--d)}
+@keyframes rbRise{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-220px)}}
+.raid-phase-final .rb-p{animation-duration:calc(var(--t)*.55)}
+.raid-phase-final .rb-halo{animation-duration:9s}
+.raid-phase-final .rb-root-h{filter:drop-shadow(0 0 6px var(--rbA)) drop-shadow(0 0 18px color-mix(in srgb,var(--rbA) 45%,transparent))}
+.raid-phase-final .rb-root-p{animation:rbJit .18s steps(2) infinite}
+@keyframes rbJit{0%{transform:translate(.6px,0)}50%{transform:translate(-.6px,.4px)}}
+.raid-phase-angry .rb-core-glow{opacity:1}.raid-phase-final .rb-core-glow{transform:scale(1.25)}
+/* pose transitions (wrappers carry no animation, so transitions never fight the idle loops) */
+.rb-root-p,.rb-armL-p,.rb-armR-p,.rb-foreL-p,.rb-foreR-p,.rb-halo-p{transition:transform 1.8s cubic-bezier(.45,0,.9,.6)}
+.rfx-wind .rb-root-p{transform:rotate(-3deg) translate(8px,2px)}
+.rfx-wind .rb-armL-p{transform:rotate(138deg)}
+.rfx-wind .rb-foreL-p{transform:rotate(38deg)}
+.rfx-wind .rb-armR-p{transform:rotate(-14deg)}
+.rfx-wind .rb-halo-p{transform:translateY(-10px) scale(1.06)}
+.rfx-wind .rb-seam,.rfx-wind .rb-crack{opacity:1;animation:rbSeam .25s infinite}
+.rfx-wind .rb-core-glow{transform:scale(1.4);opacity:1}
+.rfx-wind .rb-bolt2{display:inline;animation-duration:.6s}
+/* strike: fast slam, then a slow return */
+.rfx-hit .rb-root-p,.rfx-hit .rb-armL-p,.rfx-hit .rb-foreL-p,.rfx-hit .rb-armR-p,.rfx-hit .rb-halo-p{transition:transform .11s cubic-bezier(.2,0,.4,1)}
+.rfx-hit .rb-root-p{transform:rotate(2.5deg) translate(-6px,6px) scale(1.04)}
+.rfx-hit .rb-armL-p{transform:rotate(-38deg) scale(1.16)}
+.rfx-hit .rb-foreL-p{transform:rotate(-12deg)}
+.rfx-hit .rb-shock{animation:rbShock .6s ease-out}
+@keyframes rbShock{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(1.9)}}
+/* hit flinch on every player click; crit = harder */
+.rb-hit .rb-root-h{animation:rbFlinch .2s ease-out}
+@keyframes rbFlinch{0%{transform:translate(4px,-2px) rotate(.9deg);filter:brightness(1.7)}100%{transform:none;filter:none}}
+.rb-crit .rb-root-h{animation:rbCrit .34s cubic-bezier(.2,.8,.3,1)}
+@keyframes rbCrit{0%{transform:translate(10px,-4px) rotate(2.4deg) scale(.97);filter:brightness(2.6) saturate(.4)}40%{transform:translate(-3px,1px) rotate(-.6deg)}100%{transform:none;filter:none}}
+/* defeated: kneel, light dies, halo falls apart */
+.rb-dead .rb-root-p{animation:rbKneel 1.5s cubic-bezier(.5,0,.75,0) .5s forwards}
+@keyframes rbKneel{0%{transform:none}20%{transform:translateY(-6px) rotate(-1deg)}100%{transform:translateY(70px) rotate(5deg) scale(.96)}}
+.rb-dead .rb-halo-p{animation:rbHaloFall 1.7s cubic-bezier(.6,0,1,.6) .7s forwards}
+@keyframes rbHaloFall{to{transform:translateY(170px) rotate(40deg);opacity:.5}}
+.rb-dead .rb-core,.rb-dead .rb-eye,.rb-dead .rb-core-glow,.rb-dead .rb-seam,.rb-dead .rb-bolt{animation:rbDie 2s .5s forwards}
+@keyframes rbDie{0%{opacity:1}30%{opacity:.2}35%{opacity:.9}100%{opacity:0}}
+.rb-dead .rb-armL-p{animation:rbArmDrop 1.4s .6s forwards}
+@keyframes rbArmDrop{to{transform:rotate(-8deg) translateY(30px)}}
+.rb-dead .rb-upper,.rb-dead .rb-head,.rb-dead .rb-armL-i,.rb-dead .rb-armR-i,.rb-dead .rb-cloak{animation-duration:9s}
+@media (prefers-reduced-motion:reduce){.rb *{animation:none!important;transition:none!important}}
+html[data-raid-active] .raid-boss-stage .raid-boss-art:has(svg.rb)::before,html[data-raid-active] .raid-boss-stage .raid-boss-art:has(svg.rb)::after{display:none}
+html[data-raid-active] .raid-boss-art svg.rb,.raid-boss-art svg.rb{filter:drop-shadow(0 16px 22px rgba(0,0,0,.6))!important;inset:7% 0 0;height:93%!important}
+html.raid-fx-on .raid-hit-sparks{display:none!important}

@@ -64,8 +64,9 @@
     function mult() { return 1 + S.pw * POW_STEP; }
 
     // ---------- events from the engine ----------
+    function bossAnim(cls, ms) { var a = o.root.querySelector(".raid-boss-art"); if (!a) return; a.classList.remove(cls); void a.offsetWidth; a.classList.add(cls); clearTimeout(a["_t" + cls]); a["_t" + cls] = setTimeout(function () { a.classList.remove(cls); }, ms); }
     function onClick(ev, dmg, crit) {
-      S.clicks++;
+      S.clicks++; bossAnim(crit ? "rb-crit" : "rb-hit", crit ? 360 : 220);
       var x = ev && ev.clientX, y = ev && ev.clientY; if (!x && !y) { var b = bossBox(); x = b.left + b.width / 2; y = b.top + b.height / 2; }
       var k = S.pw / POW_MAX;
       popNum(x, y - 10, "+" + dmg, crit ? "crit" : "", 0.9 + k * 0.9);
@@ -76,7 +77,7 @@
       S.words++; S.lastWord = Date.now(); setPw(S.pw + (fast ? 2 : 1));
       var w = $("[data-rfx-word]"), b = bossBox(), to = { x: b.left + b.width / 2, y: b.top + b.height * .45 };
       if (w && !w.hidden) { var r = w.getBoundingClientRect(); sparks(r.left + r.width / 2, r.top + r.height / 2, 16, "t-word", to); w.classList.add("rfx-shatter"); setTimeout(function () { w.hidden = true; w.classList.remove("rfx-shatter"); }, 380); }
-      setTimeout(function () { hitStop(140); shake(12, 300); flash("crit"); ring(to.x, to.y, "big t-" + tone(S.pw)); popNum(to.x, to.y - 30, dmg.toLocaleString("en-US"), "word", 1.8 + S.pw * .08); }, 330);
+      setTimeout(function () { bossAnim("rb-crit", 360); hitStop(140); shake(12, 300); flash("crit"); ring(to.x, to.y, "big t-" + tone(S.pw)); popNum(to.x, to.y - 30, dmg.toLocaleString("en-US"), "word", 1.8 + S.pw * .08); }, 330);
     }
     function onMiss() { setPw(S.pw - 1); var w = $("[data-rfx-word]"); if (w) { w.classList.remove("rfx-bad"); void w.offsetWidth; w.classList.add("rfx-bad"); } shake(4, 180); }
     function onTyping(v, word) {
@@ -184,7 +185,7 @@
         var s = strikes[i];
         if (el >= s - 2200 && el < s) winding = i;
         if (el >= s && el < s + 1500 && !S.hitDone[i]) {
-          S.hitDone[i] = 1; var g = S.guard[i];
+          S.hitDone[i] = 1; var g = S.guard[i]; bossAnim("rfx-hit", 520);
           if (S.down || window.__raidNoStrikes) continue;
           if (g === "parry") { S.parries++; setPw(S.pw + 1); flash("parry"); shake(5, 150); var b = bossBox(); popNum(b.left + b.width / 2, b.top + b.height * .3, "PARRY", "parry", 1.4); }
           else hurt(Math.round(26 * diffK * phaseK() * (g === "block" ? .4 : 1)));
