@@ -73,3 +73,18 @@ lay['arm'] = save('arm', calm, arm, 1.0)
 ga, gaa = glow(angry); lay['glowA'] = save('glowA', ga, gaa, 2.0)
 gf, gfa = glow(enr); lay['glowF'] = save('glowF', gf, gfa, 2.5)
 print(json.dumps(lay))
+# v6.07 outline aura: silhouette grown + blurred, cyan, saved at half size (it is a soft glow)
+def aura(name, m, pad=40):
+    m = np.pad(m.astype(np.uint8), pad)
+    g = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17)))
+    a = cv2.GaussianBlur(g.astype(np.float32), (0, 0), 14)
+    a = cv2.addWeighted(a, 1.0, cv2.GaussianBlur(g.astype(np.float32), (0, 0), 4), .18, 0)
+    a = (np.clip(a, 0, 1) * 255).astype(np.uint8)
+    a[np.pad(cv2.erode(m if name else m, np.ones((5, 5), np.uint8)), 0) > 0] = (a[np.pad(cv2.erode(m, np.ones((5, 5), np.uint8)), 0) > 0] * .35).astype(np.uint8)
+    ys, xs = np.where(a > 6); x0, x1, y0, y1 = xs.min(), xs.max()+1, ys.min(), ys.max()+1
+    rgb = np.zeros(a.shape + (3,), np.uint8); rgb[:] = (255, 232, 127)
+    out = np.dstack([rgb, a])[y0:y1, x0:x1]
+    out = cv2.resize(out, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, name + '.webp'), out, [cv2.IMWRITE_WEBP_QUALITY, 70])
+    return {'x': int(x0 - pad), 'y': int(y0 - pad), 'w': int(x1 - x0), 'h': int(y1 - y0)}
+print(json.dumps({'auraB': aura('auraB', np.maximum(body, halo)), 'auraA': aura('auraA', arm)}))

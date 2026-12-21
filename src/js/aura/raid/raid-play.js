@@ -18,7 +18,7 @@
 
     // ---------- layer ----------
     var L = document.createElement("div"); L.className = "rfx"; L.setAttribute("data-rfx", ""); L.setAttribute("data-tone", "none");
-    L.innerHTML = '<i class="rfx-edge"></i><i class="rfx-flames"></i><i class="rfx-red"></i><i class="rfx-flash"></i><div class="rfx-cur" data-rfx-cur></div><div class="rfx-pops" data-rfx-pops></div>' +
+    L.innerHTML = '<i class="rfx-me" data-rfx-me></i><i class="rfx-edge"></i><i class="rfx-flames"></i><i class="rfx-red"></i><i class="rfx-flash"></i><div class="rfx-cur" data-rfx-cur></div><div class="rfx-pops" data-rfx-pops></div>' +
       '<div class="rfx-word" data-rfx-word hidden><small data-rfx-wlabel>TYPE</small><b data-rfx-wtext></b><i><em data-rfx-wbar></em></i></div>' +
       '<div class="rfx-strike" data-rfx-strike hidden><i></i><span>GUARD <kbd>SPACE</kbd> or <kbd>RIGHT-CLICK</kbd></span></div>' +
       '<button type="button" class="rfx-weak" data-rfx-weak hidden aria-label="Weak point"><i></i></button>' +
@@ -179,6 +179,7 @@
     function chainTag(ev, n) { if (n >= 4 && n % 12 !== 0 && ev && ev.clientX) popNum(ev.clientX + 26, ev.clientY - 34, "x" + n, "chain", .8); }
     function onCtx(ev) { if (!page() || !ev.target.closest || !ev.target.closest(".raid-live-page")) return; ev.preventDefault(); guard(); }
     function onMove(ev) {
+      var me = L.querySelector("[data-rfx-me]"); if (me) me.style.transform = "translate(" + ev.clientX + "px," + ev.clientY + "px)";
       var st = stage().getBoundingClientRect(); if (!st.width) return;
       S.cur.x = Math.max(0, Math.min(1, (ev.clientX - st.left) / st.width)); S.cur.y = Math.max(0, Math.min(1, (ev.clientY - st.top) / st.height));
       if (S.pw >= 9 && !reduce && Date.now() - S.trailAt > 35) { S.trailAt = Date.now(); var pops = $("[data-rfx-pops]"); if (pops && pops.childNodes.length < 50) { var e = document.createElement("i"); e.className = "rfx-ember"; e.style.left = ev.clientX + "px"; e.style.top = ev.clientY + "px"; pops.appendChild(e); setTimeout(function () { e.remove(); }, 600); } }
@@ -196,6 +197,7 @@
 
     // ---------- clock ----------
     function tick(w, state, left, litMs) {
+      try { var ph0 = page() && page().getAttribute("data-raid-phase"); if (ph0 && S.lastPh && ph0 !== S.lastPh && ph0 !== "calm") { bossAnim("rb-roar", 1350); shake(ph0 === "final" ? 14 : 9, 600); flash("crit"); var bb = bossBox(); ring(bb.left + bb.width / 2, bb.top + bb.height * .55, "big t-white"); } if (ph0) S.lastPh = ph0; } catch (eR) { }
       if (S.stopped) return; var now = Date.now(), el = o.nowS() - o.startAt;
       if (el < 0) return;
       try { showWord(w, state, left, litMs); } catch (e) { }

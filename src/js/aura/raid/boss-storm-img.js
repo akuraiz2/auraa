@@ -1,7 +1,7 @@
 /* Tempest Warden v6.03: painted layers cut from docs/art-ref/raid/v2/storm-states.png by tools/bossgen/cut_storm.py.
    Same rb-* rig names as v6.02, so v602-raid-bosses.css + the fight code drive it. Falls back to RAID_STORM_TITAN_SVG if the images fail. */
 var RAID_STORM_TITAN = (function () {
-  var V = "?v=605", P = "raid/storm/";
+  var V = "?v=607", P = "raid/storm/";
   function img(n, x, y, w, h, cls) { return '<image class="' + (cls || "") + '" href="' + P + n + '.webp' + V + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" preserveAspectRatio="none"/>'; }
 
   var R = function (i) { var x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); }, P2 = "", i;
@@ -22,6 +22,7 @@ var RAID_STORM_TITAN = (function () {
       '<g class="rb-root-h" style="transform-origin:300px 520px">' +
         '<g class="rb-halo-p" style="transform-origin:305px 130px"><g class="rb-halo-b"><g class="rb-halo" style="transform-origin:305px 150px">' + img("halo", 141, 15, 325, 202) + '</g></g></g>' +
         '<g class="rb-upper" style="transform-origin:300px 800px">' +
+          img("auraB", -20, -12, 529, 847, "rb-ob") +
           img("body", 9, 90, 470, 712) +
           img("glowA", 70, 33, 470, 778, "rb-gA") +
           img("glowF", 8, 11, 532, 808, "rb-gF") +
@@ -30,7 +31,7 @@ var RAID_STORM_TITAN = (function () {
           '<ellipse class="rb-eye" cx="307" cy="166" rx="4" ry="24" fill="url(#stiC)"/>' +
           '<g class="rb-armL-g rb-gh2" style="transform-origin:195px 285px">' + arm() + '</g>' +
           '<g class="rb-armL-g rb-gh1" style="transform-origin:195px 285px">' + arm() + '</g>' +
-          '<g class="rb-armL-p" style="transform-origin:195px 285px"><g class="rb-armL-i" style="transform-origin:195px 285px">' + arm() +
+          '<g class="rb-armL-p" style="transform-origin:195px 285px"><g class="rb-armL-i" style="transform-origin:195px 285px">' + img("auraA", 11, 246, 246, 409, "rb-ob") + arm() +
             '<ellipse class="rb-seam" cx="100" cy="420" rx="30" ry="40" fill="url(#stiC)" opacity=".5"/></g></g>' +
         '</g>' +
       '</g>' +
@@ -39,5 +40,5 @@ var RAID_STORM_TITAN = (function () {
     '</g></svg>';
 })();
 (function () {
-  try { var t = new Image(); t.onload = function () { window.__rbImgOk = true; }; t.onerror = function () { window.__rbImgOk = false; }; t.src = "raid/storm/body.webp?v=605"; } catch (e) { window.__rbImgOk = false; }
+  try { var t = new Image(); t.onload = function () { window.__rbImgOk = true; }; t.onerror = function () { window.__rbImgOk = false; }; t.src = "raid/storm/body.webp?v=607"; } catch (e) { window.__rbImgOk = false; }
 })();
