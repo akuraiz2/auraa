@@ -242,7 +242,7 @@
     ["COMPASS", "It always knows north", "A compass needle points to magnetic north."],
     ["LANTERN", "A light you can carry", "Lanterns protect a flame from the wind."],
     ["BALLOON", "It floats with a breath", "The first rubber balloons were made in 1824."],
-    ["RAINBOW", "After rain, before sun", "A rainbow appears when sunlight passes through raindrops."],
+    ["RAINBOW", "Seven colors after a storm", "A rainbow appears when sunlight passes through raindrops."],
     ["HOLIDAY", "A day off the calendar", "The word holiday comes from holy day."],
     ["PICTURE", "A moment kept on paper", "The first photograph was taken in the 1820s."],
     ["FEATHER", "Light enough to fly", "Only birds have feathers."],
@@ -477,7 +477,7 @@
     ["NETBALL", "No running with the ball", "Netball players cannot run while holding the ball."],
     ["MARATHON", "Over 42 kilometres", "A marathon is 42.195 km long."],
     ["CHAMPION", "Number one", "A champion wins the final."],
-    ["BASEBALL", "Bases and home runs", "A baseball diamond has four bases."],
+    ["BASEBALL", "Bat, glove, ninth inning", "A baseball diamond has four bases."],
     ["FOOTBALL", "The world's game", "Football is the most watched sport in the world."],
     ["DEFENDER", "Stops the attack", "Defenders protect their goal."]
   ]);

@@ -6,7 +6,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const h = await H.launch({ dir: __dirname + '/../../dist', viewport: { width: 1366, height: 900 }, user: { me: 'wai.admin@digitaldividedata.com', name: 'Word Admin', firstName: 'Word' } });
   const p = h.page; let calls = 0, mode = 'good';
   await p.route(/generativelanguage\.googleapis\.com/, async (r) => {
-    calls++; const body = JSON.parse(r.request().postData() || '{}'), txt = body.contents[0].parts[0].text;
+    calls++; const url = r.request().url();
+    if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-9-flash-image', supportedGenerationMethods: ['generateContent'] }, { name: 'models/text-embed-1', supportedGenerationMethods: ['embedContent'] }, { name: 'models/gemini-9-flash', supportedGenerationMethods: ['generateContent'] }] }) });
+    if (mode === 'only9' && url.indexOf('gemini-9-flash:') < 0) return r.fulfill({ status: 404, body: 'nope' });
+    const body = JSON.parse(r.request().postData() || '{}'), txt = body.contents[0].parts[0].text;
     if (mode === 'down') return r.fulfill({ status: 503, body: 'down' });
     let out;
     if (/^Check these words/.test(txt)) { const arr = JSON.parse(txt.slice(txt.indexOf('['))); out = arr.map(x => ({ w: x.w, ok: x.w !== 'BLORP' })); }
@@ -34,6 +37,11 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     ok(g1.added === 4 && g1.rejected === 3, 'generate counts: ' + JSON.stringify(g1));
     const pool = await A(() => firebase.firestore().collection('wordPool').doc('General_e').get().then(s => s.data().items.map(x => x.w + ':' + x.status)));
     ok(pool.join() === 'ZEPHYR:live,QUOKKA:live,ORIGAMI:live,GONDOLA:live', 'pool: ' + pool);
+    // 404 on every guessed name -> asks Google for the list and uses gemini-9-flash
+    mode = 'only9'; await A(() => { localStorage.removeItem('aura.geminiModel'); window.__aiCfg.cats = ['Sports']; });
+    const g9 = await A(() => AuraWordAI.generate('Sports', 'e').then(r => r.added, e => 'ERR ' + e.message)); ok(g9 > 0, 'model discovery failed: ' + g9);
+    ok(await A(() => localStorage.getItem('aura.geminiModel')) === 'gemini-9-flash', 'picked wrong model');
+    mode = 'good'; await A(() => { localStorage.removeItem('aura.geminiModel'); window.__aiCfg.cats = ['General']; });
     // second run: all duplicates now
     const g2 = await A(() => AuraWordAI.generate('General', 'e')); ok(g2.added === 0, 'duplicates added: ' + JSON.stringify(g2));
     // approve-first

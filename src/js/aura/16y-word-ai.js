@@ -35,8 +35,23 @@
   }
 
   // ---------- Gemini ----------
-  function ask(key, model, prompt) {
-    var models = [model, "gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"].filter(function (m, i, a) { return m && a.indexOf(m) === i; });
+  // v6.15: ask Google which models this key can use; pick a text Flash model (cached).
+  function listModels(key) {
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + encodeURIComponent(key)).then(function (r) { if (!r.ok) throw new Error("Gemini " + r.status + " (model list)"); return r.json(); }).then(function (j) {
+      var ms = (j.models || []).filter(function (m) { return (m.supportedGenerationMethods || []).indexOf("generateContent") >= 0; }).map(function (m) { return String(m.name || "").replace(/^models\//, ""); })
+        .filter(function (n) { return n && !/image|tts|audio|live|embed|vision|thinking|exp|preview|learnlm|gemma|robotics|computer/i.test(n); });
+      var score = function (n) { return (/flash/.test(n) ? 100 : 0) + (/lite/.test(n) ? -5 : 0) + (/latest/.test(n) ? 3 : 0) + (parseFloat((n.match(/(\d+(\.\d+)?)/) || [0, 0])[1]) || 0); };
+      ms.sort(function (a, b) { return score(b) - score(a); }); return ms;
+    });
+  }
+  function ask(key, model, prompt) { var picked = ""; try { picked = localStorage.getItem("aura.geminiModel") || ""; } catch (e) { }
+    return ask0(key, picked || model, prompt, model).catch(function (e) {
+      if (!/404|400/.test(String(e && e.message))) throw e;
+      return listModels(key).then(function (ms) { if (!ms.length) throw new Error("Your key has no text models. Check the key in AI Studio."); try { localStorage.setItem("aura.geminiModel", ms[0]); } catch (e2) { } return ask0(key, ms[0], prompt, ms[1] || ms[0]); });
+    });
+  }
+  function ask0(key, model, prompt, alt) {
+    var models = [model, alt, "gemini-flash-latest", "gemini-2.5-flash"].filter(function (m, i, a) { return m && a.indexOf(m) === i; });
     var tryModel = function (mi, attempt) {
       var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
       return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(models[mi]) + ":generateContent?key=" + encodeURIComponent(key), {
@@ -49,7 +64,7 @@
         if ((r.status === 429 || r.status >= 500 || r.status === 400) && mi + 1 < models.length) return tryModel(mi + 1, 0);
         if (r.status === 503) throw new Error("Gemini is busy right now (503). Try again in a few minutes.");
         if (r.status === 429) throw new Error("Gemini free limit reached for now (429). Try later or lower the batch size.");
-        if (r.status === 400 || r.status === 403) throw new Error("Gemini refused the key (" + r.status + "). Check the key in AI Studio.");
+        if (r.status === 403) throw new Error("Gemini refused the key (403). Check the key in AI Studio.");
         if (!r.ok) throw new Error("Gemini " + r.status);
         return r.json().then(function (j) { var t = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text; if (!t) throw new Error("empty"); return JSON.parse(String(t).replace(/^```(json)?|```$/g, "").trim()); });
       }, function (e) { clearTimeout(to); if (attempt < 2) return new Promise(function (ok) { setTimeout(ok, 1500 * Math.pow(2, attempt)); }).then(function () { return tryModel(mi, attempt + 1); }); throw e; });
@@ -159,7 +174,7 @@
   }
   function review(cat, lvl, w, ok) { return poolRef(cat, lvl).get().then(function (s) { var it = s.exists ? (s.data().items || []) : []; it = ok ? it.map(function (x) { return x.w === w ? Object.assign({}, x, { status: "live" }) : x; }) : it.filter(function (x) { return x.w !== w; }); return poolRef(cat, lvl).set({ items: it }, { merge: true }); }); }
 
-  window.AuraWordAI = { cfg: cfg, slug: slug, check: check, generate: generate, topUp: topUp, retire: retire, prefetch: prefetch, inject: inject, stat: stat, saveKey: saveKey, keyInfo: keyInfo, summary: summary, review: review };
+  window.AuraWordAI = { listModels: listModels, cfg: cfg, slug: slug, check: check, generate: generate, topUp: topUp, retire: retire, prefetch: prefetch, inject: inject, stat: stat, saveKey: saveKey, keyInfo: keyInfo, summary: summary, review: review };
   // start: players prefetch quietly; admins top up quietly a little after load
   setTimeout(function () { var t = setInterval(function () { try { if (!(state && state.user)) return; } catch (e) { return; } clearInterval(t); prefetch().catch(function () { }); if (isAdmin()) setTimeout(function () { topUp().catch(function () { }); }, 8000); }, 2000); }, 3000);
 })();
