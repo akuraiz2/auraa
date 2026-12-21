@@ -8,8 +8,13 @@ window.AuraCC = (function () {
   function n(v) { return Number(v || 0).toLocaleString("en-US"); }
   function admin() { return window.AuraApp && AuraApp.admin(); }
   function load() { dr = AuraApp.raw(); base = JSON.stringify(dr); dirty = false; }
-  function setP(path, v) { var k = path.split("."), o = dr; for (var i = 0; i < k.length - 1; i++) { if (o[k[i]] == null) o[k[i]] = /^\d+$/.test(k[i + 1]) ? [] : {}; o = o[k[i]]; } o[k[k.length - 1]] = v; dirty = JSON.stringify(dr) !== base; bar(); }
-  function getP(path) { return path.split(".").reduce(function (o, k) { return o == null ? undefined : o[k]; }, dr); }
+  // v6.11: list settings (arrays in config) shown as one switch per item
+  var LISTS = { "eco.word.categories": 1, "eco.word.ladderCategories": 1, "eco.word.ladderLevels": ["e", "m", "h", "mixed"], "eco.word.ai.cats": 1 };
+  function listOf(base) { var all = LISTS[base] === 1 ? ((window.AuraWordBank && AuraWordBank.cats) || []) : LISTS[base], cur = getRaw(base); return Array.isArray(cur) ? cur.slice() : all.slice(); }
+  function listBase(path) { var i = path.lastIndexOf("."); var b = path.slice(0, i); return LISTS[b] ? [b, path.slice(i + 1)] : null; }
+  function getRaw(path) { return path.split(".").reduce(function (o, k) { return o == null ? undefined : o[k]; }, dr); }
+  function setP(path, v) { var lb = listBase(path); if (lb) { var arr = listOf(lb[0]), ix = arr.indexOf(lb[1]); if (v && ix < 0) arr.push(lb[1]); if (!v && ix >= 0) arr.splice(ix, 1); return setP(lb[0], arr); } var k = path.split("."), o = dr; for (var i = 0; i < k.length - 1; i++) { if (o[k[i]] == null) o[k[i]] = /^\d+$/.test(k[i + 1]) ? [] : {}; o = o[k[i]]; } o[k[k.length - 1]] = v; dirty = JSON.stringify(dr) !== base; bar(); }
+  function getP(path) { var lb = listBase(path); if (lb) return listOf(lb[0]).indexOf(lb[1]) >= 0; return path.split(".").reduce(function (o, k) { return o == null ? undefined : o[k]; }, dr); }
   var FEATS = [["shop", "Shop", "The whole Shop page and button."], ["spin", "Daily spin", "Free and paid spins."], ["game", "Reason match", "The memory game with skip reasons."], ["sprint", "Type Sprint", "30-second typing race with work phrases."], ["word", "Daily Word", "One team word a day, six guesses."], ["ach", "Achievements", "Badges, streak and weekly recap."], ["load", "Loadouts", "Saved looks."], ["chat", "Team chat", "The chat button and panel."], ["bgmatch", "Background colour match", "Accent follows the page background."], ["comet", "Mythic cursors", "Cursors won from the spin."], ["cloudq", "Cloud task sync", "Queue and log follow people to any PC. Off = old local + Drive saving."]];
   var WORD_CATS = ["General", "Animals", "Food", "Cambodia", "MCU & Movies", "Sports", "Tech", "Work"];
   var TIERS = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"], TAVG = [5000, 15000, 60000, 150000, 500000, 1000000];
@@ -79,7 +84,7 @@ window.AuraCC = (function () {
       '<div class="cc-grid"><div class="cc-row"><span><b>Daily word level</b></span>' + selP("eco.word.level", [["e", "Easy"], ["m", "Medium"], ["h", "Hard"], ["mixed", "Mixed"]]) + '</div><div class="cc-row wide"><span><b>Levels players can pick</b><em>Word Ladder menu</em></span><span class="cc-chks">' + [["e", "Easy"], ["m", "Medium"], ["h", "Hard"], ["mixed", "Mixed"]].map(function (x) { return chk("eco.word.ladderLevels." + x[0], x[1]); }).join("") + '</span></div><div class="cc-row wide"><span><b>Categories players can pick</b><em>Word Ladder menu</em></span><span class="cc-chks">' + WORD_CATS.map(function (c) { return chk("eco.word.ladderCategories." + c, c); }).join("") + '</span></div><div class="cc-row"><span><b>Default for new players</b></span>' + selP("eco.word.ladderDefault", [["e", "Easy"], ["m", "Medium"], ["h", "Hard"], ["mixed", "Mixed"]]) + '</div><div class="cc-row wide"><span><b>Reward multiplier</b><em>Easy · Medium · Hard · Mixed (%)</em></span><span style="display:flex;gap:6px;flex-wrap:wrap">' + num("eco.word.ladderMultE", "sm", 5, 0, 300) + num("eco.word.ladderMultM", "sm", 5, 0, 300) + num("eco.word.ladderMultH", "sm", 5, 0, 300) + num("eco.word.ladderMultMixed", "sm", 5, 0, 300) + '</span></div></div>' +
       '<div class="cc-chks">' + chk("eco.word.clue", "Clue hint on") + chk("eco.word.fact", "Fun fact after every game") + chk("eco.word.names", "Allow names in MCU & Movies") + '</div>' +
       '<div class="cc-sec"><h3>Next seven days</h3><div class="cc-word-preview">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { var d = new Date(Date.now() + i * 86400000).toISOString().slice(0, 10); return '<div><b>' + d + '</b><span>' + esc2(window.__wordPreview ? window.__wordPreview(d) : "Category") + '</span><button type="button" class="cc-btn" data-word-reveal="' + d + '">Reveal</button></div>'; }).join("") + '</div></div>' +
-      '<div class="cc-row"><span><b>Shortest word</b><em>letters, 4 to 8</em></span>' + num("eco.word.minLen", "sm", 1, 4, 8) + '</div>' +
+      '<div class="cc-grid"><div class="cc-row"><span><b>Shortest word</b><em>letters, 4 to 8</em></span>' + num("eco.word.minLen", "sm", 1, 4, 8) + '</div>' +
       '<div class="cc-row"><span><b>Longest word</b><em>letters, 4 to 8</em></span>' + num("eco.word.maxLen", "sm", 1, 4, 8) + '</div>' +
       '<div class="cc-row"><span><b>Guesses</b><em>4 to 8</em></span>' + num("eco.word.tries", "sm", 1, 4, 8) + '</div>' +
       '<div class="cc-row"><span><b>Word set</b><em>Easy = everyday words</em></span>' + selP("eco.word.set", [["easy", "Easy words"], ["work", "Work words"], ["both", "Both"]]) + '</div></div>' +
@@ -170,16 +175,23 @@ window.AuraCC = (function () {
   }
   // v5.72 Economy tab: one topic at a time, with a short summary on each tab, so the page is calm to read.
   var ecoSec = "spin";
-  var ECO_GROUPS = [["spin", "Daily spin", /^Daily spin/], ["games", "Games", /^(Games|Reason match|Type Sprint)/], ["word", "Daily Word", /^Daily Word/], ["ach", "Achievements", /^Achievement/]];
+  var ECO_GROUPS = [["spin", "Daily spin", /^Daily spin/], ["games", "Games", /^(Games|Reason match|Type Sprint)/], ["word", "Daily Word", /^Daily Word/], ["ach", "Achievements", /^Achievement/], ["raid", "Team Raid", /^Team Raid/]];
   function ecoSummary(g) {
     var E = dr.eco || {}, W = E.word || {}, S = E.sprint || {};
     if (g === "spin") return (E.maxFree || 0) + " free a day · " + n(E.paidMore || 0) + " unlimited";
     if (g === "games") return "cap " + n(E.gameCap == null ? 30000 : E.gameCap) + " a game a day";
     if (g === "word") return (W.minLen || 5) + (W.maxLen && W.maxLen !== W.minLen ? "-" + W.maxLen : "") + " letters · " + (W.tries || 6) + " guesses · " + (W.hints == null ? 2 : W.hints) + " hints";
+    if (g === "raid") { var R = (E.raid || {}).rewards || {}; return "win " + n(R.winHard || 300000) + " on Hard · " + ((E.raid || {}).dayLimit ? "daily limit on" : "no daily limit"); }
     return "paid once per badge";
   }
   function ecoDecorate(r) {
-    var secs = r.querySelectorAll(".cc-sec"); if (!secs.length) return;
+    var secs0 = r.querySelectorAll(".cc-sec"); if (!secs0.length) return;
+    // v6.11: tidy the tree first. Sections that belong to a topic but sit inside another section move up next to it;
+    // loose rows after a section (unbalanced markup) move back into that section, so nothing shows on every tab.
+    var host = secs0[0].parentNode;
+    Array.prototype.slice.call(host.querySelectorAll(".cc-sec .cc-sec")).forEach(function (n) { var h = n.querySelector("h3"), t = h ? h.textContent : ""; if (ECO_GROUPS.some(function (x) { return x[2].test(t); })) { var top = n; while (top.parentNode && top.parentNode !== host) top = top.parentNode; host.insertBefore(n, top.nextSibling); } });
+    var lastSec = null; Array.prototype.slice.call(host.children).forEach(function (ch) { if (ch.classList.contains("cc-sec")) { lastSec = ch; return; } if (lastSec && !ch.classList.contains("cc-est") && !ch.classList.contains("cc-econav") && !ch.classList.contains("cc-ecogrid")) lastSec.appendChild(ch); });
+    var secs = Array.prototype.filter.call(host.children, function (x) { return x.classList.contains("cc-sec"); }); if (!secs.length) return;
     var est = r.querySelector(".cc-est");
     secs.forEach(function (sec) { var h = sec.querySelector("h3"), t = h ? h.textContent : ""; var g = ECO_GROUPS.filter(function (x) { return x[2].test(t); })[0]; sec.setAttribute("data-eco", g ? g[0] : "spin"); sec.hidden = (g ? g[0] : "spin") !== ecoSec; sec.querySelectorAll(".cc-sub").forEach(function (p) { p.classList.add("cc-subh"); }); });
     var nav = document.createElement("div"); nav.className = "cc-econav"; nav.setAttribute("role", "tablist");
@@ -188,14 +200,14 @@ window.AuraCC = (function () {
     if (est && ecoSec !== "spin") est.hidden = true;
     // v5.73: wrap the visible sections in a grid so they fill the width; long sections span the full row
     var vis = Array.prototype.filter.call(secs, function (x) { return !x.hidden; });
-    if (vis.length) { var grid = document.createElement("div"); grid.className = "cc-ecogrid"; vis[0].parentNode.insertBefore(grid, vis[0]); if (vis.length === 1) grid.classList.add("one"); vis.forEach(function (x) { grid.appendChild(x); }); }
+    if (vis.length) { var grid = document.createElement("div"); grid.className = "cc-ecogrid"; vis[0].parentNode.insertBefore(grid, vis[0]); grid.classList.add("one"); vis.forEach(function (x) { grid.appendChild(x); }); }
     r.querySelector(".cc").classList.add("cc-eco");
   }
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-ecosec]"); if (!b || !$("cc-root") || !$("cc-root").contains(b)) return; ecoSec = b.getAttribute("data-ecosec"); render(); });
   function waiMsg(t) { var m = document.querySelector("[data-wai-msg]"); if (m) m.textContent = t; }
   function waiFill() {
     if (!window.AuraWordAI) return; var k = document.querySelector("[data-wai-key]");
-    AuraWordAI.keyInfo().then(function (l4) { if (k) k.textContent = l4 ? "Saved, ends in …" + l4 : "No key yet. The game uses the built-in words."; });
+    AuraWordAI.keyInfo().then(function (l4) { if (k) k.textContent = l4 === "!rules" ? "Firebase is blocking this. Publish the v6.10 firestore.rules, then reload." : l4 ? "Saved, ends in …" + l4 : "No key yet. The game uses the built-in words."; });
     AuraWordAI.summary().then(function (r) { var box = document.querySelector("[data-wai-sum]"); if (!box) return; var m = r[0] || {}, rows = r.slice(1), L = { e: "Easy", m: "Medium", h: "Hard" };
       box.innerHTML = '<p><b>Today:</b> ' + (Number(m.made) || 0) + ' made · all time ' + (Number(m.total) || 0) + ' · rejected ' + (Number(m.rejected) || 0) + ' · retired ' + (Number(m.retired) || 0) + '</p><table class="cc-tbl"><tr><th>Bucket</th><th>Live</th><th>Waiting</th><th>Retired</th></tr>' + rows.map(function (x) { return '<tr><td>' + esc2(x.cat) + ' · ' + L[x.lvl] + '</td><td>' + x.live + '</td><td>' + x.pending.length + '</td><td>' + x.retired + '</td></tr>'; }).join("") + '</table>' +
         rows.filter(function (x) { return x.pending.length; }).map(function (x) { return x.pending.slice(0, 30).map(function (p) { return '<div class="cc-row wide"><span><b>' + esc2(p.w) + '</b><em>' + esc2(x.cat) + ' · ' + L[x.lvl] + ' · ' + esc2(p.clue) + ' · ' + esc2(p.fact) + '</em></span><span style="display:flex;gap:6px;flex-direction:row"><button type="button" class="cc-btn go" data-wai="ok" data-c="' + esc2(x.cat) + '" data-l="' + x.lvl + '" data-w="' + esc2(p.w) + '">Approve</button><button type="button" class="cc-btn bad" data-wai="no" data-c="' + esc2(x.cat) + '" data-l="' + x.lvl + '" data-w="' + esc2(p.w) + '">Drop</button></span></div>'; }).join(""); }).join("");

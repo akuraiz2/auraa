@@ -148,8 +148,8 @@
   }
 
   // ---------- admin helpers ----------
-  function saveKey(k) { k = String(k || "").trim(); var r = keyRef(); if (!r || !isAdmin()) return Promise.reject(new Error("admins only")); if (!/^[A-Za-z0-9_\-]{20,80}$/.test(k)) return Promise.reject(new Error("That does not look like a Gemini key.")); return r.set({ key: k, last4: k.slice(-4), at: Date.now() }); }
-  function keyInfo() { var r = keyRef(); if (!r) return Promise.resolve(""); return r.get().then(function (s) { return s.exists ? String(s.data().last4 || "") : ""; }).catch(function () { return ""; }); }
+  function saveKey(k) { k = String(k || "").replace(/^[\s"'`]+|[\s"'`]+$/g, "").replace(/^key=/i, ""); var r = keyRef(); if (!r || !isAdmin()) return Promise.reject(new Error("admins only")); if (!/^[A-Za-z0-9_.\-]{20,200}$/.test(k)) return Promise.reject(new Error("That does not look like a key: paste only the key, no spaces.")); return r.set({ key: k, last4: k.slice(-4), at: Date.now() }).catch(function (e) { throw new Error(/permission/i.test(String(e && (e.code || e.message))) ? "Firebase blocked the save. Publish the v6.10 firestore.rules first." : "Could not save the key (" + String(e && (e.code || e.message) || "error") + ")."); }); }
+  function keyInfo() { var r = keyRef(); if (!r) return Promise.resolve(""); return r.get().then(function (s) { return s.exists ? String(s.data().last4 || "") : ""; }).catch(function (e) { return /permission/i.test(String(e && (e.code || e.message))) ? "!rules" : ""; }); }
   function summary() {
     var c = cfg(); return Promise.all([readMeta()].concat(c.cats.reduce(function (a, cat) { return a.concat(c.levels.map(function (lvl) { return poolRef(cat, lvl).get().then(function (s) { var it = s.exists ? (s.data().items || []) : []; return { cat: cat, lvl: lvl, live: it.filter(function (x) { return x.status === "live"; }).length, pending: it.filter(function (x) { return x.status === "pending"; }), retired: it.filter(function (x) { return x.status === "retired"; }).length }; }).catch(function () { return { cat: cat, lvl: lvl, live: 0, pending: [], retired: 0 }; }); })); }, [])));
   }

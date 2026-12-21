@@ -26,6 +26,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     // no key -> error, game untouched
     const nk = await A(() => AuraWordAI.generate('General', 'e').then(() => 'ran', e => e.message)); ok(nk === 'no key', 'no-key path: ' + nk);
     const bad = await A(() => AuraWordAI.saveKey('short').then(() => 'saved', e => e.message)); ok(/does not look/.test(bad), 'bad key accepted');
+    ok(await A(() => AuraWordAI.saveKey(' "AQ.Ab8RN6Ix-new.style_key0987654321" ').then(() => 'ok', e => e.message)) === 'ok', 'new-style key with dots/quotes refused');
     await A(() => AuraWordAI.saveKey('AIzaFAKEKEYFORTESTS_1234567890abcd'));
     ok(await A(() => AuraWordAI.keyInfo()) === 'abcd', 'key last4 wrong');
     // generate: LANTERN, KITE, COMPASS, GARDEN pass; BLORP fails verify; HELLO clue gives away; AB too short
