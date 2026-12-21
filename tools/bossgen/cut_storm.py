@@ -49,7 +49,7 @@ bodyRGB = np.where(cloakFill[..., None] > 0, tex, calm)
 def glow(c):
     f = c.astype(int); B, G, R = f[...,0], f[...,1], f[...,2]
     m = ((B - R > 70) & (G - R > 50) & (B > 120)).astype(np.float32)
-    m = m * (1 - arm) * (1 - poly([(270,230),(345,230),(345,340),(270,340)])) * (1 - poly([(290,140),(325,140),(325,195),(290,195)]))
+    m = m * cv2.dilate(fg, np.ones((7, 7), np.uint8)) * (1 - arm) * (1 - poly([(270,230),(345,230),(345,340),(270,340)])) * (1 - poly([(290,140),(325,140),(325,195),(290,195)]))
     m = cv2.GaussianBlur(m.astype(np.float32), (5, 5), 0)
     rgb = (c.astype(np.float32) * m[..., None]).clip(0, 255).astype(np.uint8)
     return rgb, (m * 255).astype(np.uint8)

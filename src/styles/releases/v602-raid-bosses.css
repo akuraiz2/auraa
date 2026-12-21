@@ -123,3 +123,13 @@ html.raid-lowfx .rb-img .rb-armL-g{display:none}
 html.raid-lowfx .raid-boss-art svg.rb{filter:none!important}
 html.raid-lowfx .rb-img .rb-core,html.raid-lowfx .rb-img .rb-eye,html.raid-lowfx .rb-img .rb-gF{animation:none!important}
 html.raid-lowfx .rb-img .rb-halo{animation-duration:12s}
+/* v6.05 code VFX around the painted boss (replaces the sheet's cut-off wisps) */
+.rb-img .rb-aura{opacity:0;transition:opacity 1.2s;transform-origin:290px 440px}
+.raid-phase-angry .rb-img .rb-aura{opacity:.55}
+.raid-phase-final .rb-img .rb-aura{opacity:1;animation:rbGlow 1.6s ease-in-out infinite}
+.rfx-wind .rb-img .rb-aura{opacity:1}
+.rb-img .rb-p{transform-box:fill-box;transform-origin:center}
+.rfx-wind .rb-img .rb-bolt2{display:inline}
+.rb-dead .rb-img .rb-fx,.rb-dead .rb-img .rb-aura{opacity:0;transition:opacity 1s}
+html.raid-lowfx .rb-img .rb-p2,html.raid-lowfx .rb-img .rb-bolt2{display:none!important}
+html.raid-lowfx .rb-img polyline{filter:none!important}
