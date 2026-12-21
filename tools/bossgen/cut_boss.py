@@ -89,6 +89,16 @@ def img(n, cls=''):
 px, py = C['pivot']; cx, cy = C['core']; ex, ey = C['eye']; A, Hh = C['accent'], C['hi']
 o = lambda x, y: 'style="transform-origin:%dpx %dpx"' % (x, y)
 armG = lambda cls: '<g class="rb-armL-g %s" %s>%s</g>' % (cls, o(px, py), img('arm'))
+
+import math
+def fx():
+    R = __import__('random').Random(BOSS); out = ''
+    cols = {'inferno': ['#ff6a1a', '#ffc060', '#ff3d00'], 'void': ['#c95cff', '#f0c8ff', '#7a3cff'], 'frost': ['#d4fbff', '#56e0ff', '#ffffff']}[BOSS]
+    for i in range(18):
+        x = W * (.18 + R.random() * .64); y = H * (.3 + R.random() * .55) if BOSS != 'frost' else H * (.05 + R.random() * .3); sz = 2 + R.random() * 3.5
+        shape = ('<rect x="%.0f" y="%.0f" width="%.1f" height="%.1f" transform="rotate(45 %.0f %.0f)"' % (x, y, sz, sz * (2.2 if BOSS == 'frost' else 1), x, y)) if BOSS != 'void' else ('<circle cx="%.0f" cy="%.0f" r="%.1f"' % (x, y, sz * .7))
+        out += shape + ' class="rb-p%s%s" fill="%s" style="--dx:%dpx;--t:%.2fs;--d:-%.2fs"/>' % (' rb-p2' if i > 8 else '', ' rb-fall' if BOSS == 'frost' else '', cols[i % 3], int((R.random() - .5) * 80), 2.4 + R.random() * 2.2, R.random() * 4)
+    return out
 svg = ('<svg class="rb rb-%s rb-img%s%s" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">' % (BOSS, ' rb-mirror' if C['mirror'] else '', ' rb-tent' if C['kind'] == 'tent' else '', W, H, W, H) +
   '<defs><radialGradient id="%sC"><stop offset="0" stop-color="%s" stop-opacity=".95"/><stop offset=".35" stop-color="%s" stop-opacity=".55"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>' % (BOSS, Hh, A, A) +
   '<radialGradient id="%sF"><stop offset="0" stop-color="%s" stop-opacity=".28"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>' % (BOSS, A, A) +
@@ -105,7 +115,7 @@ svg = ('<svg class="rb rb-%s rb-img%s%s" xmlns="http://www.w3.org/2000/svg" view
   img('body') + img('glowA', 'rb-gA') + img('glowF', 'rb-gF') +
   '<ellipse class="rb-core-glow" cx="%d" cy="%d" rx="40" ry="52" fill="url(#%sC)" opacity=".6" %s/>' % (cx, cy, BOSS, o(cx, cy)) +
   '<ellipse class="rb-eye" cx="%d" cy="%d" rx="14" ry="10" fill="url(#%sC)"/>' % (ex, ey, BOSS) +
-  '</g></g><ellipse class="rb-shock" cx="%d" cy="%d" rx="140" ry="26" fill="none" stroke="%s" stroke-width="5" %s/></g></svg>') % (W//2, C['floor']-10, A, o(W//2, C['floor']-10))
+  '</g></g><g class="rb-fx">' + fx() + '</g><ellipse class="rb-shock" cx="%d" cy="%d" rx="140" ry="26" fill="none" stroke="%s" stroke-width="5" %s/></g></svg>') % (W//2, C['floor']-10, A, o(W//2, C['floor']-10))
 js = ('/* %s v6.09: painted layers cut by tools/bossgen/cut_boss.py from docs/art-ref/raid/v2/%s-states.png. Shared rb-* rig. Falls back to %s. */\n' % (BOSS, BOSS, C['old']) +
   'var %s = %s;\n' % (C['var'], json.dumps(svg)) +
   '(function () { try { var t = new Image(); t.onload = function () { (window.__rbImgOkBy = window.__rbImgOkBy || {})["%s"] = true; }; t.onerror = function () { (window.__rbImgOkBy = window.__rbImgOkBy || {})["%s"] = false; }; t.src = "%sbody.webp%s"; } catch (e) { } })();\n' % (BOSS, BOSS, P, V))

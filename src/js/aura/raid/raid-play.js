@@ -25,6 +25,7 @@
       '<div class="rfx-hud"><div class="rfx-hp"><span>YOU</span><i><em data-rfx-hpbar></em></i><b data-rfx-hp>100</b></div><div class="rfx-pw" data-rfx-pw>' + new Array(POW_MAX + 1).join("<i></i>") + '</div><button type="button" class="rfx-guard" data-rfx-guard>GUARD</button></div>' +
       '<div class="rfx-down" data-rfx-down hidden><div><b>YOU ARE DOWN</b><p data-rfx-downmsg>Back in 15s</p><button type="button" class="rfx-rise" data-rfx-rise></button><small>Or a teammate can hold their cursor on you to lift you up.</small></div></div>';
     document.body.appendChild(L); document.documentElement.classList.add("raid-fx-on"); try { var nv = navigator, low = (nv.hardwareConcurrency && nv.hardwareConcurrency <= 4) || (nv.deviceMemory && nv.deviceMemory <= 4) || (matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) || window.__raidLowFx === true; if (window.__raidLowFx === false) low = false; document.documentElement.classList.toggle("raid-lowfx", !!low); } catch (eL) { }
+    var TK = null; setTimeout(function () { try { if (window.AuraRaidTricks) TK = AuraRaidTricks.create(o.boss || "storm", o, { layer: L, bossBox: function () { return bossBox(); }, stage: function () { return stage(); }, popNum: function (a, b, c, d, e) { popNum(a, b, c, d, e); }, shake: function (a, b) { shake(a, b); }, flash: function (k) { flash(k); }, hurt: function (n) { hurt(n); }, isDown: function () { return S.down; }, cursor: function () { return { x: M.cx || 0, y: M.cy || 0, seen: !!M.seen }; }, losePower: function () { setPw(S.pw - 1); }, sparks: function (a, b, c, d) { sparks(a, b, c, d); } }); } catch (eT) { TK = null; } }, 0);
     var $ = function (s) { return L.querySelector(s); };
 
     function stage() { return o.root.querySelector(".raid-arena") || o.root.querySelector(".raid-boss-stage") || o.root; }
@@ -167,11 +168,12 @@
     function clickKind(ev) {
       var now = Date.now(), held = M.onBoss && M.downAt ? now - M.downAt : 0, gap = now - M.lastHit; M.downAt = 0; chargeHide();
       M.chain = gap >= 140 && gap <= 650 ? M.chain + 1 : 1; M.lastHit = now;
-      var stag = now < M.stagUntil ? 1.6 : 1;
-      if (M.slash && now - M.slash < 400) { M.slash = 0; M.slashes++; return { n: 2, mul: 2 * stag, kind: "slash" }; }
-      if (held >= 550 && now - M.lastCharge > 3500) { M.lastCharge = now; M.charges++; M.chain = 0; return { n: 3, mul: 3.2 * stag, kind: "charge" }; }
-      if (M.chain > 0 && M.chain % 12 === 0) { M.finishers++; return { n: 2, mul: 2.4 * stag, kind: "finish" }; }
-      return { n: stag > 1 ? 2 : 1, mul: stag, kind: "hit", chain: M.chain, stag: stag > 1 };
+      if (TK && TK.blocked()) { M.lastHit = now; return { block: true }; }
+      var stag = (now < M.stagUntil ? 1.6 : 1) * (TK ? TK.mult() : 1); try { if (TK) TK.onHit(); } catch (eH) { }
+      if (M.slash && now - M.slash < 400) { M.slash = 0; M.slashes++; return { n: Math.max(2, Math.ceil(2 * stag)), mul: 2 * stag, kind: "slash" }; }
+      if (held >= 550 && now - M.lastCharge > 3500) { M.lastCharge = now; M.charges++; M.chain = 0; return { n: Math.max(3, Math.ceil(3.2 * stag)), mul: 3.2 * stag, kind: "charge" }; }
+      if (M.chain > 0 && M.chain % 12 === 0) { M.finishers++; return { n: Math.max(2, Math.ceil(2.4 * stag)), mul: 2.4 * stag, kind: "finish" }; }
+      return { n: Math.max(1, Math.ceil(stag)), mul: stag, kind: "hit", chain: M.chain, stag: stag > 1 };
     }
     function onHeavy(ev, kind, dmg) {
       var x = ev && ev.clientX || 0, y = ev && ev.clientY || 0, b = bossBox(); if (!x) { x = b.left + b.width / 2; y = b.top + b.height * .45; }
@@ -187,6 +189,7 @@
     function stormFx(kind) { var e = $(kind === "burst" ? "[data-rfx-storm]" : "[data-rfx-crack]"); if (!e || reduce) return; e.classList.remove("go"); void e.offsetWidth; e.classList.add("go"); }
     function onMove(ev) {
       if (M.downAt && M.onBoss && (ev.buttons & 1)) { var ddx = ev.clientX - M.sx, ddy = ev.clientY - M.sy; M.maxD = Math.max(M.maxD, Math.sqrt(ddx * ddx + ddy * ddy)); M.ex = ev.clientX; M.ey = ev.clientY; if (M.maxD > 40) chargeHide(); }
+      M.cx = ev.clientX; M.cy = ev.clientY; M.seen = true;
       var me = L.querySelector("[data-rfx-me]"); if (me) me.style.transform = "translate(" + ev.clientX + "px," + ev.clientY + "px)";
       var st = stage().getBoundingClientRect(); if (!st.width) return;
       S.cur.x = Math.max(0, Math.min(1, (ev.clientX - st.left) / st.width)); S.cur.y = Math.max(0, Math.min(1, (ev.clientY - st.top) / st.height));
@@ -196,6 +199,7 @@
     function onDown(ev) {
       if (ev.button === 0 && onBossEl(ev.target)) { M.onBoss = true; M.downAt = Date.now(); M.sx = M.ex = ev.clientX; M.sy = M.ey = ev.clientY; M.maxD = 0; chargeShow(ev); } else M.onBoss = false;
       var lb = ev.target.closest && ev.target.closest("[data-rfx-lift]"); if (lb) { ev.preventDefault(); liftStart(lb.getAttribute("data-rfx-lift"), lb); return; }
+      var sh = ev.target.closest && ev.target.closest("[data-rtk-shard]"); if (sh) { ev.preventDefault(); ev.stopPropagation(); if (TK) TK.onShard(Number(sh.getAttribute("data-rtk-shard")), ev); return; }
       if (ev.target.closest && ev.target.closest("[data-rfx-guard]")) { ev.preventDefault(); guard(); return; }
       if (ev.target.closest && ev.target.closest("[data-rfx-rise]")) { ev.preventDefault(); riseNow(); return; }
       var wk = ev.target.closest && ev.target.closest("[data-rfx-weak]"); if (wk && S.weak != null && !S.weakDone[S.weak]) { ev.preventDefault(); S.weakDone[S.weak] = 1; wk.hidden = true; var r = wk.getBoundingClientRect(); if (o.onWeak) o.onWeak({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, isTrusted: ev.isTrusted }); flash("crit"); ring(r.left + r.width / 2, r.top + r.height / 2, "big t-gold"); }
@@ -209,6 +213,7 @@
       if (S.stopped) return; var now = Date.now(), el = o.nowS() - o.startAt;
       if (el < 0) return;
       try { showWord(w, state, left, litMs); } catch (e) { }
+      try { if (TK) TK.tick(el); } catch (eT) { }
       // power fades if no word for 30 s
       if (S.pw > 0 && now - Math.max(S.lastWord, S.lastDecay) > 30000) { S.lastDecay = now; setPw(S.pw - 1); }
       // strikes
@@ -247,13 +252,13 @@
     }
     function stop() {
       if (S.stopped) return; S.stopped = true; clearInterval(clock);
-      document.removeEventListener("pointermove", onMove, true); document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("pointerup", onUp, true); document.removeEventListener("contextmenu", onCtx, true); chargeHide();
+      document.removeEventListener("pointermove", onMove, true); document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("pointerup", onUp, true); document.removeEventListener("contextmenu", onCtx, true); chargeHide(); try { if (TK) TK.stop(); } catch (eT) { }
       try { if (liveRef && liveRef.off) liveRef.off("value", listener); } catch (e) { }
       try { if (mine && mine.remove) mine.remove().catch(function () { }); } catch (e) { }
       L.remove(); document.documentElement.classList.remove("raid-fx-on", "raid-lowfx");
     }
     setPw(0); hud();
-    return { death: death, clickKind: clickKind, onHeavy: onHeavy, chainTag: chainTag, mult: mult, canHit: function () { return !S.down; }, onClick: onClick, onWord: onWord, onMiss: onMiss, onTyping: onTyping, tick: tick, stop: stop, guard: guard, stats: function () { return { slashes: M.slashes, staggers: M.staggers, charges: M.charges, finishers: M.finishers, words: S.words, parries: S.parries, revives: S.revives, paid: S.paid, pw: S.pw, hp: S.hp, down: S.down }; }, _strikes: strikes, _weaks: weaks, _hurt: hurt };
+    return { _tk: function () { return TK; }, death: death, clickKind: clickKind, onHeavy: onHeavy, chainTag: chainTag, mult: mult, canHit: function () { return !S.down; }, onClick: onClick, onWord: onWord, onMiss: onMiss, onTyping: onTyping, tick: tick, stop: stop, guard: guard, stats: function () { return { tricks: TK ? TK.stats() : null, slashes: M.slashes, staggers: M.staggers, charges: M.charges, finishers: M.finishers, words: S.words, parries: S.parries, revives: S.revives, paid: S.paid, pw: S.pw, hp: S.hp, down: S.down }; }, _strikes: strikes, _weaks: weaks, _hurt: hurt };
   }
   window.AuraRaidPlay = { create: create, POW_MAX: POW_MAX, POW_STEP: POW_STEP };
 })();

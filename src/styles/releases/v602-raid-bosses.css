@@ -197,3 +197,14 @@ html.raid-lowfx .rb-gone .rb-root-p{animation:rbGoneL .9s forwards!important}
 @keyframes rbVEye{0%,100%{opacity:.7}46%{opacity:1}48%{opacity:.1}50%{opacity:1}}
 .rb-inferno .rb-eye{animation:rbEye 3.2s ease-in-out infinite}
 .rb-dead .rb-void .rb-root-h,.rb-dying .rb-void .rb-root-h{animation:none}
+/* v6.13 per-boss motes: embers rise (inferno), motes drift (void), shards fall (frost). Calm = a few, angry/final = all */
+.rb-img .rb-p{opacity:0;transform-box:fill-box;transform-origin:center}
+.rb-inferno .rb-p:not(.rb-p2),.rb-void .rb-p:not(.rb-p2),.rb-frost .rb-p:not(.rb-p2){animation:rbRise var(--t) linear infinite;animation-delay:var(--d)}
+.raid-phase-angry .rb-img .rb-p,.raid-phase-final .rb-img .rb-p{animation:rbRise var(--t) linear infinite;animation-delay:var(--d)}
+.rb-frost .rb-p.rb-fall,.raid-phase-angry .rb-frost .rb-p.rb-fall,.raid-phase-final .rb-frost .rb-p.rb-fall{animation-name:rbFall}
+@keyframes rbFall{0%{opacity:0;transform:translate(0,0) rotate(0)}15%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),260px) rotate(160deg)}}
+.rb-void .rb-p{filter:drop-shadow(0 0 3px #c95cff)}
+.rb-inferno .rb-p{filter:drop-shadow(0 0 3px #ff6a1a)}
+.rb-dead .rb-img .rb-fx{opacity:0;transition:opacity 1s}
+html.raid-lowfx .rb-img .rb-p2{display:none}
+html.raid-lowfx .rb-img .rb-p{filter:none}

@@ -1,0 +1,42 @@
+/* v6.13 boss tricks */
+.rtk{position:fixed;inset:0;pointer-events:none;z-index:3}
+.rfx .rtk .rtk-shard{pointer-events:auto}
+/* storm zone: circle fills, then a bolt strikes */
+.rtk-zone{position:fixed;border-radius:50%;border:2px dashed rgba(127,232,255,.8);background:radial-gradient(circle,rgba(127,232,255,calc(.08 + var(--p,0)*.22)) 0,rgba(127,232,255,.04) 60%,transparent 70%);box-shadow:0 0 calc(10px + var(--p,0)*40px) rgba(127,232,255,calc(.2 + var(--p,0)*.5)),inset 0 0 30px rgba(127,232,255,.2);animation:rtkSpin 4s linear infinite}
+.rtk-zone::before{content:"";position:absolute;inset:calc(50% - 50% * var(--p,0));border-radius:50%;background:rgba(200,250,255,.22)}
+.rtk-zone::after{content:"STORM ZONE";position:absolute;left:50%;top:-22px;transform:translateX(-50%);font:900 11px Outfit,Inter,sans-serif;letter-spacing:.3em;color:#bff6ff;text-shadow:0 0 10px #7fe8ff;white-space:nowrap}
+.rtk-zone.strike{animation:rtkStrike .5s steps(2) 1}
+@keyframes rtkSpin{to{transform:rotate(360deg)}}
+@keyframes rtkStrike{0%{background:rgba(234,255,255,.95);box-shadow:0 0 120px #7fe8ff}100%{background:rgba(127,232,255,.3)}}
+/* inferno heat bar */
+.rtk-heat{position:fixed;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:999px;background:rgba(20,10,6,.7);border:1px solid rgba(255,140,60,.3);font:800 10px Outfit,Inter,sans-serif;letter-spacing:.3em;color:#ffcf9a;backdrop-filter:blur(6px)}
+.rtk-heat i{position:relative;display:block;width:220px;height:10px;border-radius:6px;overflow:hidden;background:linear-gradient(90deg,rgba(255,255,255,.08) 0 40%,rgba(255,140,40,.28) 40% 80%,rgba(255,40,40,.25) 80%)}
+.rtk-heat em{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffb15a,#ff6a1a);box-shadow:0 0 12px #ff6a1a;transition:width .12s linear}
+.rtk-heat[data-zone=hot] em{background:linear-gradient(90deg,#ffd27a,#ff8a2a);box-shadow:0 0 18px #ffb040}
+.rtk-heat[data-zone=hot]{border-color:rgba(255,190,80,.8);box-shadow:0 0 20px rgba(255,160,60,.45)}
+.rtk-heat[data-zone=danger] em{background:linear-gradient(90deg,#ff7a3a,#ff2a2a);animation:rtkBlink .25s steps(2) infinite}
+.rtk-heat[data-zone=over]{border-color:#ff3a3a;color:#fff;animation:rtkBlink .3s steps(2) infinite}
+@keyframes rtkBlink{50%{opacity:.55}}
+.rtk-inferno.over::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(255,90,30,.35),transparent 60%);animation:rtkHaze .6s ease-in-out infinite alternate}
+@keyframes rtkHaze{to{opacity:.5}}
+/* void eye */
+.rtk-eye{position:fixed;inset:0;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(40,0,60,.55) 80%)}
+.rtk-eye i{position:absolute;left:50%;top:8%;width:160px;height:70px;margin-left:-80px;border-radius:50%;background:radial-gradient(ellipse,#2a0040 0 18%,#c95cff 20% 30%,#f0c8ff 34%,rgba(201,92,255,.0) 70%);transform:scaleY(.05);transition:transform .3s cubic-bezier(.2,1.4,.3,1);box-shadow:0 0 60px rgba(201,92,255,.8)}
+.rtk-void[data-gaze=tell] .rtk-eye{opacity:.6}.rtk-void[data-gaze=tell] .rtk-eye i{transform:scaleY(.25);animation:rtkBlink .2s steps(2) infinite}
+.rtk-void[data-gaze=open] .rtk-eye{opacity:1}.rtk-void[data-gaze=open] .rtk-eye i{transform:scaleY(1)}
+.rtk-void[data-gaze=open] .rtk-eye::after{content:"DON'T CLICK";position:absolute;left:50%;top:calc(8% + 84px);transform:translateX(-50%);font:900 12px Outfit,Inter,sans-serif;letter-spacing:.4em;color:#f0c8ff;text-shadow:0 0 12px #c95cff}
+/* frost shards */
+.rtk-shard{position:fixed;width:58px;height:58px;margin:-29px 0 0 -29px;border:0;padding:0;background:none;cursor:crosshair;--hp:1}
+.rtk-shard i{position:absolute;inset:0;clip-path:polygon(50% 0,92% 38%,74% 100%,26% 100%,8% 38%);background:linear-gradient(160deg,#eafcff,#86dcff 45%,#2f7fc0);opacity:calc(.35 + var(--hp)*.65);box-shadow:0 0 20px #56e0ff;animation:rtkFloat 2s ease-in-out infinite}
+.rtk-shard::after{content:"";position:absolute;inset:-12px;border-radius:50%;box-shadow:0 0 28px rgba(86,224,255,.55);pointer-events:none}
+.rtk-shard.hit i{animation:rtkShardHit .18s ease-out}
+.rtk-shard.gone{pointer-events:none;animation:rtkShatter .45s ease-out forwards}
+@keyframes rtkFloat{50%{transform:translateY(-6px) rotate(4deg)}}
+@keyframes rtkShardHit{0%{transform:scale(.86);filter:brightness(2)}100%{transform:none}}
+@keyframes rtkShatter{to{opacity:0;transform:scale(1.8) rotate(25deg)}}
+.rtk-frost.shielded::before{content:"";position:fixed;inset:0;box-shadow:inset 0 0 120px rgba(86,224,255,.28);pointer-events:none}
+/* bonus window: soft gold edge */
+.rtk.bonus::after{content:"";position:fixed;inset:0;box-shadow:inset 0 0 90px rgba(255,214,110,.3);pointer-events:none;animation:rtkHaze .8s ease-in-out infinite alternate}
+.rfx-num.t-good{color:#ffe7a0!important}.rfx-num.t-hurt{color:#ff9a9a!important}.rfx-num.t-void{color:#f0c8ff!important}.rfx-num.t-ice{color:#d4fbff!important}
+html.raid-lowfx .rtk-zone,html.raid-lowfx .rtk-shard i{animation:none}
+html.raid-lowfx .rtk-heat{backdrop-filter:none}
