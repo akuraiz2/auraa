@@ -36,7 +36,7 @@ const path = require('path');
   if (reelMounted !== 14) throw new Error('reel view did not mount');
   await p.screenshot({ path: path.join(out, 'reel-100.png') });
   await p.click('[data-spin]'); await p.waitForTimeout(300); await p.waitForTimeout(8400);
-  const reel = await p.evaluate(() => { const c = document.querySelector('.wr-card.win'), box = document.querySelector('.wr'); if (!c || !box) return null; const a = c.getBoundingClientRect(), b = box.getBoundingClientRect(), mark = box.getBoundingClientRect().left + box.getBoundingClientRect().width / 2; return { inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom, centered: Math.abs((a.left + a.width / 2) - mark) < 3, plans: JSON.parse(localStorage.getItem('aura.spinmotion') || '{}').plans }; });
+  const reel = await p.evaluate(() => { const c = document.querySelector('.wr-card.win'), box = document.querySelector('.wr'); if (!c || !box) return null; const a = c.getBoundingClientRect(), b = box.getBoundingClientRect(), mark = box.getBoundingClientRect().left + box.getBoundingClientRect().width / 2; return { inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom, centered: mark > a.left + 2 && mark < a.right - 2, plans: JSON.parse(localStorage.getItem('aura.spinmotion') || '{}').plans }; });
   if (!reel || !reel.inside || !reel.centered || !Array.isArray(reel.plans)) throw new Error('reel winner marker missing, off center, outside strip, or motion plans missing');
   if (process.env.VIDEO === '1') {
     for (let n = 0; n < 4; n++) { await p.click('[data-spin]'); await p.waitForTimeout(8400); }

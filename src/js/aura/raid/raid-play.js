@@ -185,7 +185,7 @@
         if (el >= s - 2200 && el < s) winding = i;
         if (el >= s && el < s + 1500 && !S.hitDone[i]) {
           S.hitDone[i] = 1; var g = S.guard[i];
-          if (S.down) continue;
+          if (S.down || window.__raidNoStrikes) continue;
           if (g === "parry") { S.parries++; setPw(S.pw + 1); flash("parry"); shake(5, 150); var b = bossBox(); popNum(b.left + b.width / 2, b.top + b.height * .3, "PARRY", "parry", 1.4); }
           else hurt(Math.round(26 * diffK * phaseK() * (g === "block" ? .4 : 1)));
         }

@@ -46,4 +46,16 @@ t('invite must be an object', sim(lobby()).write('raids/r1/invited/x_y_com', { '
 t('host deletes lobby', sim(lobby()).write('raids/r1', { '': null }, A).ok, true);
 t('guest cannot delete fresh lobby', sim(lobby()).write('raids/r1', { '': null }, B).ok, false);
 t('anyone deletes idle lobby', (() => { const s = sim(lobby({ lastActive: now - 400000 })); return s.write('raids/r1', { '': null }, B).ok; })(), true);
+// v6.01 live cursors + teammate lift
+const liveSim = () => { const s = new Sim(RULES, { raids: { r1: lobby() } }, { now }); return s; };
+const cur = { x: .4, y: .5, t: now, hp: 80, dn: false, pw: 3, c: 12, n: 'h' };
+t('player sends own cursor', liveSim().write('raidLive/r1/GUEST', cur, B).ok, true);
+t('stranger cannot send a cursor', liveSim().write('raidLive/r1/EVIL', cur, C).ok, false);
+t('cannot write another cursor', liveSim().write('raidLive/r1/HOST', cur, B).ok, false);
+t('cursor out of range refused', liveSim().write('raidLive/r1/GUEST', Object.assign({}, cur, { x: 3 }), B).ok, false);
+t('unknown field refused', liveSim().write('raidLive/r1/GUEST', Object.assign({}, cur, { aura: 999 }), B).ok, false);
+t('teammate lifts a downed player', (() => { const s = liveSim(); s.commit(s.write('raidLive/r1/HOST', cur, A)); return s.write('raidLive/r1/HOST/rv', { '': { by: 'GUEST', at: now } }, B).ok; })(), true);
+t('cannot lift yourself', (() => { const s = liveSim(); s.commit(s.write('raidLive/r1/HOST', cur, A)); return s.write('raidLive/r1/HOST/rv', { '': { by: 'HOST', at: now } }, A).ok; })(), false);
+t('lift must name the lifter', (() => { const s = liveSim(); s.commit(s.write('raidLive/r1/HOST', cur, A)); return s.write('raidLive/r1/HOST/rv', { '': { by: 'EVIL', at: now } }, B).ok; })(), false);
+t('player removes own cursor', (() => { const s = liveSim(); s.commit(s.write('raidLive/r1/GUEST', cur, B)); return s.write('raidLive/r1/GUEST', { '': null }, B).ok; })(), true);
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

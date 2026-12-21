@@ -123,6 +123,45 @@
           ".write": "auth != null && ($uid == auth.uid || newData.child('from').val() == auth.uid)"
         }
       }
+    },
+    "raidLive": {
+      "$raidId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && $uid == auth.uid && root.child('raids').child($raidId).child('players').child(auth.uid).exists()",
+          "x": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+          },
+          "y": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+          },
+          "t": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 10000"
+          },
+          "hp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "dn": {
+            ".validate": "newData.isBoolean()"
+          },
+          "pw": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+          },
+          "c": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
+          },
+          "rv": {
+            ".write": "auth != null && $uid != auth.uid && root.child('raids').child($raidId).child('players').child(auth.uid).exists()",
+            ".validate": "$uid != auth.uid && newData.hasChildren(['by','at']) && newData.child('by').val() == auth.uid && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
