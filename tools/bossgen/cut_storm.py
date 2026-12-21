@@ -28,15 +28,16 @@ head = poly([(258,210),(282,122),(308,88),(334,122),(362,210)])
 padL = poly([(110,200),(160,165),(235,150),(270,170),(270,230),(110,230)])
 shR = poly([(360,215),(395,175),(440,195),(440,260),(360,260)])
 halo = fg * (np.arange(Y1-Y0)[:, None] < 215) * (1-head) * (1-padL) * (1-shR)
-arm = fg * poly([(40,300),(110,262),(175,250),(212,262),(222,330),(216,470),(206,560),(196,612),(140,622),(60,575),(36,470)])
-body = fg * (1-halo) * (1-arm)
+arm = fg * poly([(40,300),(110,262),(175,236),(214,240),(224,330),(216,470),(206,560),(196,612),(140,622),(60,575),(36,470)])
+padKeep = poly([(105,205),(165,160),(250,150),(272,175),(268,262),(215,300),(150,300),(100,268)])
+body = fg * (1-halo) * (1 - arm * (1 - padKeep))
 def big(m, minA):
     n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8))
     k = np.zeros_like(m)
     for i in range(1, n):
         if st[i, 4] >= minA: k[lab == i] = 1
     return k
-body = big(body, 3000); arm = big(arm, 3000)
+body = big(body, 3000); arm = big(arm, 300)
 # fill the hole behind the arm so the cloak continues when the arm swings
 hole = (arm > 0).astype(np.uint8)
 calmF = cv2.inpaint(calm, cv2.dilate(hole, np.ones((5,5),np.uint8)), 9, cv2.INPAINT_TELEA)

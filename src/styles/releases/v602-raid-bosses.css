@@ -182,3 +182,18 @@ html.raid-lowfx .rb-img .rb-ob{animation:none!important}
 html.raid-lowfx .rb-dying .rb-root-h{animation:none}
 html.raid-lowfx .rb-gone .rb-root-p{animation:rbGoneL .9s forwards!important}
 @keyframes rbGoneL{to{opacity:0;transform:translateY(60px)}}
+/* v6.09 other painted bosses: mirrored limb (Frost claw on the right) and tentacle bundle (Void) */
+.rfx-wind .rb-mirror .rb-armL-p,.rfx-wind .rb-mirror .rb-armL-g{transform:rotate(-30deg) translate(6px,-14px)!important}
+.rfx-hit .rb-mirror .rb-armL-p,.rfx-hit .rb-mirror .rb-armL-g{transform:rotate(16deg) scale(1.08)!important}
+.rb-mirror .rb-armL-i{animation-name:rbArmR}
+.rfx-wind .rb-tent .rb-armL-p,.rfx-wind .rb-tent .rb-armL-g{transform:rotate(16deg) scale(1.04)!important}
+.rfx-hit .rb-tent .rb-armL-p,.rfx-hit .rb-tent .rb-armL-g{transform:rotate(-12deg) scale(1.1)!important}
+.rb-tent .rb-armL-i{animation:rbTent 3.4s ease-in-out infinite}
+@keyframes rbTent{0%,100%{transform:rotate(0)}50%{transform:rotate(4deg)}}
+.rb-void .rb-root-h{animation:rbFloatV 4.6s ease-in-out infinite}
+@keyframes rbFloatV{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.rb-void .rb-halo{animation:rbSpin 38s linear infinite}
+.rb-void .rb-eye{animation:rbVEye 5s ease-in-out infinite}
+@keyframes rbVEye{0%,100%{opacity:.7}46%{opacity:1}48%{opacity:.1}50%{opacity:1}}
+.rb-inferno .rb-eye{animation:rbEye 3.2s ease-in-out infinite}
+.rb-dead .rb-void .rb-root-h,.rb-dying .rb-void .rb-root-h{animation:none}

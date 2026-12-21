@@ -2,9 +2,9 @@
 (function () {
   var bosses = [
     { id: "storm", name: "Storm Titan", role: "Skybreaker", tone: "storm", get art() { return window.__rbImgOk === false ? RAID_STORM_TITAN_SVG : RAID_STORM_TITAN; }, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." },
-    { id: "inferno", name: "Inferno Guardian", role: "Ashbound", tone: "inferno", art: RAID_INFERNO_GUARDIAN, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." },
-    { id: "void", name: "Void Kraken", role: "Deepwatcher", tone: "void", art: RAID_VOID_KRAKEN, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." },
-    { id: "frost", name: "Frost Guardian", role: "White Sentinel", tone: "frost", art: RAID_FROST_GUARDIAN, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." }
+    { id: "inferno", name: "Inferno Guardian", role: "Ashbound", tone: "inferno", get art() { return window.__rbImgOkBy && window.__rbImgOkBy.inferno === false ? RAID_INFERNO_GUARDIAN_SVG : RAID_INFERNO_GUARDIAN; }, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." },
+    { id: "void", name: "Void Kraken", role: "Deepwatcher", tone: "void", get art() { return window.__rbImgOkBy && window.__rbImgOkBy.void === false ? RAID_VOID_KRAKEN_SVG : RAID_VOID_KRAKEN; }, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." },
+    { id: "frost", name: "Frost Guardian", role: "White Sentinel", tone: "frost", get art() { return window.__rbImgOkBy && window.__rbImgOkBy.frost === false ? RAID_FROST_GUARDIAN_SVG : RAID_FROST_GUARDIAN; }, rule: "Click the boss to hit it. When a word lights up on its core, type it for one big critical hit. Hit together with your team to build the combo for extra damage." }
   ];
   var esc0 = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
   function arena(b, state, overlay) {
