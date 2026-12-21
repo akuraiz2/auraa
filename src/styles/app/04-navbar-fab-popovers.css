@@ -539,6 +539,7 @@
     .np-t { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--text); } .np-t small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
     .np-item.unread::after { content: ""; position: absolute; right: 10px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
     .np-item.unread { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+    .np-join { display: inline-block; margin: 6px 0 2px; padding: 5px 12px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; } .np-join:hover, .np-join:focus-visible { filter: brightness(1.12); outline: none; } .np-join-off { background: transparent; color: var(--muted); border: 1px solid var(--border, rgba(128,128,128,.3)); cursor: default; font-weight: 500; }
     .np-x { opacity: 0; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 4px; align-self: center; } .np-item:hover .np-x { opacity: 1; }
     .np-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 28px 12px; }
     .np-empty b { display: block; color: var(--text-2); font-size: 14px; margin-bottom: 2px; }

@@ -15,6 +15,7 @@
         admin: { c: "#b48cff", l: "Admin", p: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>' },
         safety: { c: "var(--warning)", l: "Backup", p: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>' },
         goal: { c: "var(--success)", l: "Goal", p: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6"/>' },
+        raid: { c: "#ff7a45", l: "Raid", p: '<path d="M14.5 4.5 19 9l-9.5 9.5L3 20l1.5-6.5z"/><path d="M13 6l5 5"/>' },
         info: { c: "var(--accent)", l: "Aura", p: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>' }
       };
       function ago(t) { const d = Math.max(0, Date.now() - t), m = Math.floor(d / 60000); if (m < 1) return "just now"; if (m < 60) return m + " min ago"; const h = Math.floor(m / 60); if (h < 24) return h + " h ago"; return Math.floor(h / 24) + " d ago"; }
@@ -36,12 +37,20 @@
       const pop = document.createElement("div"); pop.className = "np"; pop.id = "notif-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Notifications");
       document.body.appendChild(pop);
       function place() { const r = bell().getBoundingClientRect(); pop.style.top = (r.bottom + 10) + "px"; pop.style.right = Math.max(12, innerWidth - r.right - 40) + "px"; }
+      function raidLive(x) { return !!(x && x.type === "raid" && x.raidId && (!x.expiresAt || Number(x.expiresAt) > Date.now())); }
+      function joinBtn(x) { if (!x || x.type !== "raid" || !x.raidId) return ""; return raidLive(x) ? '<span class="np-join" role="button" tabindex="0" data-j="' + esc(x.raidId) + '">Join raid</span>' : '<span class="np-join np-join-off">Invite expired</span>'; }
+      function joinRaid(n) {
+        if (!raidLive(n)) { toast("This invite has expired.", "info", 3200); return; }
+        openPop(false); window.__raidJoinId = String(n.raidId);
+        const t = document.getElementById("tab-shop"); if (t) t.click();
+        setTimeout(function () { const b = document.querySelector('[data-cat="raid"]'); if (b) b.click(); }, 180);
+      }
       function draw() {
         const items = all();
         const rows = items.length ? items.map(function (x, i) {
           const t = TY[x.type] || TY.info;
           return '<button class="np-item' + ((x.at || 0) > st.readAt ? " unread" : "") + '" data-i="' + i + '" style="--c:' + t.c + '"><span class="np-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t.p + '</svg></span>' +
-            '<span class="np-t">' + esc(x.text) + '<small>' + esc(x.sub ? x.sub + " · " : (t.l + " · ")) + esc(ago(x.at || Date.now())) + '</small></span><span class="np-x" data-x="' + i + '" role="button" aria-label="Dismiss" title="Dismiss">×</span></button>';
+            '<span class="np-t">' + esc(x.text) + joinBtn(x) + '<small>' + esc(x.sub ? x.sub + " · " : (t.l + " · ")) + esc(ago(x.at || Date.now())) + '</small></span><span class="np-x" data-x="' + i + '" role="button" aria-label="Dismiss" title="Dismiss">×</span></button>';
         }).join("") : '<div class="np-empty"><b>You\'re all caught up</b>Replies, announcements and backup alerts show up here.</div>';
         const P = function (k, l) { return '<button class="chip" data-p="' + k + '" aria-pressed="' + !!st.prefs[k] + '">' + l + '</button>'; };
         pop.innerHTML = '<div class="np-head"><strong>Notifications</strong><span class="np-sp"></span><button class="np-link np-dnd" data-do="dnd" aria-pressed="' + st.dnd + '" title="Silences pop-ups and desktop alerts">' + (st.dnd ? "Do not disturb: on" : "Do not disturb") + '</button><button class="np-link" data-do="read">Mark all read</button></div>' +
@@ -58,6 +67,7 @@
         if (e.target.closest("#bell-btn")) { openPop(pop.hidden); return; }
         if (pop.hidden) return;
         if (!e.target.closest("#notif-pop")) { openPop(false); return; }
+        const jb = e.target.closest("[data-j]"); if (jb) { e.stopPropagation(); joinRaid(pop._items[Number(jb.closest(".np-item").dataset.i)]); return; }
         const x = e.target.closest("[data-x]"), it = e.target.closest(".np-item"), p = e.target.closest("[data-p]"), d = e.target.closest("[data-do]");
         if (x) { e.stopPropagation(); const n = pop._items[Number(x.dataset.x)]; dismiss(n); return; }
         if (p) { const k = p.dataset.p; st.prefs[k] = !st.prefs[k];
@@ -80,7 +90,7 @@
         const click = function (id) { const b = document.getElementById(id); if (b) b.click(); };
         if (n.link === "board") click("tab-guide");
         else if (n.link === "chat") { setTimeout(function () { const f = document.getElementById("chat-fab"); if (f && f.getAttribute("aria-expanded") !== "true") f.click(); }, 160); }
-        else if (n.link === "raid") { click("tab-shop"); setTimeout(function () { var b = document.querySelector('[data-cat="raid"]'); if (b) b.click(); }, 180); }
+        else if (n.link === "raid") { if (raidLive(n)) window.__raidJoinId = String(n.raidId); click("tab-shop"); setTimeout(function () { var b = document.querySelector('[data-cat="raid"]'); if (b) b.click(); }, 180); }
         else if (n.link === "backup") click("settings-btn");
       }
       // ---- adding items ----
@@ -89,7 +99,7 @@
         if (toastIt) toast(x.text, "info", 4200);
         if (st.prefs.desktop && "Notification" in window && Notification.permission === "granted" && document.hidden) { try { const nt = new Notification("Aura", { body: x.text, tag: x.id, silent: true }); nt.onclick = function () { focus(); nt.close(); go(x); }; } catch (e) { } }
       }
-      function mk(type, text, o) { return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: type, text: String(text).slice(0, 240), at: Date.now(), link: (o && o.link) || null }; }
+      function mk(type, text, o) { return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: type, text: String(text).slice(0, 240), at: Date.now(), link: (o && o.link) || null, raidId: (o && o.raidId) || null, expiresAt: (o && Number(o.expiresAt)) || null }; }
       window.AuraNotify = {
         local: function (type, text, o) {
           o = o || {};
