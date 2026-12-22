@@ -741,18 +741,6 @@ shadow.innerHTML=`<style>${CSS}
 .root:not(.light) .panel .dk-go.isok{background:var(--el2);color:var(--tx-strong)}
 @media (max-height:860px){.lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:128px}.panel .dk-chips button{min-height:32px}.lane-lb small{display:none}}
 
-/* themes: flat fills only, no blur, so a slow PC stays quick */
-.root.glass:not(.light){--acc:#8ef0cf;--acc-light:#8ef0cf;--el:rgba(255,255,255,.07);--el2:rgba(255,255,255,.14);--sep:rgba(255,255,255,.13);--bd:rgba(255,255,255,.18)}
-.root.glass:not(.light) .panel{background:linear-gradient(150deg,#1b343d,#1f2341 60%,#2c1e3b);border-radius:24px}
-.root.obs:not(.light){--acc:#c9a45c;--acc-light:#d9b76f;--tx:#eee6d6;--tx-strong:#f8f1e2;--mut:#a39785;--el:rgba(201,164,92,.07);--el2:rgba(201,164,92,.16);--sep:rgba(201,164,92,.22);--bd:rgba(201,164,92,.4)}
-.root.obs:not(.light) .panel{background:#100e0c;border-radius:8px}
-.root.obs:not(.light) .panel :is(.hero,.tl,.card,.dk-cm,.dk-chips button,.tab,.ctrl,.rc,.pchip,.bigbtn,.subbtn,.dk-go,.big-scan){border-radius:4px}
-.root.obs:not(.light) :is(.ttl b,.big,.dk-go,#btnFill,#btnSubmit){font-family:Georgia,"Times New Roman",serif}
-.root:not(.light) .panel :is(.brand,.dk-go:not(.again),#btnFill,#btnSubmit,.big-scan:not(.docked *)){background:var(--acc);color:#10140f;box-shadow:none}
-.root:not(.light) .panel .card{box-shadow:none;background:var(--el)}
-.root.glass:not(.light) .lanes path[stroke="#4ade80"]{stroke:#d5fff1}
-.root.obs:not(.light) .lanes path[stroke="#4ade80"]{stroke:#e9dcbd}
-.root:not(.light) .lanes svg{background:rgba(0,0,0,.34)!important}
 
 /* 3.5: meter tiles */
 .lanes .pkdot[stroke="#4ade80"]{stroke:var(--acc-light)}
@@ -769,6 +757,58 @@ shadow.innerHTML=`<style>${CSS}
 .panel .dk-chips button:not(.dk-m){min-height:32px;border-radius:99px;font-size:11px}
 .panel .dk-go.isok,.root:not(.light) .panel .dk-go.isok{background:transparent;border:1.5px solid var(--acc-light);color:var(--acc-light)}
 @media (max-height:860px){.panel .dk-chips button.dk-m{padding:4px 8px;gap:2px}.dk-m b{font-size:15px}.panel .dk-chips .dk-m small,.dk-label{display:none}.panel .dk-chips button:not(.dk-m){min-height:26px}}
+
+
+/* themes: flat fills only, no blur, so a slow PC stays quick */
+.root.glass:not(.light){--acc:#8ef0cf;--acc-light:#8ef0cf;--el:rgba(255,255,255,.07);--el2:rgba(255,255,255,.14);--sep:rgba(255,255,255,.13);--bd:rgba(255,255,255,.18)}
+.root.glass:not(.light) .panel{background:linear-gradient(150deg,#1b343d,#1f2341 60%,#2c1e3b);border-radius:24px}
+.root.obs:not(.light){--acc:#c9a45c;--acc-light:#d9b76f;--tx:#eee6d6;--tx-strong:#f8f1e2;--mut:#a39785;--el:rgba(201,164,92,.07);--el2:rgba(201,164,92,.16);--sep:rgba(201,164,92,.22);--bd:rgba(201,164,92,.4)}
+.root.obs:not(.light) .panel{background:#100e0c;border-radius:8px}
+.root.obs:not(.light) .panel :is(.hero,.tl,.card,.dk-cm,.dk-chips button,.tab,.ctrl,.rc,.pchip,.bigbtn,.subbtn,.dk-go,.big-scan){border-radius:4px}
+.root.obs:not(.light) :is(.ttl b,.big,.dk-go,#btnFill,#btnSubmit){font-family:Georgia,"Times New Roman",serif}
+.root:not(.light) .panel :is(.brand,.dk-go:not(.again),#btnFill,#btnSubmit,.big-scan:not(.docked *)){background:var(--acc);color:#10140f;box-shadow:none}
+.root:not(.light) .panel .card{box-shadow:none;background:var(--el)}
+.root.glass:not(.light) .lanes path[stroke="#4ade80"]{stroke:#d5fff1}
+.root.obs:not(.light) .lanes path[stroke="#4ade80"]{stroke:#e9dcbd}
+.root:not(.light) .lanes svg{background:rgba(0,0,0,.34)!important}
+/* light mode: solid ink on white for every surface */
+.root.light{--tx:#1d2128;--tx-strong:#0d1015;--mut:#565e6b;--el:#f1f3f6;--el2:#e4e8ee;--sep:#d9dee5;--bd:#cfd5de;--ok:#0f7a45;--warn:#8a5a00;--fail:#c4261b}
+.root.light.glass{--acc:#0c7a5e;--acc-light:#0c7a5e}
+.root.light.obs{--acc:#825d0f;--acc-light:#825d0f}
+.root.light .panel{background:#fff;color:var(--tx);border-color:var(--bd)}
+.root.light .panel :is(.ttl b,.dk-m b,.lane-lb small){color:var(--tx-strong)}
+.root.light .panel :is(.ttl small,.ib,.acc-hd,.footer small,.hint,.dk-label,.zones,.ticks){color:var(--mut)}
+.root.light .panel .ib:hover{background:var(--el2);color:var(--tx-strong)}
+.root.light .panel :is(.brand,#btnFill,#btnSubmit,.dk-go:not(.isok):not(.again),.big-scan:not(.docked *)){background:var(--acc);color:#fff;box-shadow:none;text-shadow:none}
+.root.light .panel #dock{background:#f7f8fa}
+.root.light .panel .dk-next{color:var(--acc)}
+.root.light .panel .dk-chips button{background:#fff;border-color:var(--bd);color:var(--tx);box-shadow:none}
+.root.light .panel .dk-chips button.on{background:var(--el2);border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
+.root.light .panel .dk-m em{background:var(--el2)}
+.root.light .panel .dk-m.m-fail b,.root.light .dk-chips .m-fail small{color:var(--fail)}
+.root.light .panel .dk-m.m-warn b,.root.light .dk-warn{color:var(--warn)}
+.root.light .panel .dk-cm{background:#fff;color:var(--tx)}
+.root.light .panel .dk-go.isok{background:#fff;border:1.5px solid var(--acc);color:var(--acc)}
+.root.light .panel.docked .big-scan,.root.light .panel :is(.open-g,.dk-fold){background:var(--el);color:var(--tx-strong);border:1px solid var(--bd)}
+.root.light .panel .lanes svg{background:#f7f8fa!important}
+.root.light .lanes path[stroke="#4ade80"],.root.light .lanes .pkdot[stroke="#4ade80"]{stroke:#12875a}
+.root.light .lanes path[stroke="#ffd60a"]{stroke:#b57700}
+.root.light .lanes path[stroke="#ff6b61"]{stroke:#d92d20}
+.root.light .lanes line{opacity:.9}
+.root.light .panel #resCard .rc b{text-shadow:none}
+.root.light .panel :is(.card,.pchip,.rc,.todaybar){border-color:var(--bd)}
+.root.light .panel :is(.heat,.heat *,.copyb,[data-copy],.tl .ch,.tl .ch *){color:var(--mut)}
+.root.light .panel .footer{background:#fff}
+.root.light .panel .footer :is(.big-scan,.open-g){background:var(--el)!important;color:var(--tx-strong)!important}
+.root.light .panel :is(.acc-hd,.acc-hd>svg,.acc-hd .fr-count,.thrl,.ax,.nodata){color:var(--mut)!important}
+.root.light .panel .acc{background:var(--el);border-color:var(--bd)}
+.root.light .panel .acc-hd>span{color:var(--tx-strong)}
+.root.light .panel .srch{background:#fff;border-color:var(--bd)}
+.root.light .panel .srch input::placeholder{color:#7a828e}
+.root.light .panel :is(#btnExport,#btnImport,.seg button.a){background:var(--acc);color:#fff;box-shadow:none}
+.root.light .panel .fchip.a{background:var(--el2);border-color:var(--acc);color:var(--acc)}
+.root.light .panel .pr-h .lock{color:var(--ok)}
+.root.light .panel .pr-h .prop{color:var(--warn)}
 @media (prefers-reduced-motion:reduce){.orb,.orb-prog,.orb-prog i,.bs-fill,.panel{transition:none!important;animation:none!important}}
 /* L: the light skin — one class re-maps the variables; the rules below
    cover every dark surface v5.4 renders (v5.5-only surfaces dropped) */
