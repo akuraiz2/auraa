@@ -709,6 +709,28 @@ shadow.innerHTML=`<style>${CSS}
   .panel.docked .footer{display:none}
   .panel.docked .tl .heat{display:none}
 }
+
+/* polish: depth, glow and short motion (transform and opacity only) */
+.panel button{transition:transform .16s cubic-bezier(.2,.8,.3,1),background-color .2s,border-color .2s,color .2s,box-shadow .2s,opacity .2s}
+.panel button:active{transform:scale(.96)}
+.panel .dk-seg button.on{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.08));box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14)}
+.panel .dk-chips button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.panel .dk-chips button:hover{transform:translateY(-1px);border-color:rgba(229,195,166,.45)}
+.panel .dk-chips button.on{background:linear-gradient(180deg,rgba(229,195,166,.34),rgba(201,162,126,.14));border-color:var(--acc-light);color:var(--tx-strong);box-shadow:0 0 0 1px rgba(229,195,166,.35),0 0 18px rgba(229,195,166,.34),inset 0 1px 0 rgba(255,255,255,.18)}
+.dk-chips small{font-size:9.5px;font-weight:600;opacity:.75;line-height:1.1}
+.dk-chips .m-fail small{color:#ff8a80;opacity:1}.dk-chips .m-warn small{color:#ffd60a;opacity:1}
+.panel .dk-chips button.m-fail:not(.on){border-color:rgba(255,107,97,.42)}
+.dk-warn{font-size:11px;color:#ffd60a;margin:-2px 0 7px}
+.panel .dk-go:not(.off):not(.again){box-shadow:0 6px 20px -6px rgba(229,195,166,.65),inset 0 1px 0 rgba(255,255,255,.55)}
+.panel .dk-go:not(.off):hover{transform:translateY(-1px)}
+.panel .pop{animation:dkpop .34s cubic-bezier(.2,1.5,.4,1)}
+.dk-cm.fresh,.dk-more.fresh{animation:dkin .28s ease-out}
+.dk-done{animation:dkin .3s ease-out}
+.lanes{border-radius:11px;overflow:hidden}
+@keyframes dkpop{0%{transform:scale(.9)}100%{transform:scale(1)}}
+@keyframes dkin{from{opacity:0;transform:translateY(5px)}}
+@media (max-height:860px){.dk-chips small{display:none}.panel .dk-chips button.m-fail:not(.on){border-color:rgba(255,107,97,.6)}}
+@media (prefers-reduced-motion:reduce){.panel button{transition:none}.panel .pop,.dk-cm.fresh,.dk-more.fresh,.dk-done{animation:none}}
 @media (prefers-reduced-motion:reduce){.orb,.orb-prog,.orb-prog i,.bs-fill,.panel{transition:none!important;animation:none!important}}
 /* L: the light skin — one class re-maps the variables; the rules below
    cover every dark surface v5.4 renders (v5.5-only surfaces dropped) */
@@ -2442,6 +2464,7 @@ function flowSent(){
   }
   renderDock();
 }
+const VD_SEV=(VD,k)=>VD&&VD.M[k]?String(VD.M[k].sev||'ok'):'none';
 function renderDock(){
   const d=$('#dock');if(!d)return;
   const id=curId();
@@ -2462,9 +2485,14 @@ function renderDock(){
     h='<div class="dk-next">'+esc(next)+'</div><div class="dk-seg"><button type="button" class="'+(skip?'on':'')+'" data-dk="skip">Skip this task</button><button type="button" class="'+(skip?'':'on')+'" data-dk="ok">Task is OK</button></div>';
     if(skip){
       const extra=p&&MORE_NAMES[p];
-      h+='<div class="dk-chips">'+MAIN_CHIPS.map(c=>'<button type="button" class="'+(c[0]===p?'on':'')+'" data-pick="'+esc(c[0])+'">'+(c[0]===p?'\u2713 ':'')+c[1]+'</button>').join('')
+      const VD=v5Data(),peak=k=>VD&&VD.M[k]&&VD.M[k].vals.length?VD.M[k].vals.reduce((a,x)=>Math.max(a,x[1]),0):null;
+      const chip=c=>{const k=METRIC_OF[c[0]],v=k?peak(k):null;
+        return'<button type="button" class="'+(c[0]===p?'on':'')+(k?' m-'+VD_SEV(VD,k):'')+'" data-pick="'+esc(c[0])+'"><span>'+(c[0]===p?'\u2713 ':'')+c[1]+'</span>'+(v===null?'':'<small>'+v.toFixed(1)+' cm</small>')+'</button>';};
+      h+='<div class="dk-chips">'+MAIN_CHIPS.map(chip).join('')
         +'<button type="button" class="'+(extra?'on':'')+'" data-dk="more">'+(extra?'\u2713 '+MORE_NAMES[p]:'More reasons\u2026')+'</button></div>';
       if(F.more)h+='<div class="dk-chips dk-more">'+Object.keys(MORE_NAMES).map(r=>'<button type="button" class="'+(r===p?'on':'')+'" data-pick="'+esc(r)+'">'+MORE_NAMES[r]+'</button>').join('')+'</div>';
+      const mk=METRIC_OF[p];
+      if(mk&&VD&&VD.M[mk]&&VD.M[mk].sev!=='fail'&&peak(mk)!==null)h+='<div class="dk-warn">Scan shows '+peak(mk).toFixed(1)+' cm, under the limit. Check before you send.</div>';
       if(F.editing)h+='<textarea class="tpl" id="dockCm" maxlength="500" placeholder="Type a comment">'+esc(cm)+'</textarea><button type="button" class="dk-link" data-dk="done">Done editing</button>';
       else h+='<button type="button" class="dk-cm" data-dk="edit"><span>'+esc(cm||(p?'No comment yet. Tap to add one.':'Comment fills in when you pick a reason'))+'</span><b>Edit</b></button>';
     }
@@ -2491,6 +2519,9 @@ function dockClick(e){
   else if(a==='send'){flowSend();return;}
   else if(a==='stage'){stageSkip(true);return;}
   renderDock();
+  const hit=b.dataset.pick?$('#dock .dk-chips button.on'):a==='skip'||a==='ok'?$('#dock .dk-seg button.on'):null;
+  if(hit){hit.classList.add('pop');const cm=$('#dock .dk-cm');if(cm)cm.classList.add('fresh');}
+  if(a==='more'){const m=$('#dock .dk-more');if(m)m.classList.add('fresh');}
   if(a==='edit'){const t=$('#dockCm');if(t)t.focus();}
 }
 /* ----- Gulp's skip box. Fills it and focuses Skip. Never clicks Skip. ----- */
@@ -2561,23 +2592,29 @@ window.addEventListener('focus',backOnGulp);
 document.addEventListener('visibilitychange',backOnGulp);
 /* ----- heartbeat timeline: V, H, R and AV jumping ----- */
 function laneSvg(VD){
-  const rows=[VD.M.V,VD.M.H,VD.M.R,VD.av],n=VD.n;
-  let s='<svg viewBox="0 0 100 136" preserveAspectRatio="none" style="background:rgba(0,0,0,.28)">';
+  const rows=[VD.M.V,VD.M.H,VD.M.R,VD.av],n=VD.n,G='#4ade80',Y_='#ffd60a',R_='#ff6b61';
+  let s='<svg viewBox="0 0 100 136" preserveAspectRatio="none" style="background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(0,0,0,.32))">';
   rows.forEach((m,i)=>{
     if(!m||!m.vals.length)return;
     const base=i*34+30,fail=m.lim.fail,warn=m.lim.warn;
     const top=m.vals.reduce((a,p)=>Math.max(a,p[1]),fail)*1.05;
     const X=f=>((f-.5)/n*100).toFixed(2),Y=v=>(base-v/top*27).toFixed(2);
-    const lim=(v,c)=>'<line x1="0" x2="100" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+c+'" stroke-dasharray="3 3" opacity=".55" vector-effect="non-scaling-stroke"/>';
-    s+=lim(fail,'#ee8c84')+(i===3&&warn!=null?lim(warn,'#e8c53a'):'');
-    /* one path per colour keeps 200+ frames light on a slow PC */
-    const path={'#4ade80':'','#ffd60a':'','#ff6b61':''};
+    const col=v=>v>=fail?R_:(warn!=null&&v>=warn?Y_:G);
+    const lim=(v,c)=>'<line x1="0" x2="100" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+c+'" stroke-dasharray="3 3" opacity=".5" vector-effect="non-scaling-stroke"/>';
+    /* rounded like the side charts: flat tangents, so every peak keeps its real height */
+    const seg=(a,b)=>{const c=(((a[0]+b[0])/2-.5)/n*100).toFixed(2);return'C'+c+' '+Y(a[1])+' '+c+' '+Y(b[1])+' '+X(b[0])+' '+Y(b[1]);};
+    const path={};let area='M'+X(m.vals[0][0])+' '+Y(m.vals[0][1]),worst=0;
     for(let j=1;j<m.vals.length;j++){
-      const a=m.vals[j-1],b=m.vals[j],v=Math.max(a[1],b[1]);
-      const c=v>=fail?'#ff6b61':(warn!=null&&v>=warn?'#ffd60a':'#4ade80');
-      path[c]+='M'+X(a[0])+' '+Y(a[1])+'L'+X(b[0])+' '+Y(b[1]);
+      const a=m.vals[j-1],b=m.vals[j],v=Math.max(a[1],b[1]),c=col(v);
+      worst=Math.max(worst,v);area+=seg(a,b);
+      path[c]=(path[c]||'')+'M'+X(a[0])+' '+Y(a[1])+seg(a,b);
     }
-    for(const c in path)if(path[c])s+='<path d="'+path[c]+'" fill="none" stroke="'+c+'" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+    const tint=col(worst),g='lg'+i;
+    area+='L'+X(m.vals[m.vals.length-1][0])+' '+base+'L'+X(m.vals[0][0])+' '+base+'Z';
+    s+='<defs><linearGradient id="'+g+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+(base-27)+'" x2="0" y2="'+base+'"><stop offset="0" stop-color="'+tint+'" stop-opacity=".45"/><stop offset="1" stop-color="'+tint+'" stop-opacity="0"/></linearGradient></defs>';
+    s+='<path d="'+area+'" fill="url(#'+g+')"/>'+lim(fail,'#ee8c84')+(i===3&&warn!=null?lim(warn,'#e8c53a'):'');
+    /* glow = the same line drawn wide and faint, much cheaper than a blur filter */
+    [[6,'.13'],[3.5,'.22'],[1.6,'1']].forEach(w=>{for(const c in path)s+='<path d="'+path[c]+'" fill="none" stroke="'+c+'" stroke-width="'+w[0]+'" opacity="'+w[1]+'" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';});
   });
   return s+'</svg>';
 }
