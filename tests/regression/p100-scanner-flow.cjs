@@ -29,7 +29,7 @@ async function gulp(browser, n, bad, vp) {
   });
   await p.goto('https://gulp.test/#/tasks/do/sellclumping/id/482913/queue/' + Q + '/frame/1');
   await p.addScriptTag({ content: SRC });
-  await p.waitForSelector('#dock .dk-next', { timeout: 8000 });
+  await p.waitForSelector('#dock .dk-next', { state: 'attached', timeout: 8000 });
   await p.waitForTimeout(900);
   return { ctx, p, errs };
 }

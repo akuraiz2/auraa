@@ -835,21 +835,32 @@ shadow.innerHTML=`<style>${CSS}
 /* 4.0: graph cards, tabs tucked away until asked */
 .root:not(.navopen) .panel:not([data-tier="wide"]) :is(#ctrlBar,.navx,#btnTheme,.tl>.ch,.dk-fold,.dk-steps),.root:not(.navopen) .panel.docked:not([data-tier="wide"]) .hero{display:none}
 .panel[data-tier="wide"] #btnNav{display:none}
-#btnNav svg{transition:transform .2s}.navopen #btnNav svg{transform:rotate(90deg)}
+#btnNav svg{transition:transform .2s}.navopen #btnNav{color:var(--acc-light)}
 .panel .tl{padding:0;background:none;border:0;box-shadow:none}
 .panel .lanes{padding-left:0}.panel .lanes .lane-lb{display:none}.panel .tl :is(.zones,.ticks){margin-left:0}
-.panel:not([data-tier="wide"]) .lanes,.panel:not([data-tier="wide"]) .track{height:clamp(170px,calc(100vh - 522px),500px)}
+.panel:not([data-tier="wide"]) .lanes,.panel:not([data-tier="wide"]) .track{height:clamp(200px,calc(100vh - 370px),660px)}
 .panel .lanes svg{border-radius:13px}
 .lanes{position:relative}
 .gcards{position:absolute;inset:0;display:grid;grid-template-rows:repeat(4,1fr);pointer-events:none}
-.gc{border:1px solid var(--sep);border-radius:12px;margin:1px 0;background:rgba(255,255,255,.025);min-height:0}
+.gc{border:1px solid var(--sep);border-radius:13px;margin:3px 0;background:rgba(255,255,255,.025);min-height:0}
 .gc.on{border-color:var(--acc-light);box-shadow:0 0 0 1px var(--acc-light);background:color-mix(in srgb,var(--acc-light) 10%,transparent)}
 .panel .gh{display:flex;align-items:center;gap:7px;width:100%;padding:3px 9px;font-size:11px;color:var(--mut);background:none;border:0;text-align:left;border-radius:12px 12px 0 0}
 .panel button.gh{pointer-events:auto;cursor:pointer}.panel button.gh:hover{background:rgba(255,255,255,.07)}.panel button.gh:active{transform:none}
 .gh kbd{font:700 9px ui-monospace,monospace;border:1px solid var(--bd);border-radius:4px;padding:1px 4px}
 .gh b{font-size:13.5px;color:var(--tx-strong)}.gh b.bad{color:#ff8a80}.gh q{margin-left:auto;quotes:none;font-size:10px;color:var(--acc-light)}
 .root.light .gh b.bad{color:var(--fail)}
-@media (max-height:760px){.panel:not([data-tier="wide"]) .lanes,.panel:not([data-tier="wide"]) .track{height:clamp(140px,calc(100vh - 460px),320px)}.panel .gh{padding:1px 8px;font-size:10px}.gh b{font-size:11.5px}}
+@media (max-height:760px){.panel:not([data-tier="wide"]) .lanes,.panel:not([data-tier="wide"]) .track{height:clamp(170px,calc(100vh - 345px),440px)}.panel .gh{padding:1px 8px;font-size:10px}.gh b{font-size:11.5px}}
+/* closed view = the picture he chose: bare cards, slim tiles, nothing else */
+.panel .lanes,.panel .track,.panel .lanes svg{background:none;border:0;box-shadow:none}
+.root:not(.navopen) .panel:not([data-tier="wide"]) :is(.footer,.dk-label,.strip){display:none}
+.root:not(.navopen) .panel:not([data-tier="wide"]) .ticks{height:0;min-height:0;margin:0;padding:0;overflow:visible}
+.root:not(.navopen) .panel:not([data-tier="wide"]) .ticks>span{display:none}
+.root:not(.navopen) .panel:not([data-tier="wide"]) .ticks .hread{bottom:2px;top:auto}
+.root:not(.navopen) .panel:not([data-tier="wide"]) .dk-chips button.dk-m{display:flex;align-items:baseline;gap:5px;min-height:0;padding:6px 9px}
+.root:not(.navopen) .panel:not([data-tier="wide"]) .dk-chips button.dk-m :is(u,s,em,small,i:not(:first-child)){display:none}
+.root:not(.navopen) .panel:not([data-tier="wide"]) .dk-m b{font-size:14px;margin-left:auto}
+.root .panel:not([data-tier="wide"]) .card.tl{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+.root:not(.navopen) .panel:not([data-tier="wide"]) :is(.dk-label,.dk-next.tip){display:none!important}
 @media (prefers-reduced-motion:reduce){.orb,.orb-prog,.orb-prog i,.bs-fill,.panel{transition:none!important;animation:none!important}}
 /* L: the light skin — one class re-maps the variables; the rules below
    cover every dark surface v5.4 renders (v5.5-only surfaces dropped) */
@@ -959,7 +970,7 @@ shadow.innerHTML=`<style>${CSS}
 <button data-profile="sc3">SC3</button>
 <button data-profile="urban">Urban</button>
 </div>
-<button class="ib" id="btnNav" title="Show tabs and options" aria-label="Show tabs and options">${ic('chevron',15)}</button>
+<button class="ib" id="btnNav" title="Show tabs and options" aria-label="Show tabs and options">${ic('sliders',15)}</button>
 <button class="ib" id="btnTheme" title="Light / dark skin" aria-label="Toggle light skin">${ic('sun',14)}</button>
 <button class="ib min-btn" id="btnMin" title="Minimize" aria-label="Minimize the panel">${ic('min',15)}</button>
 <button class="ib" id="btnHide" title="Hide">${ic('x',14)}</button>
@@ -2636,7 +2647,7 @@ function renderDock(){
   }else{
     const p=pickNow(),skip=!!p,cm=flowComment();
     const next=F.msg?F.msg:F.sent?(skip?'Sent. Now log it in Aura, send the form, then come back':'Sent. Now log it in Aura and send the form'):(skip?'Tap the reason again if the task is OK':'Pick a skip reason, or send it as OK');
-    h=stepsHtml(skip)+'<div class="dk-next">'+esc(next)+'</div><div class="dk-label">Lidar shift \u00b7 tap to skip</div>';
+    h=stepsHtml(skip)+'<div class="dk-next'+(F.msg||F.sent?'':' tip')+'">'+esc(next)+'</div><div class="dk-label">Lidar shift \u00b7 tap to skip</div>';
     {
       const extra=p&&MORE_NAMES[p];
       const VD=v5Data(),peak=k=>VD&&VD.M[k]&&VD.M[k].vals.length?VD.M[k].vals.reduce((a,x)=>Math.max(a,x[1]),0):null;
