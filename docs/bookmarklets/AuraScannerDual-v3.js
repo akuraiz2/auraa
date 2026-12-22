@@ -25,12 +25,12 @@ const TD_EM4={
 const TD_UAV={
   tplV_uav:'lidar constantly shifting vertically over 30cm frame ({r}).',
   tplH_uav:'lidar shifting horizontally over 25cm (frame {r}).',
-  tplR_uav:'lidar rolling over 1.5° (frame {r}).'
+  tplR_uav:'lidar rolling over 15 cm (frame {r}).'
 };
 const TD_UEM4={
   tplV_uem4:'lidar constantly shifting vertically over 30cm frame ({r}).',
   tplH_uem4:'lidar shifting horizontally over 25cm (frame {r}).',
-  tplR_uem4:'lidar rolling over 1.5° (frame {r}).'
+  tplR_uem4:'lidar rolling over 15 cm (frame {r}).'
 };
 const TD=Object.assign({},TD_AV,TD_EM4,TD_UAV,TD_UEM4);
 /* PM frame-count rules — which frame counts make a task skippable, per
@@ -51,14 +51,14 @@ const OLD_FRAME_RULES=[
   {match:'full_scene_urban_3d_v4',queue:'full_scene_urban_labeling_v4__full_scene_urban_3d_v4@0.0.1',normal:200,min:196}
 ];
 const S=Object.assign({
-  cfgv:3,width:420,panelScale:100,activeTab:'main',wideAt:620,edgeAt:860,
+  cfgv:4,autoSkipBox:true,reasonCm:{},showReasons:false,width:420,panelScale:100,activeTab:'main',wideAt:620,edgeAt:860,
   profile:'sc3',mode:'em4',pref:'em4',autoCopy2:false,
-  urbanVw:13,urbanVf:30,urbanHf:25,urbanRf:1.5,urbanAVw:5,urbanAVf:15,
+  urbanVw:13,urbanVf:30,urbanHf:25,urbanRfCm:15,urbanAVw:2.5,urbanAVf:15,
   frameRules:JSON.parse(JSON.stringify(DEF_FRAME_RULES)),skipLog:[],
-  skipReason:'Under frames',autoTrack:false,
+  skipReason:'Under frames',autoTrack:false,light:false,
   min:false,taskId:null,taskType:null,frame:1,totalFrames:100,taskData:null,tele:null
 },TD);
-const PERSIST_KEYS=['cfgv','width','panelScale','activeTab','wideAt','edgeAt','profile','mode','pref','autoCopy2','urbanVw','urbanVf','urbanHf','urbanRf','urbanAVw','urbanAVf','frameRules','skipLog','skipReason','autoTrack','tplV_av','tplH_av','tplR_av','tplV_em4','tplH_em4','tplR_em4','tplV_uav','tplH_uav','tplR_uav','tplV_uem4','tplH_uem4','tplR_uem4'];
+const PERSIST_KEYS=['cfgv','width','panelScale','activeTab','wideAt','edgeAt','profile','mode','pref','autoCopy2','urbanVw','urbanVf','urbanHf','urbanRfCm','autoSkipBox','reasonCm','showReasons','urbanAVw','urbanAVf','frameRules','skipLog','skipReason','autoTrack','light','tplV_av','tplH_av','tplR_av','tplV_em4','tplH_em4','tplR_em4','tplV_uav','tplH_uav','tplR_uav','tplV_uem4','tplH_uem4','tplR_uem4'];
 try{
   const cf=JSON.parse(localStorage.getItem('aura_scanner_cfg')||'null');
   if(cf){
@@ -66,7 +66,9 @@ try{
     /* v5.0 saved its proposal limits (5/2/5) into the config on every change —
        one-time migration so they cannot override the calibrated defaults.
        Everything else you set (templates, width, profile, auto-copy) stays.  */
-    if(cf.cfgv!==3){S.urbanVw=13;S.urbanVf=30;S.urbanHf=25;S.urbanRf=1.5;S.urbanAVw=5;S.urbanAVf=15;}
+    if(!(cf.cfgv>=3)){S.urbanVw=13;S.urbanVf=30;S.urbanHf=25;S.urbanAVw=2.5;S.urbanAVf=15;}
+    if(!(cf.cfgv>=4)){S.urbanRfCm=15;S.urbanAVw=2.5;['tplR_uav','tplR_uem4'].forEach(k=>{S[k]=String(S[k]).replace('over 1.5\u00b0','over 15 cm').replace('over 1.5°','over 15 cm');});}
+    S.cfgv=4;
     /* v5.3 rules carried two fields; v5.4 has the one queue string. A rule
        still on a shipped default becomes the matching new default (full queue
        name), whatever else is in the list; anything edited keeps the field
@@ -113,9 +115,9 @@ function LIMS(){
   return{
     V:{warn:u?+S.urbanVw||13:6,fail:u?+S.urbanVf||30:30,unit:'cm'},
     H:{warn:null,fail:u?+S.urbanHf||25:25,unit:'cm'},
-    R:{warn:null,fail:u?+S.urbanRf||1.5:8.6,unit:'°'},
+    R:{warn:null,fail:u?(+S.urbanRfCm||15)*8.6/15:8.6,unit:'°'},
     S:{warn:null,fail:u?+S.urbanHf||25:25,unit:'cm'},
-    AV:{warn:u?+S.urbanAVw||5:6,fail:u?+S.urbanAVf||15:30,unit:'cm'}
+    AV:{warn:u?+S.urbanAVw||2.5:2.5,fail:u?+S.urbanAVf||15:30,unit:'cm'}
   };
 }
 const SCALE=()=>S.profile==='urban'?1:EM4_SCALE;
@@ -167,6 +169,8 @@ const P={
   copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   pen:'<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
   radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  min:'<path d="M4.5 12h15"/>',
   swap:'<path d="M17 3l4 4-4 4"/><path d="M21 7H7"/><path d="M7 21l-4-4 4-4"/><path d="M3 17h14"/>',fold:'<rect width="13" height="13" x="3" y="3" rx="3.5"/><rect x="16.5" y="16.5" width="4.5" height="4.5" rx="1.5" fill="currentColor" stroke="none"/>',grip:'<path d="m13 21 8-8"/><path d="m18 21 3-3"/>',plus:'<path d="M5 12h14"/><path d="M12 5v14"/>'
 };
 const ic=(n,s)=>'<svg width="'+(s||16)+'" height="'+(s||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||'')+'</svg>';
@@ -278,9 +282,9 @@ svg{flex:none}
 .tab-pane[data-pane="settings"].a{display:flex;flex-direction:column;gap:8px;padding:10px 13px}
 /* the wide/edge grid columns can round up to 1px wider than the body — the
    cells are minmax(0,...) and never bleed on purpose, so clip the rounding */
-#teleRes{display:grid;gap:8px;padding:10px 13px;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "reasons" "timeline"}
+#teleRes{display:grid;gap:8px;padding:10px 13px;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "timeline" "reasons"}
 .hero{grid-area:hero}.reasons{grid-area:reasons}.tl{grid-area:timeline}.graphs{grid-area:graphs}
-.panel[data-tier="wide"] #teleRes,.panel[data-tier="edge"] #teleRes{grid-template-columns:minmax(380px,42%) minmax(0,1fr);grid-template-areas:"hero graphs" "reasons graphs" "timeline timeline"}
+.panel[data-tier="wide"] #teleRes,.panel[data-tier="edge"] #teleRes{grid-template-columns:minmax(380px,42%) minmax(0,1fr);grid-template-areas:"hero graphs" "timeline graphs" "reasons graphs"}
 .panel[data-tier="wide"] .graphs,.panel[data-tier="edge"] .graphs{animation:gin .4s cubic-bezier(.2,.9,.3,1) both}
 /* each card is its own layout + paint root: resizing the panel (or anything
    happening on the page underneath) cannot cascade a relayout card-to-card */
@@ -364,7 +368,7 @@ svg{flex:none}
 /* zone chips left the header: they wrap on their own compact line under the
    axis, so the header can never overflow at small widths                 */
 .zchip{font:600 9.5px/1 "Geist Mono","JetBrains Mono",ui-monospace,monospace;padding:2px 5px;border-radius:5px;color:#ee8c84;background:rgba(228,96,88,.14);border:1px solid rgba(238,140,132,.3);white-space:nowrap}
-.tzone{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0 0 16px;min-width:0}
+.tsel{display:flex;align-items:center;gap:8px;margin:6px 0 0 16px;min-width:0;flex-wrap:wrap}
 .selinfo{font:600 9.5px/1 "Geist Mono","JetBrains Mono",ui-monospace,monospace;color:#e8c9a8;white-space:nowrap}
 .legend{display:flex;align-items:center;gap:4px;font-size:10px;color:rgba(235,235,245,.7);white-space:nowrap;flex:none}
 .legend i{width:7px;height:7px;border-radius:2px;display:inline-block;margin-left:5px}
@@ -414,7 +418,7 @@ svg{flex:none}
 /* frames with no value at the start of a series (sideways starts where the AV
    path can be followed) are marked instead of left looking empty */
 .nodata{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border-right:1px dashed rgba(255,255,255,.14);background:repeating-linear-gradient(135deg,rgba(255,255,255,.028) 0 4px,transparent 4px 9px);font:600 8.5px/1 "Geist Mono","JetBrains Mono",ui-monospace,monospace;letter-spacing:.04em;color:rgba(235,235,245,.62);text-shadow:0 0 3px rgba(20,20,22,1),0 0 3px rgba(20,20,22,1),0 0 6px rgba(20,20,22,.9);pointer-events:none}
-.zlist{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+
 .zl{font:600 9.5px/1 "Geist Mono","JetBrains Mono",ui-monospace,monospace;padding:4px 7px;border-radius:6px;color:#ee8c84;background:rgba(228,96,88,.12);border:1px solid rgba(238,140,132,.28);white-space:nowrap;cursor:pointer}
 .zl:hover{filter:brightness(1.45)}
 .zl-ok{color:#5ecb84;border-color:rgba(94,203,132,.3);background:rgba(94,203,132,.1);cursor:default}
@@ -470,7 +474,7 @@ svg{flex:none}
 .open-g{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;padding:0 13px;border-radius:13px;font-weight:600;font-size:12.5px;color:rgba(255,255,255,.9);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);white-space:nowrap}
 .open-g:hover{background:rgba(255,255,255,.12)}
 .open-g svg:last-child{color:rgba(235,235,245,.6)}
-.big-scan{flex:1;border-radius:13px;padding:11px;font-weight:700;font-size:14px;display:flex;gap:9px;align-items:center;justify-content:center;color:#20201f;background:linear-gradient(135deg,#E8CDB2,#C9A27E);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,opacity .2s}
+.big-scan{position:relative;overflow:hidden;flex:1;border-radius:13px;padding:11px;font-weight:700;font-size:14px;display:flex;gap:9px;align-items:center;justify-content:center;color:#20201f;background:linear-gradient(135deg,#E8CDB2,#C9A27E);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,opacity .2s}
 .big-scan:active{transform:scale(.97)}
 .big-scan:disabled{opacity:.8;cursor:default;transform:none}
 .big-scan svg,.big-scan span{position:relative}
@@ -497,26 +501,32 @@ svg{flex:none}
 .sk{border-radius:17px;background:linear-gradient(100deg,rgba(255,255,255,.04) 30%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.04) 70%);background-size:200% 100%;animation:shim 1.3s linear infinite;margin-bottom:10px}
 .sk:last-child{margin-bottom:0}
 /* the minimized FAB is solid too — nothing in the panel blurs anything */
-.orb{display:none;position:relative;width:52px;height:52px;border-radius:50%;place-items:center;cursor:pointer;background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.08) 100%),rgba(24,24,28,.96);border:1px solid rgba(255,215,0,.3);box-shadow:0 8px 24px rgba(0,0,0,.25),0 0 0 .5px rgba(60,60,67,.1),inset 0 .5px 0 rgba(255,255,255,.55);touch-action:none;transition:transform .2s cubic-bezier(.3,1.4,.5,1);pointer-events:auto;overflow:hidden}
-.orb:hover{transform:scale(1.08)}
-.orb:active{transform:scale(.92) rotate(180deg)}
-.orb svg{position:relative;z-index:2;color:#ff9f0a}
-.orb.em4 svg{color:#64D2FF}
-.orb.ring-pass{box-shadow:0 0 0 3px var(--ok),0 8px 24px rgba(48,209,88,.3)}
-.orb.ring-warn{box-shadow:0 0 0 3px var(--warn),0 8px 24px rgba(255,214,10,.3)}
-.orb.ring-fail{box-shadow:0 0 0 3px var(--fail),0 8px 24px rgba(255,69,58,.4)}
-.orb-badge{position:absolute;bottom:-2px;right:-2px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--fail);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;z-index:3}
-.orb-badge.warn{background:var(--warn);color:#000}
-.orb-orbit{position:absolute;width:42px;height:42px;border-radius:50%;border:2px solid transparent;z-index:1;pointer-events:none}
-.orb-orbit.o1{border-top-color:#ffd700;border-bottom-color:#ffd700;animation:o1 2.5s linear infinite;filter:drop-shadow(0 0 3px rgba(255,215,0,.85))}
-.orb-orbit.o2{border-left-color:#ff9f0a;border-right-color:#ff9f0a;animation:o2 3.5s linear infinite;filter:drop-shadow(0 0 3px rgba(255,159,10,.85))}
-.orb.em4 .orb-orbit.o1{border-top-color:#A6E0FF;border-bottom-color:#A6E0FF;filter:drop-shadow(0 0 3px rgba(100,210,255,.85))}
-.orb.em4 .orb-orbit.o2{border-left-color:#64D2FF;border-right-color:#64D2FF;filter:drop-shadow(0 0 3px rgba(100,210,255,.85))}
-.orb-dot{position:absolute;top:0;left:0;width:11px;height:11px;border-radius:50%;z-index:3;display:none}
+.orb{--f-ok:#5ecb84;--f-warn:#e8c53a;--f-fail:#ee8c84;--oring:var(--acc-line);display:none;position:relative;align-items:center;gap:9px;height:46px;padding:0 15px 0 13px;border-radius:23px;border:1.5px solid var(--oring);background:rgba(22,22,26,.96);color:var(--tx);box-shadow:0 12px 32px -10px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.22);cursor:pointer;pointer-events:auto;touch-action:none;user-select:none;white-space:nowrap;max-width:calc(100vw - 16px);opacity:0;transform:scale(.72);transition:transform .26s cubic-bezier(.2,1.1,.3,1),opacity .16s ease,border-color .2s ease}
+.orb.on{opacity:1;transform:none}
+.orb.on:hover{transform:translateY(-1px)}
+.orb.on:active{transform:scale(.97)}
+.orb:focus-visible{outline:2px solid var(--em4);outline-offset:3px}
+.orb.ring-pass{--oring:var(--f-ok)}
+.orb.ring-warn{--oring:var(--f-warn)}
+.orb.ring-fail{--oring:var(--f-fail)}
+.orb-glyph{display:grid;place-items:center;width:24px;height:24px;color:var(--acc);flex:none}
+.orb-glyph svg{display:block}
+.orb.em4 .orb-glyph{color:var(--em4)}
+.orb-info{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
+.oi-s,.oi-a{font:800 10.5px/1 "Geist","Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);flex:none}
+.oi-s.pass{color:var(--f-ok)}
+.oi-s.warn{color:var(--f-warn)}
+.oi-s.fail{color:var(--f-fail)}
+.oi-a{color:var(--f-warn)}
+.oi-sep{width:1px;height:12px;background:var(--sep);flex:none}
+.oi-v{font:700 13px/1 "Geist Mono","JetBrains Mono",ui-monospace,monospace;color:var(--tx-strong);letter-spacing:-.01em;flex:none}
+.oi-c{font:600 11px/1 "Geist Mono","JetBrains Mono",ui-monospace,monospace;color:var(--mut);flex:none}
+.orb-prog{position:absolute;left:15px;right:15px;bottom:5px;height:2px;border-radius:1px;background:rgba(255,255,255,.1);overflow:hidden;opacity:0;transition:opacity .2s ease;pointer-events:none}
+.orb.scanning .orb-prog{opacity:1}
+.orb-prog i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left center;transform:scaleX(0);transition:transform .24s linear}
+.orb-dot{position:absolute;top:6px;left:30px;width:7px;height:7px;border-radius:50%;display:none;border:1.5px solid #16161a}
 .orb-dot.ready,.orb-dot.unsure{display:block;background:var(--warn)}
 .orb-dot.sent{display:block;background:var(--ok)}
-@keyframes o1{to{transform:rotateX(60deg) rotateY(20deg) rotateZ(360deg)}}
-@keyframes o2{to{transform:rotateX(60deg) rotateY(-40deg) rotateZ(360deg)}}
 
 /* ---------- PM frame alert: under-count task = skip with this comment ---------- */
 .falert{grid-area:falert;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(238,110,102,.10);border:1px solid rgba(238,140,132,.35)}
@@ -534,7 +544,6 @@ svg{flex:none}
 .fr-chip.on{color:#e8c9a8;background:rgba(201,162,126,.16);border-color:rgba(232,201,168,.5)}
 .fr-chip.on i{font-style:normal;font-weight:700;margin-right:3px}
 /* the orb keeps a pulsing "!" while minimized on an under-frame task */
-.orb-badge.alert{animation:ping 1s infinite;font-weight:800}
 /* wrong modality: the red panel edge plus the hazard bar that spans the
    whole panel top — sweeping stripes via a compositor-only transform, so
    the animation never paints                                             */
@@ -606,9 +615,200 @@ const $=s=>shadow.querySelector(s);
 const $$=(s,r)=>[...(r||shadow).querySelectorAll(s)];
 const sl=(id,label,min,max,step,val,u)=>`<div class="sec"><div class="lb"><span>${label}</span></div><div class="rng-wrap"><input type="range" class="rng" id="r-${id}" min="${min}" max="${max}" step="${step}" value="${val}"><span class="rng-val" id="v-${id}">${val} ${u}</span></div></div>`;
 
-shadow.innerHTML=`<style>${CSS}</style>
+shadow.innerHTML=`<style>${CSS}
+/* ===== 3.0.1 ===== */
+.root{--acc-line:rgba(201,162,126,.45)}
+/* F: the frame heat strip — one 8px row + its range label, each on its own line */
+.heat{position:relative;margin:2px 0 0 16px}
+.heat-in{position:relative;height:8px;border-radius:2px;overflow:hidden}
+.heat i{position:absolute;top:0;bottom:0;width:.6%;border-radius:1px}
+.heat i.ok{background:rgba(94,203,132,.55)}
+.heat i.w{background:#e8c53a}
+.heat i.f{background:#ee8c84;box-shadow:0 0 5px rgba(238,140,132,.55)}
+.heat-in.has-hits i{width:1.2%}
+.heat-lab{display:flex;justify-content:space-between;font:600 9px/1 "Geist Mono","JetBrains Mono",ui-monospace,monospace;color:rgba(235,235,245,.5);margin-top:4px}
+.heat-lab b{font-weight:700;color:rgba(240,95,85,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%;margin:0 auto}
+/* G: zone rows never wrap — one line; the rest scrolls behind two chevrons */
+.zwrap{display:flex;align-items:center;gap:6px;min-width:0}
+.zwrap.tzone{margin:6px 0 0 16px}
+.zwrap.zlist{margin-top:8px}
+.zrow{display:flex;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-behavior:smooth;overscroll-behavior-x:contain;padding:1px 0}
+.zrow::-webkit-scrollbar{display:none}
+.zwrap.tzone .zrow{gap:4px}
+.zwrap.zlist .zrow{gap:5px}
+.zwrap.r .zrow{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}
+.zwrap.l .zrow{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 100%)}
+.zwrap.l.r .zrow{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%)}
+.znav{display:none;flex:none;align-items:center;gap:2px}
+.zwrap.ovf .znav{display:flex}
+.znav button{width:20px;height:22px;display:grid;place-items:center;border-radius:6px;background:var(--el);color:var(--mut);padding:0}
+.znav button:hover{background:var(--el2);color:var(--tx-strong)}
+.znav button svg{display:block}
+.znav button[data-znav="-1"] svg{transform:rotate(90deg)}
+.znav button[data-znav="1"] svg{transform:rotate(-90deg)}
+/* a chevron with nothing more to show dims instead of disappearing */
+.zwrap:not(.l) .znav button[data-znav="-1"]{opacity:.35;pointer-events:none}
+.zwrap:not(.r) .znav button[data-znav="1"]{opacity:.35;pointer-events:none}
+/* C: the scan button is the progress bar — one scaleX per tick, eased by CSS */
+.bs-pct{min-width:3.4em;text-align:left;opacity:.72;font-variant-numeric:tabular-nums}
+.bs-pct:empty{display:none}
+.bs-track{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(32,32,31,.16);pointer-events:none}
+.bs-fill{position:absolute;left:0;top:0;bottom:0;width:100%;background:#20201f;transform-origin:left center;transform:scaleX(0);transition:transform .24s linear}
+/* E: fold in / out between the panel and its bubble — transforms + opacity only,
+   anchored where the bubble sits (the panel's top-left corner) */
+.panel.fold,.panel.unfold{transform-origin:26px 23px}
+.panel.fold{transform:scale(.12);opacity:0;pointer-events:none;transition:transform .22s cubic-bezier(.4,0,1,1),opacity .17s ease-in}
+.panel.unfold{animation:unfold .34s cubic-bezier(.16,1,.3,1) both}
+@keyframes unfold{from{transform:scale(.12);opacity:0}to{transform:scale(1);opacity:1}}
+/* while the panel grows back, the bubble leaves the flow so it cannot
+   drop below the panel — it fades out over the corner it came from   */
+.orb.away{position:absolute;left:0;top:0;z-index:2}
+/* ===== 3.1 workflow bar ===== */
+.lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:136px}
+.lanes{padding-left:24px}.zones,.ticks,.heat{margin-left:24px}.lane-lb{left:1px}
+#dock{flex:0 0 auto;max-height:60vh;overflow-y:auto;padding:10px 13px;border-top:1px solid var(--sep);background:rgba(0,0,0,.18);scrollbar-width:thin}
+.body{flex:1 1 auto;min-height:110px}
+.panel.docked .strip button,.panel.docked .falert{display:none}
+.panel.docked .open-g svg:last-child{display:none}
+.panel.docked .big-scan{padding:7px;font-size:12px;background:var(--el);color:var(--tx-strong);box-shadow:none}
+.panel.docked .bs-fill{background:var(--acc-light)}
+.panel.docked .spin{border-color:var(--acc-light);border-right-color:transparent}
+.dk-next{font-size:12.5px;font-weight:700;color:var(--acc-light);margin-bottom:8px}
+.panel .dk-seg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--el);margin-bottom:8px}
+.panel .dk-seg button{flex:1;padding:6px;border-radius:7px;font-size:11.5px;font-weight:600;color:var(--mut)}
+.panel .dk-seg button.on{background:var(--el2);color:var(--tx-strong)}
+.dk-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.panel .dk-chips button{min-height:34px;padding:3px 4px;border-radius:9px;font-size:11.5px;font-weight:600;line-height:1.25;border:1px solid var(--sep);background:var(--el)}
+.panel .dk-chips button.on{background:rgba(201,162,126,.24);border-color:var(--acc-light)}
+.panel .dk-cm{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 10px;border-radius:9px;border:1px solid var(--sep);background:var(--el);font-size:11.5px;margin-bottom:8px}
+.dk-cm span{flex:1;min-width:0;max-height:3em;overflow:hidden}.dk-cm b{color:var(--acc-light);white-space:nowrap}
+.panel .dk-go{display:block;width:100%;padding:12px;border-radius:12px;font-weight:700;font-size:14px;color:#20201f;background:linear-gradient(135deg,#E8CDB2,#C9A27E)}
+.panel .dk-go.off,.panel .dk-go.again{background:var(--el);color:var(--mut)}
+.panel .dk-go.again{color:var(--tx-strong)}
+.panel .dk-link{display:block;width:100%;text-align:center;font-size:11.5px;color:var(--mut);padding:7px 0 1px;text-decoration:underline}
+.panel .dk-sw{display:block;width:100%;text-align:center;font-size:10.5px;color:var(--mut);padding:7px 0 0}
+.dk-done{padding:12px;border-radius:11px;border:1px solid rgba(48,209,88,.5);background:rgba(48,209,88,.10);font-size:12px;line-height:1.6}
+.dk-done b{display:block;font-size:14px;color:var(--ok)}
+.panel .dk-fold{display:block;width:100%;padding:9px;border-radius:12px;border:1px solid var(--sep);background:var(--el);font-size:11.5px;font-weight:600;color:var(--mut)}
+.panel.docked{max-height:calc(100vh - 32px)}
+.panel.docked .strip{display:none}
+.panel.docked .hd{padding:8px 13px 7px}
+.panel.docked #teleRes{padding-top:7px;padding-bottom:7px;gap:6px}
+.panel.docked .hero{padding:5px 10px}.panel.docked .donut{width:46px;height:46px}.panel.docked .big{font-size:19px}
+.panel.docked .footer{padding-bottom:8px}
+.panel.docked .tl{padding:8px 12px}
+@media (max-height:860px){
+  .lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:104px}
+  .panel.docked .tl .zwrap{display:none}.panel.docked .tl .ch{margin-bottom:2px}
+  #dock{padding:7px 13px}.dk-next{margin-bottom:4px}.panel .dk-seg,.dk-chips,.panel .dk-cm{margin-bottom:5px}
+  .panel .dk-chips button{min-height:28px}.panel .dk-go{padding:9px}.panel .dk-cm{padding:6px 10px}.dk-cm span{max-height:1.5em;white-space:nowrap;text-overflow:ellipsis}
+}
+@media (max-height:720px){
+  .panel.docked .hero{display:none}
+  .panel.docked .ctrl{margin-bottom:0}.panel.docked .hd{padding:5px 13px}
+  .panel.docked .footer{display:none}
+  .panel.docked .tl .heat{display:none}
+}
+@media (prefers-reduced-motion:reduce){.orb,.orb-prog,.orb-prog i,.bs-fill,.panel{transition:none!important;animation:none!important}}
+/* L: the light skin — one class re-maps the variables; the rules below
+   cover every dark surface v5.4 renders (v5.5-only surfaces dropped) */
+.root.light{
+  --tx:rgba(20,20,22,.88);--tx-strong:rgba(0,0,0,.95);--mut:rgba(60,60,67,.60);
+  --el:rgba(116,116,128,.14);--el2:rgba(116,116,128,.26);--sep:rgba(0,0,0,.10);--bd:rgba(0,0,0,.16);
+  --acc:#A97F54;--acc-light:#B8946E;--ok:#248A3D;--warn:#C99400;--fail:#D70015;--em4:#0071A4;
+  --acc-line:rgba(169,127,84,.55);
+}
+.root.light .ab.done{color:#248A3D;border-color:rgba(36,138,61,.5)}
+.root.light .ab{background:rgba(0,0,0,.045);border-color:rgba(0,0,0,.1);color:rgba(0,0,0,.88)}
+.root.light .acc-hd{color:rgba(0,0,0,.88)}
+.root.light .acc{background:rgba(255,255,255,.75);border-color:rgba(0,0,0,.09)}
+.root.light .aim.fb{color:#C99400;border-color:rgba(201,148,0,.35);background:rgba(201,148,0,.08)}
+.root.light .aim.flag{color:#D70015;border-color:rgba(215,0,21,.35);background:rgba(215,0,21,.08)}
+.root.light .aim.sel{color:#7a5a35;border-color:rgba(169,127,84,.5);background:rgba(169,127,84,.12)}
+.root.light .aim{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.12);color:rgba(0,0,0,.8)}
+.root.light .big{color:#111}
+.root.light .brand{color:#fff}
+.root.light .card{background:rgba(255,255,255,.75);border-color:rgba(0,0,0,.09)}
+.root.light .cmt{color:rgba(60,60,67,.8)}
+.root.light .cpall,.root.light .fillbx{color:rgba(0,0,0,.88);background:rgba(0,0,0,.06)}
+.root.light .cread{background:rgba(255,255,255,.97);color:#111}
+.root.light .donut b{color:#111}
+.root.light .donut circle:first-child{stroke:rgba(0,0,0,.10)}
+.root.light .donut small{color:rgba(60,60,67,.75)}
+.root.light .empty .ring{background:rgba(116,116,128,.14);border-color:rgba(0,0,0,.1);color:#A97F54}
+.root.light .empty{color:rgba(60,60,67,.8)}
+.root.light .falert .fa-bd b{color:#D70015}
+.root.light .falert .fa-bd small{color:rgba(60,60,67,.7)}
+.root.light .falert .fa-cmt{background:rgba(0,0,0,.05);border-color:rgba(215,0,21,.2);color:rgba(0,0,0,.88)}
+.root.light .falert{background:rgba(215,0,21,.07);border-color:rgba(215,0,21,.3)}
+.root.light .fr-chip.on{color:#7a5a35;background:rgba(169,127,84,.14);border-color:rgba(169,127,84,.5)}
+.root.light .fr-chip{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.12);color:rgba(0,0,0,.85)}
+.root.light .gi .gh b{color:rgba(60,60,67,.8)}
+.root.light .gi .gh em{color:#111}
+.root.light .gi{background:rgba(0,0,0,.045)}
+.root.light .haz-txt{color:#8f1218}
+.root.light .hazbar{background:#fbe3df;border-bottom-color:rgba(215,0,21,.4)}
+.root.light .hero.ok{border-color:rgba(36,138,61,.3);background:linear-gradient(180deg,rgba(36,138,61,.08),rgba(36,138,61,.02))}
+.root.light .hero.warn{border-color:rgba(201,148,0,.32);background:linear-gradient(180deg,rgba(201,148,0,.08),rgba(201,148,0,.02))}
+.root.light .hero{border-color:rgba(215,0,21,.25);background:linear-gradient(180deg,rgba(215,0,21,.07),rgba(215,0,21,.02))}
+.root.light .hint{color:rgba(60,60,67,.7)}
+.root.light .hread{background:rgba(255,255,255,.97);border-color:rgba(169,127,84,.5);color:#111}
+.root.light .h{color:rgba(60,60,67,.7)}
+.root.light .ib:hover{background:rgba(0,0,0,.07);color:rgba(0,0,0,.9)}
+.root.light .ib{color:rgba(60,60,67,.6)}
+.root.light .l1 b{color:rgba(0,0,0,.9)}
+.root.light .lb,.root.light .frr-h b{color:#111}
+.root.light .legend{color:rgba(60,60,67,.75)}
+.root.light .mv-box p{color:rgba(60,60,67,.8)}
+.root.light .mv-box small{color:rgba(88,42,38,.7)}
+.root.light .mv-box>b{color:#b3261e}
+.root.light .panel{background:rgba(252,252,253,.96);box-shadow:0 24px 60px -18px rgba(0,0,0,.25),0 10px 24px -8px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.7)}
+.root.light .pr-h b{color:#111}
+.root.light .pr-r{color:rgba(60,60,67,.8)}
+.root.light .prof-seg button.a{color:#111;background:rgba(255,255,255,.85)}
+.root.light .prof-seg button:hover{color:#111}
+.root.light .prof-seg button{color:rgba(60,60,67,.7)}
+.root.light .prof-seg{background:rgba(116,116,128,.16)}
+.root.light .pr{background:rgba(0,0,0,.045)}
+.root.light .rfoot b{color:rgba(0,0,0,.85)}
+.root.light .rfoot{color:rgba(60,60,67,.75);border-top-color:rgba(0,0,0,.14)}
+.root.light .rl.fail .stt{color:#D70015}
+.root.light .rl.fail{border-color:rgba(215,0,21,.3);background:rgba(215,0,21,.05)}
+.root.light .rl.warn .stt{color:#C99400}
+.root.light .rl.warn{border-color:rgba(201,148,0,.3);background:rgba(201,148,0,.05)}
+.root.light .rl{background:rgba(255,255,255,.6);border-color:rgba(0,0,0,.07)}
+.root.light .sensor.em4 button.a{color:#0e1512}
+.root.light .si b{color:#111}
+.root.light .si small{color:rgba(60,60,67,.72)}
+.root.light .sk{background:linear-gradient(100deg,rgba(0,0,0,.05) 30%,rgba(0,0,0,.10) 50%,rgba(0,0,0,.05) 70%);background-size:200% 100%}
+.root.light .snum,.root.light .nmb{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.14);color:#111}
+.root.light .strip .ico{color:#7a5a35}
+.root.light .strip{background:rgba(169,127,84,.10);border-color:rgba(169,127,84,.35);color:#7a5a35}
+.root.light .stt{color:rgba(60,60,67,.8)}
+.root.light .sw.on{color:#248A3D;border-color:rgba(36,138,61,.5)}
+.root.light .sw{color:rgba(0,0,0,.85);background:rgba(0,0,0,.045);border-color:rgba(0,0,0,.12)}
+.root.light .tab,.root.light .sensor button,.root.light .seg button{color:rgba(60,60,67,.7)}
+.root.light .tab.a,.root.light .sensor button.a,.root.light .seg button.a{color:#111;background:rgba(255,255,255,.85)}
+.root.light .tabs,.root.light .sensor,.root.light .seg{background:rgba(116,116,128,.16)}
+.root.light .tag.ok{color:#248A3D}
+.root.light .tag.warn{color:#C99400}
+.root.light .tag{color:#D70015}
+.root.light .thrl{background:rgba(255,255,255,.94)}
+.root.light .ticks{color:rgba(60,60,67,.75)}
+.root.light .toast{background:rgba(252,252,253,.97);color:#111;border-color:rgba(0,0,0,.14);box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.root.light .ttl b{color:#111}
+.root.light .ttl small.offmod{color:#D70015}
+.root.light .ttl small{color:rgba(60,60,67,.7)}
+.root.light .txt{background:rgba(255,255,255,.8);color:#111;border-color:rgba(0,0,0,.16)}
+.root.light .vc{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.12);color:rgba(0,0,0,.85)}
+.root.light .vs u{color:#8a6a45}
+.root.light .vs{color:rgba(60,60,67,.8)}
+.root.light .orb{background:rgba(252,252,253,.97);box-shadow:0 12px 32px -10px rgba(0,0,0,.26),0 2px 6px rgba(0,0,0,.12);--f-ok:#248A3D;--f-warn:#C99400;--f-fail:#D70015}
+.root.light .orb-prog{background:rgba(0,0,0,.08)}
+.root.light .orb-dot{border-color:#fcfcfd}
+</style>
 <div class="root">
-<div class="orb" id="orb" title="Open Aura Scanner"><div class="orb-orbit o1"></div><div class="orb-orbit o2"></div>${ic('aura',22)}<span class="orb-dot" id="orbDot"></span><span class="orb-badge" id="orbBadge" style="display:none">0</span></div>
+<div class="orb" id="orb" role="button" tabindex="0" aria-label="Open Aura Scanner" title="Open Aura Scanner"><span class="orb-glyph">${ic('aura',18)}</span><span class="orb-info" id="orbInfo"><b class="oi-s">Aura Scanner</b></span><span class="orb-dot" id="orbDot"></span><span class="orb-prog"><i id="orbFill"></i></span></div>
 <section class="panel" id="panel">
 <div class="hazbar" id="hazBar"><div class="haz-move"></div><span class="haz-txt">${ic('alert',12)}NOT A SELLCLUMPING TASK · SKIP FLOW OFF</span></div>
 <header class="hd" id="hd">
@@ -618,7 +818,8 @@ shadow.innerHTML=`<style>${CSS}</style>
 <button data-profile="sc3">SC3</button>
 <button data-profile="urban">Urban</button>
 </div>
-<button class="ib min-btn" id="btnMin" title="Minimize">${ic('fold',14)}</button>
+<button class="ib" id="btnTheme" title="Light / dark skin" aria-label="Toggle light skin">${ic('sun',14)}</button>
+<button class="ib min-btn" id="btnMin" title="Minimize" aria-label="Minimize the panel">${ic('min',15)}</button>
 <button class="ib" id="btnHide" title="Hide">${ic('x',14)}</button>
 </header>
 <div class="ctrl" id="ctrlBar">
@@ -644,15 +845,15 @@ shadow.innerHTML=`<style>${CSS}</style>
 <div class="tab-pane a" data-pane="main"><div id="teleRes"><div class="empty"><div class="ring">${ic('activity',24)}</div>Open a task and tap <b>Start Scan</b> to check for movement issues.</div></div></div>
 <div class="tab-pane" data-pane="settings" id="settingsPane">
 <div class="acc" data-acc="limits"><div class="acc-hd">${ic('target',14)}<span>Profiles &amp; limits</span>${ic('chevron',14)}</div><div class="acc-bd">
-<div class="pr"><div class="pr-h"><b>SC3</b><span class="lock">${ic('check',11)}unchanged · live math</span></div>
+<div class="pr"><div class="pr-h"><b>SC3</b><span class="lock">${ic('check',11)}live math</span></div>
 <div class="pr-r"><span>Vertical shift</span><span><i class="snum">30 cm</i>fail · <i class="snum">6 cm</i>warn</span></div>
 <div class="pr-r"><span>Horizontal jump</span><span><i class="snum">25 cm</i>fail</span></div>
-<div class="pr-r"><span>Sensor roll</span><span><i class="snum">8.6°</i>fail</span></div>
-<div class="pr-r"><span>AV-Jumping (ego pose)</span><span><i class="snum">30 cm</i>fail · <i class="snum">6 cm</i>warn</span></div></div>
+<div class="pr-r"><span>Sensor roll</span><span><i class="snum">15 cm</i>fail</span></div>
+<div class="pr-r"><span>AV-Jumping (ego pose)</span><span><i class="snum">30 cm</i>fail · <i class="snum">2.5 cm</i>warn</span></div></div>
 <div class="pr"><div class="pr-h"><b>Urban</b><span class="prop">${ic('pen',11)}editable</span></div>
 <div class="pr-r"><span>Vertical shift</span><span><input class="nmb" id="uVf" type="number" min="0.5" step="0.5">cm fail · <input class="nmb" id="uVw" type="number" min="0" step="0.5">cm warn</span></div>
 <div class="pr-r"><span>Horizontal jump</span><span><input class="nmb" id="uHf" type="number" min="0.5" step="0.5">cm fail</span></div>
-<div class="pr-r"><span>Sensor roll</span><span><input class="nmb" id="uRf" type="number" min="0.1" step="0.1">° fail</span></div>
+<div class="pr-r"><span>Sensor roll</span><span><input class="nmb" id="uRf" type="number" min="1" step="0.5">cm fail</span></div>
 <div class="pr-r"><span>AV-Jumping (ego pose)</span><span><input class="nmb" id="uAVf" type="number" min="0.5" step="0.5">cm fail · <input class="nmb" id="uAVw" type="number" min="0" step="0.5">cm warn</span></div></div>
 </div></div>
 <div class="acc" data-acc="frames"><div class="acc-hd">${ic('alert',14)}<span>Frame rules &amp; skip alert</span><span class="fr-count ok" id="frCount"></span>${ic('chevron',14)}</div><div class="acc-bd">
@@ -680,13 +881,15 @@ ${sl('width','Width',380,960,10,420,'px')}${sl('scale','Scale',50,125,1,100,'%')
 <div class="acc" id="tplAcc"></div>
 <div class="acc" data-acc="link"><div class="acc-hd">${ic('link',14)}<span>Aura link</span>${ic('chevron',14)}</div><div class="acc-bd">
 <button class="sw" id="acTgl"></button>
+<button class="sw" id="boxTgl"></button>
 <button class="sw" id="acTest">${ic('copy',12)} Test copy (Alt+A)</button>
-<div class="hint">Sends only the task you are on: task link, ID, queue, frame count, mode, result, shift values, skip comment and time. No logins or personal data.</div>
+<div class="hint">Sends only the task you are on: task link, ID, queue, frame count, mode, result, shift values, skip reason, skip comment and time. No logins or personal data.</div>
 <button class="sw" id="acReset">${ic('reset',12)} Clear saved scans</button>
 </div></div>
 </div>
 </div>
-<div class="footer"><button class="open-g" id="openGraphs" title="Opens the graphs by widening the panel — dragging the corner grip does the same">${ic('activity',15)}Graphs${ic('chevron',13)}</button><button class="big-scan" id="scan">${ic('scan',18)}<span>Start Scan</span></button></div>
+<div id="dock" style="display:none"></div>
+<div class="footer"><button class="open-g" id="openGraphs" title="Opens the graphs by widening the panel — dragging the corner grip does the same">${ic('activity',15)}Graphs${ic('chevron',13)}</button><button class="big-scan" id="scan">${ic('scan',18)}<span class="bs-lab">Start Scan</span><span class="bs-pct"></span><i class="bs-track"><i class="bs-fill"></i></i></button></div>
 <div class="toasts" id="toasts"></div>
 <div class="resize" id="resize" title="Drag to resize — wider panels show the graphs">${ic('grip',14)}</div>
 </section>
@@ -750,15 +953,16 @@ function applyWidth(w){
   rectEpoch++;
   const open=$('#openGraphs');
   if(open)open.style.display=(tierOf(w)==='standard'&&S.activeTab==='main')?'flex':'none';
-  requestAnimationFrame(()=>{const r=host.getBoundingClientRect();if(!S.min&&r.width&&r.right>window.innerWidth-8)place(window.innerWidth-r.width-8,r.top);});
+  requestAnimationFrame(()=>{const r=host.getBoundingClientRect();if(!S.min&&r.width&&r.right>window.innerWidth-8)place(window.innerWidth-r.width-8,r.top);syncZoneRows();});
 }
 function applyPanelSize(){const scale=(+S.panelScale||100)/100;if(!S.min){host.style.transform='scale('+scale+')';host.style.transformOrigin='top left';panel.style.width=S.width+'px';}applyWidth(+S.width);}
-function applyTab(){$('#strip').classList.toggle('off',S.activeTab!=='main');$$('.tab-pane').forEach(p=>p.classList.toggle('a',p.dataset.pane===S.activeTab));$$('.tab').forEach(t=>t.classList.toggle('a',t.dataset.tab===S.activeTab));syncModalityUI();applyWidth(+S.width);}
+function applyTab(){$('#strip').classList.toggle('off',S.activeTab!=='main');$$('.tab-pane').forEach(p=>p.classList.toggle('a',p.dataset.pane===S.activeTab));$$('.tab').forEach(t=>t.classList.toggle('a',t.dataset.tab===S.activeTab));syncModalityUI();renderDock();applyWidth(+S.width);}
 function syncPanelUI(){RG.forEach(r=>{$('#r-'+r[0]).value=S[r[1]];$('#v-'+r[0]).textContent=S[r[1]]+' '+r[2];});markSeg($('[data-k="preset"]'),b=>+b.dataset.v===+S.width);}
 /* profile segment (header) + sensor switch (tab bar) + EM4 availability */
 function applyModeUI(){
   orb.classList.toggle('em4',S.mode==='em4');
   sensorSeg.classList.toggle('em4',S.mode==='em4');
+  if(S.min)syncOrb();
   $$('#profSeg button').forEach(b=>b.classList.toggle('a',b.dataset.profile===S.profile));
   $$('#sensorSeg button').forEach(b=>b.classList.toggle('a',b.dataset.sensor===S.mode));
 }
@@ -1092,12 +1296,13 @@ function v5Range(m,sev,n){
   const start=fr[0],last=fr[fr.length-1],peak=m.max.f>1?m.max.f:last;
   return[start,Math.min(n,Math.max(last,peak,start))];
 }
+const u2cm=deg=>Math.round(deg*15/8.6*100)/100;
 function v5Data(){
   const d=S.tele;
   if(!d||!d.valsV||!d.valsV.length)return null;
   const L=LIMS(),n=Math.max(2,d.n);
   const pr=a=>(a||[]).map(p=>[p.frame,p.val]);
-  const M={V:v5Metric(pr(d.valsV),L.V),H:v5Metric(pr(d.valsH),L.H),R:v5Metric(pr(d.valsR),L.R),S:v5Metric(pr(d.valsL),L.S)};
+  const M={V:v5Metric(pr(d.valsV),L.V),H:v5Metric(pr(d.valsH),L.H),R:v5Metric((d.valsR||[]).map(p=>[p.frame,p.val*15/8.6]),{warn:null,fail:u2cm(L.R.fail),unit:'cm'}),S:v5Metric(pr(d.valsL),L.S)};
   /* live: sideways ("lateral") flags join the horizontal reason */
   M.S.failFlags.forEach(f=>M.H.failFlags.push(f));
   M.H.failFlags.sort((a,b)=>a-b);
@@ -1132,16 +1337,7 @@ function v5Row(VD,k,aim){
     state:m.sev==='fail'?'over the '+lim.fail+(lim.unit==='°'?'':' ')+lim.unit+' limit':m.sev==='warn'?'above the '+lim.warn+(lim.unit==='°'?'':' ')+lim.unit+' warn line':'within the '+lim.fail+(lim.unit==='°'?'':' ')+lim.unit+' limit'};
 }
 
-function setOrb(bad,warns,issueCount,alert){
-  orb.classList.remove('ring-pass','ring-warn','ring-fail');
-  orb.classList.add(bad?'ring-fail':(warns?'ring-warn':'ring-pass'));
-  const badge=$('#orbBadge');
-  /* an under-frame task shows a pulsing "!" instead of the issue count */
-  badge.classList.toggle('alert',!!alert);
-  if(alert){badge.style.display='flex';badge.textContent='!';badge.classList.toggle('warn',!bad);}
-  else if(issueCount>0){badge.style.display='flex';badge.textContent=issueCount;badge.classList.toggle('warn',!bad);}
-  else badge.style.display='none';
-}
+
 
 /* ===== Skip reason =====
    Single range per metric: start = first flag frame, end = last flag
@@ -1222,16 +1418,6 @@ function cellC(v,lim){
   const t=Math.min(1,lim.warn!=null?v/lim.warn:v/lim.fail);
   return VC_OK+(0.34+0.58*t).toFixed(2)+')';
 }
-function laneSvg(VD){
-  let s='<svg viewBox="0 0 100 20" preserveAspectRatio="none">';
-  [0,7,14].forEach(y=>{s+='<rect x="0" y="'+y+'" width="100" height="6" rx="1" fill="rgba(255,255,255,.07)"/>';});
-  [['V',0],['H',7],['R',14]].forEach(l=>{
-    VD.M[l[0]].vals.forEach(p=>{
-      s+='<rect x="'+(p[0]-0.95).toFixed(2)+'" y="'+l[1]+'" width="0.9" height="6" rx="0.3" fill="'+cellC(p[1],VD.M[l[0]].lim)+'"/>';
-    });
-  });
-  return s+'</svg>';
-}
 /* sparkline, same rules as the live chart: area + a red band behind every frame
    at or over the limit + dashed limit lines, on the live y-scale (data peak x
    1.25, at least half the limit). A limit line is drawn only where it falls
@@ -1274,11 +1460,11 @@ function chartSvg(vals,lim,n,color,cursor,tier){
     +(SEL?'<i class="csel" style="left:'+X(SEL[0]).toFixed(2)+'%;width:'+(X(SEL[1])-X(SEL[0])).toFixed(2)+'%"></i>':'');
 }
 function heroHtml(VD){
-  const V=VD.M.V,ok=!VD.bad&&!VD.warns;
-  return'<div class="hero '+(ok?'ok':VD.warns?'warn':'fail')+'">'
+  const V=VD.M.V,under=frameRuleFor(VD.n).under&&inSkipModality(),ok=!under&&!VD.bad&&!VD.warns;
+  return'<div class="hero '+(ok?'ok':VD.warns&&!under?'warn':'fail')+'">'
     +'<div class="donut"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30"/><circle class="arc" cx="36" cy="36" r="30" stroke-dashoffset="188.5" data-off="'+(188.5*(1-VD.clean/100)).toFixed(1)+'"/></svg>'
     +'<div><b class="num" id="cleanNum">0</b><small>% clean</small></div></div>'
-    +'<div class="hv"><span class="tag'+(ok?' ok':'')+'">'+(VD.bad?'SKIP · Defect detected':VD.warns?'CHECK · Minor variance':'OK · no defect detected')+'</span>'
+    +'<div class="hv"><span class="tag'+(ok?' ok':'')+'">'+(under?'SKIP · Under frames':VD.bad?'SKIP · Defect detected':VD.warns?'CHECK · Minor variance':'OK · no defect detected')+'</span>'
     +'<div class="bigrow"><div class="big num">'+V.max.v.toFixed(1)+' cm</div><button type="button" class="bcopy" data-copy="value" title="Copy the worst vertical shift" aria-label="Copy the worst vertical shift">'+ic('copy',11)+'</button></div>'
     +'<div class="vs">Vertical shift · limit '+VD.limits.V.fail+' cm · peak <u data-jump="'+V.max.f+'">f'+V.max.f+'</u> · '+VD.n+' frames</div></div></div>';
 }
@@ -1336,7 +1522,7 @@ function reasonsHtml(VD){
   const Sw=VD.M.S;
   const foot='<div class="rfoot '+Sw.sev+'">'+ic('swap',13)+'<b>Sideways shift</b><span class="why">· joins the horizontal reason</span>'
     +'<button type="button" class="vc" data-copy="value" data-k="S" title="Copy the sideways value">'+vunit(Sw.max.v,1,'cm')+' '+ic('copy',10)+'</button></div>';
-  return'<div class="card reasons"><div class="ch"><span class="h">Reasons</span><div class="acts-r">'
+  return'<div class="card"><div class="ch"><span class="h">Reasons</span><div class="acts-r">'
     +'<button class="cpall" data-copy="all">'+ic('copy',12)+'Copy all</button>'
     +'<button class="fillbx" data-copy="fill">'+ic('pen',11)+'Fill box</button></div></div>'+rows+foot+'</div>';
 }
@@ -1345,7 +1531,36 @@ function reasonsHtml(VD){
    the lanes, the zone brackets or the header.                              */
 function readoutTxt(VD,a,b){
   const worst=k=>{let v=0;VD.M[k].vals.forEach(p=>{if(p[0]>=a&&p[0]<=b&&p[1]>v)v=p[1];});return v;};
-  return(a===b?'f'+a:a+'–'+b)+' · V '+worst('V').toFixed(2)+' · H '+worst('H').toFixed(2)+' · R '+worst('R').toFixed(2)+'°';
+  return(a===b?'f'+a:a+'–'+b)+' · V '+worst('V').toFixed(2)+' · H '+worst('H').toFixed(2)+' · R '+worst('R').toFixed(2)+(VD.av?' · AV '+(()=>{let v=0;VD.av.vals.forEach(p=>{if(p[0]>=a&&p[0]<=b&&p[1]>v)v=p[1];});return v.toFixed(2);})():'');
+}
+/* 3.0.1 F: the frame heat strip — every flagged frame a tick.
+   Ranges are named under the strip; a clean task reads green.         */
+function heatStrip(VD){
+  const zonesTxt=VD.zones.map(z=>z.m+' '+vfr(z.a,z.b)).join(' · ');
+  const mk=(frames,cls)=>frames.map(f=>'<i class="'+cls+'" style="left:'+((f-1)/VD.n*100).toFixed(2)+'%"></i>').join('');
+  const fails=[].concat(VD.M.V.failFlags||[],VD.M.H.failFlags||[],VD.M.R.failFlags||[]);
+  const warns=[].concat(VD.M.V.warnFlags||[],VD.M.H.warnFlags||[],VD.M.R.warnFlags||[]);
+  const ticks=mk(fails,'f')+mk(warns,'w');
+  const hasHits=ticks.length>0;
+  return'<div class="heat"><div class="heat-in'+(hasHits?' has-hits':'')+'">'+(hasHits?ticks:'<i class="ok" style="left:0;width:100%"></i>')
+    +'</div><div class="heat-lab"><span>f1</span>'+(hasHits?'<b>'+zonesTxt+'</b>':'<b style="color:rgba(94,203,132,.85)">no flagged frames</b>')+'<span>f'+VD.n+'</span></div></div>';
+}
+
+/* 3.0.1 G: zone rows never wrap. The chips live in one scrolling line;
+   when it overflows, two chevrons page through it and the hidden edge
+   fades. syncZoneRows runs after a render and after a width change.     */
+const znav=()=>'<span class="znav"><button type="button" data-znav="-1" aria-label="More zones to the left" title="More zones">'+ic('chevron',12)+'</button><button type="button" data-znav="1" aria-label="More zones to the right" title="More zones">'+ic('chevron',12)+'</button></span>';
+const zScroll={tzone:0,zlist:0},zKey=r=>r.closest('.zwrap').classList.contains('zlist')?'zlist':'tzone';
+function syncZoneRows(){
+  $$('.zwrap').forEach(w=>{
+    const r=w.querySelector('.zrow');if(!r)return;
+    /* a row rebuilt by a re-render picks up where the last one was scrolled */
+    if(!r.dataset.live){r.dataset.live='1';r.scrollLeft=zScroll[zKey(r)]||0;}
+    const max=r.scrollWidth-r.clientWidth-1;
+    w.classList.toggle('ovf',max>0);
+    w.classList.toggle('l',r.scrollLeft>1);
+    w.classList.toggle('r',max>0&&r.scrollLeft<max);
+  });
 }
 function timelineHtml(VD){
   const n=VD.n,pc=f=>((f-1)/n*100).toFixed(2),wd=(a,b)=>((b-a+1)/n*100).toFixed(2);
@@ -1355,27 +1570,29 @@ function timelineHtml(VD){
   if(SEL)over+='<i class="hsel" style="left:calc('+pc(SEL[0])+'% + 1px);width:calc('+wd(SEL[0],SEL[1])+'% - 2px)"></i>';
   const cf=cursorFrame(VD);
   over+='<i class="hcursor" style="left:calc('+pc(cf)+'% + '+(50/n).toFixed(2)+'%)"></i>';
-  /* zone chips and the active selection share one compact wrapping line under
-     the axis: the header stays clean and nothing can overflow at small widths */
-  const zline=(chips||SEL)?'<div class="tzone">'+chips+(SEL?'<span class="selinfo">Rows aim at '+SEL[0]+'–'+SEL[1]+' · '+(SEL[1]-SEL[0]+1)+' frames</span><button class="ab" data-clear="1">'+ic('x',10)+'Clear</button>':'')+'</div>':'';
+  /* zone chips sit on ONE line under the axis (3.0.1 G) — the row scrolls
+     behind two chevrons instead of wrapping onto a second line             */
+  const zline=(chips?'<div class="zwrap tzone"><div class="zrow">'+chips+'</div>'+znav()+'</div>':'')
+    +(SEL?'<div class="tsel"><span class="selinfo">Rows aim at '+SEL[0]+'–'+SEL[1]+' · '+(SEL[1]-SEL[0]+1)+' frames</span><button class="ab" data-clear="1">'+ic('x',10)+'Clear</button></div>':'');
   return'<div class="card tl"><div class="ch"><span class="h">'+ic('scan',13)+'Frame timeline</span>'
     +'<div class="legend"><i style="background:'+VC_OK+'.8)"></i>ok<i style="background:#e8c53a"></i>warn<i style="background:#ee8c84"></i>fail</div></div>'
     +'<div class="zones"><div class="zones-in">'+brackets+'</div></div>'
-    +'<div class="lanes"><span class="lane-lb" style="top:15%;color:'+MC.V+'">V</span><span class="lane-lb" style="top:50%;color:'+MC.H+'">H</span><span class="lane-lb" style="top:85%;color:'+MC.R+'">R</span>'
+    +'<div class="lanes"><span class="lane-lb" style="top:12.5%;color:'+MC.V+'">V</span><span class="lane-lb" style="top:37.5%;color:'+MC.H+'">H</span><span class="lane-lb" style="top:62.5%;color:'+MC.R+'">R</span><span class="lane-lb" style="top:87.5%;color:#f0b27a">AV</span>'
     +'<div class="track" id="track">'+laneSvg(VD)+over+'</div></div>'
-    +'<div class="ticks" id="ticks"><span>1</span><span>'+Math.round(n/4)+'</span><span>'+Math.round(n/2)+'</span><span>'+Math.round(n*3/4)+'</span><span>'+n+'</span></div>'+zline+'</div>';
+    +'<div class="ticks" id="ticks"><span>1</span><span>'+Math.round(n/4)+'</span><span>'+Math.round(n/2)+'</span><span>'+Math.round(n*3/4)+'</span><span>'+n+'</span></div>'
+    +heatStrip(VD)+zline+'</div>';
 }
 function graphsHtml(VD){
   const tier=panel.dataset.tier;
   const item=(title,m,unit,k)=>'<div class="gi"><div class="gh"><b>'+title+'</b><em style="color:'+sevCol(m.sev)+'">'+vunit(m.max.v,1,unit)+'</em></div>'
     +'<div class="chart" data-k="'+k+'">'+chartSvg(m.vals,m.lim,VD.n,sevCol(m.sev),cursorFrame(VD),tier)+'</div></div>';
-  const items=[['Vertical shift',VD.M.V,'cm','V'],['Horizontal jump',VD.M.H,'cm','H'],['Sensor roll',VD.M.R,'°','R'],['Sideways shift',VD.M.S,'cm','S']].map(x=>item(x[0],x[1],x[2],x[3])).join('');
+  const items=[['Vertical shift',VD.M.V,'cm','V'],['Horizontal jump',VD.M.H,'cm','H'],['Sensor roll',VD.M.R,'cm','R'],['Sideways shift',VD.M.S,'cm','S']].map(x=>item(x[0],x[1],x[2],x[3])).join('');
   const avPart=VD.av?'<div class="gi gi-av"><div class="gh"><b>AV-Jumping (ego pose)</b><em style="color:'+sevCol(VD.av.sev)+'">'+VD.av.max.v.toFixed(2)+' cm</em></div>'
     +'<div class="chart" data-k="AV">'+chartSvg(VD.av.vals,VD.av.lim,VD.n,sevCol(VD.av.sev),cursorFrame(VD),tier)+'</div></div>':'';
   const zones=VD.zones.length?VD.zones.map(z=>'<span class="zl" style="color:'+MC[z.m]+';background:'+mcTint(MC[z.m],.1)+'" data-jump="'+z.a+'" title="Open this frame on the page">'+z.m+' '+vfr(z.a,z.b)+' · '+z.max.toFixed(1)+' cm</span>').join('')
     :'<span class="zl zl-ok">no defect zones</span>';
   return'<div class="card graphs"><div class="ch"><span class="h">'+ic('activity',13)+'Graphs</span><span class="legend"><i class="lg-dash"></i>limit</span></div>'
-    +'<div class="g-grid">'+items+'</div>'+avPart+'<div class="zlist">'+zones+'</div></div>';
+    +'<div class="g-grid">'+items+'</div>'+avPart+'<div class="zwrap zlist"><div class="zrow">'+zones+'</div>'+znav()+'</div></div>';
 }
 
 /* What a copy control puts on the clipboard — one place, the same rule the
@@ -1547,11 +1764,12 @@ function renderTelemetry(d){
   if(!VD){$('#teleRes').innerHTML='<div class="empty"><div class="ring">'+ic('activity',24)+'</div>Open a task and tap <b>Start Scan</b> to check for movement issues.</div>';return{bad:0,warns:0,issues:0};}
   if(SEL){SEL=[Math.max(1,Math.min(VD.n,SEL[0])),Math.max(1,Math.min(VD.n,SEL[1]))];if(SEL[0]>SEL[1])SEL=null;}
   const wide=panel.dataset.tier!=='standard';
-  $('#teleRes').innerHTML=heroHtml(VD)+frameAlertHtml(VD)+reasonsHtml(VD)+timelineHtml(VD)+(wide?graphsHtml(VD):'');
+  $('#teleRes').innerHTML=heroHtml(VD)+frameAlertHtml(VD)+timelineHtml(VD)+'<div class="reasons">'+(S.showReasons?reasonsHtml(VD):'')+'<button type="button" class="dk-fold" data-fold="1">'+(S.showReasons?'Hide reason cards':'Show reason cards (copy frames, fill box)')+'</button></div>'+(wide?graphsHtml(VD):'');
+  syncZoneRows();
   /* the banner gets its own row under the hero — the template is only set
      when a banner exists, so clean tasks keep the exact same spacing */
   $('#teleRes').style.gridTemplateAreas=$('#teleRes').querySelector('.falert')
-    ?(wide?'"hero graphs" "falert graphs" "reasons graphs" "timeline timeline"':'"hero" "falert" "reasons" "timeline"')
+    ?(wide?'"hero graphs" "falert graphs" "timeline graphs" "reasons graphs"':'"hero" "falert" "timeline" "reasons"')
     :'';
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     $$('#teleRes .arc').forEach(a=>{a.style.strokeDashoffset=a.dataset.off;});
@@ -1563,6 +1781,10 @@ function renderTelemetry(d){
   }));
   wireCopies(VD);
   wireTimeline(VD);
+  const fo=$('[data-fold]');
+  if(fo)fo.onclick=e=>{e.stopPropagation();S.showReasons=!S.showReasons;persist();renderTelemetry(S.tele);};
+  if(String(SEL)!==F.selKey){F.selKey=String(SEL);F.sent=false;}
+  renderDock();
   $$('#teleRes .chart[data-k]').forEach(el=>wireChart(el,VD,el.dataset.k));
   const clr=$('[data-clear]');
   if(clr)clr.onclick=e=>{e.stopPropagation();SEL=null;renderTelemetry(S.tele);};
@@ -1581,12 +1803,8 @@ function renderTelemetry(d){
   /* auto-track (opt-in, Settings): the first render of an under-frame
      SellClumping task logs it — trackSkip dedupes, so re-renders are free */
   maybeAutoTrack(VD);
-  /* an under-frame SellClumping task keeps a pulsing "!" on the orb even
-     with zero defects, so the alert survives minimizing the panel        */
-  setOrb(VD.bad,VD.warns,(d.flags||[]).length,frameRuleFor(VD.n).under&&inSkipModality());
-  /* off-modality keeps a STEADY red "!" on the minimized orb — the pulse
-     stays exclusive to the under-frame alert                          */
-  if(!inSkipModality()){const b=$('#orbBadge');if(b){b.style.display='flex';b.textContent='!';b.classList.remove('alert','warn');}}
+  /* 3.0.1 D: the minimized bubble follows this render (only while folded in) */
+  if(S.min)syncOrb();
   return{bad:VD.bad?1:0,warns:VD.warns?1:0,issues:(d.flags||[]).length};
 }
 /* limit edits and template edits can happen while the Settings tab is open —
@@ -1758,6 +1976,9 @@ function refreshCtx(){
   if(cur&&curId()!==cur.taskId){cur=null;strip('none',curId()?'Waiting for scan':'Open a task');}
   try{const c=parseCtx();S.taskType=c.type;S.taskId=c.id;S.frame=c.fn;updateScrubbingCursor();}catch(e){}
   setSub();
+  renderDock();
+  /* 3.0.1 D: a new task or modality re-labels the bubble at once */
+  if(S.min){const k=curId()+'|'+m;if(k!==orbKey)syncOrb();}
 }
 
 /* If we already have task data cached for the current task, switching
@@ -1781,10 +2002,29 @@ function maybeRescan(){
   rescanT=setTimeout(()=>{if(curId()===id&&id!==scannedId&&!isScanning)runAutoScan();},350);
 }
 
+/* 3.0.1 C: the payload is streamed instead of swallowed in one piece, so
+   the scan button can show real progress. With a Content-Length the bar
+   is exact; without one (compressed transfer) it eases toward 100%.   */
 async function loadTask(cx){
   const r=await fetch('/api/v1/task/'+cx.id+'?taskType='+cx.type);
   if(!r.ok)throw new Error('Task payload request failed ('+r.status+').');
-  return r.json();
+  if(!r.body||!r.body.getReader)return r.json();
+  const total=+r.headers.get('content-length')||0;
+  const exact=total>0&&!r.headers.get('content-encoding');
+  const reader=r.body.getReader(),chunks=[];let got=0,last=0;
+  for(;;){
+    const st=await reader.read();
+    if(st.done)break;
+    chunks.push(st.value);got+=st.value.length;
+    const now=performance.now();
+    /* no usable length (compressed transfer): the bar eases toward 100% */
+    if(now-last>70){last=now;setScanProgress(exact?Math.min(.995,got/total):got/(got+1500000));}
+  }
+  setScanProgress(1);
+  scanPhase('Analyzing');
+  /* let the full bar paint before the synchronous parse + render */
+  await new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(res)));
+  return new Response(new Blob(chunks)).json();
 }
 
 /* ===== Aura link ===== */
@@ -1810,6 +2050,7 @@ function strip(state,msg){
   $('#stS').textContent=msg;
   $('#stBtn').disabled=!cur;
   $('#orbDot').className='orb-dot '+state;
+  renderDock();
 }
 function makeEntry(cx,ok){
   let n=ok&&S.taskData?Object.keys((S.taskData.InputData&&S.taskData.InputData.frames)||{}).length:0;
@@ -1833,9 +2074,9 @@ function send(manual){
   if(!cur){if(manual)toast('No scanned task to send',true);return;}
   if(curId()!==cur.taskId){if(manual)toast('Wait for this task to finish scanning',true);return;}
   if(S.tele&&scannedId===cur.taskId){const at=cur.scannedAt;keep(makeEntry({id:cur.taskId},true));cur.scannedAt=at;saveRecent();}
-  const en=cur,text=JSON.stringify({__aurascan:1,sentAt:Date.now(),tasks:[en]});
-  const ok=()=>{if(cur!==en)return;strip(en.unsure?'unsure':'sent',en.unsure?'Copied · check frame count':'Copied · switch to Aura');if(manual)toast('Copied for Aura');};
-  const no=()=>{if(cur!==en)return;strip('ready','Not copied · tap Send or Alt+A');if(manual)toast('Copy failed',true);};
+  const en=Object.assign({},cur,flowFields()),held=cur,text=JSON.stringify({__aurascan:1,sentAt:Date.now(),tasks:[en]});
+  const ok=()=>{if(cur!==held)return;flowSent();strip(en.unsure?'unsure':'sent',en.unsure?'Copied · check frame count':'Copied · switch to Aura');if(manual)toast('Copied for Aura');};
+  const no=()=>{if(cur!==held)return;strip('ready','Not copied · tap Send or Alt+A');if(manual)toast('Copy failed',true);};
   const old=()=>{if(!manual)return no();const a=document.createElement('textarea');a.value=text;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let r=false;try{r=document.execCommand('copy');}catch(e){}a.remove();if(r){ok();}else{no();}};
   try{navigator.clipboard.writeText(text).then(ok,old);}catch(e){old();}
 }
@@ -1843,14 +2084,87 @@ function offer(cx,ok){
   keep(makeEntry(cx,ok));
   if(S.autoCopy2){send(false);}else{strip(cur.unsure?'unsure':'ready',cur.unsure?'Frame count unsure · check it':'Ready · tap Send or Alt+A');}
 }
-function syncAuto(){$('#acTgl').textContent='Auto-copy after each scan: '+(S.autoCopy2?'On':'Off');}
+/* 3.0.1 L: the light skin — one class on the root. v5.4 paints its
+   panel background from the stylesheet (no inline glass to clear). */
+function applySkin(){const r=shadow.querySelector('.root');if(r)r.classList.toggle('light',!!S.light);}
+function syncThemeBtn(){const b=$('#btnTheme');if(b)b.classList.toggle('a',!!S.light);}
+
+/* 3.0.1 C: the scan button doubles as the progress bar. One innerHTML
+   swap per state change, then one scaleX per progress tick (eased by
+   the CSS transition, so the bar glides between network chunks).      */
+let scanPct=-1;                                   /* -1 = no scan in flight */
+const SCAN_BTN_IDLE=()=>ic('scan',18)+'<span class="bs-lab">Start Scan</span><span class="bs-pct"></span><i class="bs-track"><i class="bs-fill"></i></i>';
+function scanBtnIdle(){const b=$('#scan');if(b)b.innerHTML=SCAN_BTN_IDLE();}
+function scanBtnBusy(){const b=$('#scan');if(b)b.innerHTML='<span class="spin"></span><span class="bs-lab">Scanning</span><span class="bs-pct">0%</span><i class="bs-track"><i class="bs-fill"></i></i>';}
+function orbProgress(p){
+  const f=$('#orbFill');if(f)f.style.transform='scaleX('+p.toFixed(4)+')';
+  const t=$('#orbPct');if(t)t.textContent=Math.round(p*100)+'%';
+}
+function setScanProgress(p){
+  scanPct=p;
+  const f=$('.big-scan .bs-fill');if(f)f.style.transform='scaleX('+p.toFixed(4)+')';
+  const t=$('.big-scan .bs-pct');if(t)t.textContent=Math.round(p*100)+'%';
+  if(S.min)orbProgress(p);
+}
+/* the payload is in — parse + analysis follow with the bar full */
+function scanPhase(label){
+  const l=$('.big-scan .bs-lab');if(l)l.textContent=label;
+  const o=$('#orbInfo .oi-s');if(o&&S.min&&isScanning)o.textContent=label;
+}
+
+/* 3.0.1 D: the minimized bubble — an outlined capsule that says the
+   verdict, the worst vertical shift and the clean share. It is rebuilt
+   when the panel folds in and on every state change while minimized;
+   nothing here runs while the panel is open.                           */
+function syncOrb(){
+  const info=$('#orbInfo');if(!info)return;
+  const id=curId();let ring='',html='',scan=false;
+  orbKey=id+'|'+curModality();
+  /* the task type wins: a background scan of a non-skip task must not
+     read as "Scanning" on the bubble                               */
+  if(id&&!inSkipModality()){
+    ring='fail';html='<b class="oi-s fail">!</b><span class="oi-v">Not SellClumping</span>';
+  }else if(isScanning){
+    scan=true;
+    html='<b class="oi-s">Scanning</b><span class="oi-v" id="orbPct">'+Math.round(scanPct*100)+'%</span>';
+  }else if(!id){
+    html='<b class="oi-s">Aura Scanner</b>';
+  }else if(!S.tele||S.taskId!==id||scannedId!==id){
+    /* no verdict for THIS task yet: queued, or its scan failed */
+    ring=failedId===id?'fail':'';
+    html=failedId===id?'<b class="oi-s fail">!</b><span class="oi-v">Scan failed</span>':'<b class="oi-s">Task</b><span class="oi-v">'+esc(String(id))+'</span>';
+  }else{
+    const VD=v5Data();
+    if(!VD)html='<b class="oi-s">Aura Scanner</b>';
+    else{
+      const under=frameRuleFor(VD.n).under&&inSkipModality();
+      ring=VD.bad?'fail':((VD.warns||under)?'warn':'pass');
+      html='<b class="oi-s '+ring+'">'+(VD.bad?'Skip':(VD.warns?'Check':'OK'))+'</b>'
+        +'<i class="oi-sep"></i><span class="oi-v">'+VD.M.V.max.v.toFixed(1)+' cm</span>'
+        +'<i class="oi-sep"></i>'+(under?'<b class="oi-a">Under frames</b>':'<span class="oi-c">'+VD.clean+'% clean</span>');
+    }
+  }
+  info.innerHTML=html;
+  orb.classList.remove('ring-pass','ring-warn','ring-fail');
+  if(ring)orb.classList.add('ring-'+ring);
+  orb.classList.toggle('scanning',scan);
+  if(scan)orbProgress(scanPct<0?0:scanPct);
+}
+
+/* 3.0.1 E: fold in / out — see setMin below (it replaces the v5.4 one).
+   The bubble sits where the panel's top-left corner is, so the panel
+   shrinks into that spot and grows back from it.                       */
+let foldT=null,foldT2=null,orbKey='';
+const reduceMotion=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function syncAuto(){$('#acTgl').textContent='Auto-copy after each scan: '+(S.autoCopy2?'On':'Off');$('#boxTgl').textContent='Open Gulp’s skip box when I come back: '+(S.autoSkipBox?'On':'Off');}
 
 async function runAutoScan(){
   if(isScanning)return;
   isScanning=true;SEL=null;
   const btn=$('#scan');
   btn.disabled=true;
-  btn.innerHTML='<i class="spin"></i><span>Scanning</span>';
+  scanBtnBusy();setScanProgress(0);
+  if(S.min)syncOrb();
   panel.classList.add('scanning');
   panel.classList.remove('ready');
   S.activeTab='main';persist();applyTab();
@@ -1860,8 +2174,6 @@ async function runAutoScan(){
     cur=null;S.tele=null;strip('reading','Reading task...');
     S.taskId=cx.id;S.taskType=cx.type;S.frame=cx.fn;
     setSub();
-    orb.classList.remove('ring-pass','ring-warn','ring-fail');
-    $('#orbBadge').style.display='none';
     $('#teleRes').innerHTML='<div class="sk" style="height:116px"></div><div class="sk" style="height:76px"></div><div class="sk" style="height:230px"></div>';
     const td=await loadTask(cx);
     if(curId()!==cx.id)return;
@@ -1886,7 +2198,8 @@ async function runAutoScan(){
     isScanning=false;
     panel.classList.remove('scanning');
     btn.disabled=false;
-    btn.innerHTML=ic('scan',18)+'<span>Start Scan</span>';
+    scanBtnIdle();scanPct=-1;
+    if(S.min)syncOrb();
     setSub();
     setTimeout(maybeRescan,60);
   }
@@ -1936,7 +2249,7 @@ function reanalyzeOpen(){
 /* urban limits (incl. the AV-Jumping limit): every keystroke re-analyzes the
    cached task, but never re-sends — the Aura payload is rebuilt when Send
    is tapped                                                             */
-[['uVf','urbanVf'],['uVw','urbanVw'],['uHf','urbanHf'],['uRf','urbanRf'],['uAVf','urbanAVf'],['uAVw','urbanAVw']].forEach(p=>{
+[['uVf','urbanVf'],['uVw','urbanVw'],['uHf','urbanHf'],['uRf','urbanRfCm'],['uAVf','urbanAVf'],['uAVw','urbanAVw']].forEach(p=>{
   const el=$('#'+p[0]);
   el.value=S[p[1]];
   ['keydown','keyup','keypress'].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation()));
@@ -2011,6 +2324,8 @@ $('#mvDismiss').onclick=()=>{
 };
 
 $('#teleRes').addEventListener('click',e=>{
+  const zn=e.target.closest('[data-znav]');
+  if(zn){e.stopPropagation();const row=zn.closest('.zwrap').querySelector('.zrow');row.scrollBy({left:(+zn.dataset.znav)*Math.max(80,row.clientWidth-48),behavior:'smooth'});return;}
   const j=e.target.closest('[data-jump]');
   if(j){e.stopPropagation();const f=parseInt(j.dataset.jump,10);if(!isNaN(f))jumpToFrame(f);}
 });
@@ -2051,8 +2366,10 @@ RG.forEach(r=>{
   });
 });
 
+$('#dock').addEventListener('click',dockClick);
 $('#stBtn').onclick=()=>send(true);
 $('#acTest').onclick=()=>send(true);
+$('#boxTgl').onclick=()=>{S.autoSkipBox=!S.autoSkipBox;persist();syncAuto();};
 $('#acTgl').onclick=()=>{S.autoCopy2=!S.autoCopy2;persist();syncAuto();};
 $('#acReset').onclick=()=>{recent=cur?[cur]:[];saveRecent();toast('Saved scans cleared');};
 syncAuto();
@@ -2064,7 +2381,7 @@ setInterval(()=>{refreshCtx();maybeRescan();},800);
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.isContentEditable)return;
   if(e.altKey&&e.code==='KeyX'){e.preventDefault();host.style.display=host.style.display==='none'?'':'none';}
-  if(e.altKey&&e.code==='KeyA'){e.preventDefault();send(true);}
+  if(e.altKey&&e.code==='KeyA'){e.preventDefault();if(flowReady())flowSend();else send(true);}
   if(e.altKey&&e.code==='KeyS'){e.preventDefault();scannedId=null;failedId=null;runAutoScan();}
   if(e.altKey&&e.code==='KeyM'){
     e.preventDefault();
@@ -2077,24 +2394,239 @@ window.addEventListener('keydown',e=>{
   if(e.altKey&&e.code==='KeyC'){e.preventDefault();const VD=v5Data();if(!VD){toast('Nothing to copy',true);return;}copyText(clipText('all',null,VD).text,null);}
 });
 
-/* ===== Window Controls ===== */
-function setMin(m){
-  S.min=m;
-  if(m){
-    panel.classList.add('minimizing');
-    setTimeout(()=>{
-      panel.style.display='none';
-      orb.style.display='grid';
-      host.style.transform='scale(1)';
-      requestAnimationFrame(()=>place(host.getBoundingClientRect().left,host.getBoundingClientRect().top));
-      setTimeout(()=>panel.classList.remove('minimizing'),350);
-    },280);
+/* ===== Workflow bar (v3.1): reason, comment, send, then Gulp's skip box ===== */
+const AURA_REASONS=['Not a freeway','Camera Projection Issue','Lidar point shifting vertically','Lidar point shifting horizontally','Lidar Points mismatch between sensors of gt_long_front and gt_long_rear','Degraded Lidar Return','Lidar points are rolling','Camera Blurry Issue','Presence of a crater','3D Map Issue','Distorted 3D Map','This is Freeway (Urban Labeling)','Others'];
+const UNDER='Under frames';
+const MAIN_CHIPS=[['Lidar point shifting vertically','Lidar vertical'],['Lidar point shifting horizontally','Lidar horizontal'],['Lidar points are rolling','Lidar rolling'],['3D Map Issue','3D map issue'],[UNDER,UNDER]];
+const MORE_NAMES={'Not a freeway':'Not a freeway','Camera Projection Issue':'Camera projection','Lidar Points mismatch between sensors of gt_long_front and gt_long_rear':'Lidar mismatch','Degraded Lidar Return':'Degraded lidar','Camera Blurry Issue':'Camera blurry','Presence of a crater':'Crater','Distorted 3D Map':'Distorted map','This is Freeway (Urban Labeling)':'This is freeway','Others':'Others'};
+const METRIC_OF={'Lidar point shifting vertically':'V','Lidar point shifting horizontally':'H','Lidar points are rolling':'R'};
+const F={id:null,status:'Skipped',pick:null,picked:false,edit:null,editing:false,more:false,sent:false,staged:null,staging:false,msg:'',selKey:'null'};
+function flowReset(id){Object.assign(F,{id:id,status:'Skipped',pick:null,picked:false,edit:null,editing:false,more:false,sent:false,staged:null,msg:''});}
+function flowReady(){const id=curId();return !!id&&!!cur&&cur.taskId===id&&inSkipModality();}
+function autoPick(){
+  const VD=v5Data();if(!VD)return null;
+  if(frameRuleFor(VD.n).under&&inSkipModality())return UNDER;
+  const k=['V','H','R'].find(x=>VD.M[x].sev==='fail');
+  return k?Object.keys(METRIC_OF).find(r=>METRIC_OF[r]===k):null;
+}
+function pickNow(){return F.picked?F.pick:autoPick();}
+function flowComment(){
+  if(F.status!=='Skipped')return'';
+  if(F.edit!==null)return F.edit;
+  const p=pickNow(),VD=v5Data();if(!p)return'';
+  if(p===UNDER){if(!VD)return'';const f=frameRuleFor(VD.n);return f.rule?skipComment(f.rule,VD.n):'';}
+  const k=METRIC_OF[p];
+  if(k&&VD){const keys=[k].concat(['V','H','R'].filter(x=>x!==k&&VD.M[x].sev==='fail'));return keys.map(x=>v5Row(VD,x,x===k?SEL:null).text).join(' ');}
+  return String((S.reasonCm||{})[p]||'');
+}
+function flowFields(){
+  if(F.id!==curId())return{};
+  const p=pickNow();
+  if(F.status!=='Skipped')return{status:'Submitted',reason:'',comment:''};
+  if(!p)return{};
+  return{status:'Skipped',reason:p===UNDER?'Others':p,comment:flowComment().slice(0,500)};
+}
+function flowSend(){
+  if(F.status==='Skipped'&&!pickNow()){toast('Pick a reason first',true);return;}
+  if(!flowReady()){toast('Wait for the scan to finish',true);return;}
+  send(true);
+}
+/* called after a good copy: the skip tracker keeps working for under frames */
+function flowSent(){
+  F.sent=true;F.msg='';
+  const VD=v5Data();
+  if(F.status==='Skipped'&&pickNow()===UNDER&&VD&&S.taskId){
+    const f=frameRuleFor(VD.n),qt=(S.taskData&&S.taskData.QueueTags&&S.taskData.QueueTags[0])||(f.rule&&f.rule.queue)||'';
+    S.skipLog=S.skipLog.filter(x=>String(x.id)!==String(S.taskId)).concat([{id:String(S.taskId),queue:qt,frames:VD.n,reason:UNDER,date:new Date().toISOString().slice(0,10)}]).slice(-200);
+    persist();renderFrameRules();
+  }
+  renderDock();
+}
+function renderDock(){
+  const d=$('#dock');if(!d)return;
+  const id=curId();
+  if(id!==F.id)flowReset(id);
+  const show=S.activeTab==='main'&&flowReady();
+  d.style.display=show?'':'none';
+  panel.classList.toggle('docked',show);
+  const lab=$('.big-scan .bs-lab');if(lab&&!isScanning)lab.textContent=show?'Scan again':'Start Scan';
+  if(show){const sub=$('#sub'),t=id+' · '+(cur.frames||'?')+' frames · '+(S.mode==='em4'?'EM4':'Multi');if(sub&&sub.textContent!==t)sub.textContent=t;}
+  if(!show)return;
+  if(F.editing&&shadow.activeElement&&shadow.activeElement.id==='dockCm')return;
+  let h;
+  if(F.staged){
+    h='<div class="dk-next">Last step: click Skip in Gulp</div><div class="dk-done"><b>Skip box is filled</b>Reason: '+esc(F.staged)+'<br>Check it, then click Gulp\u2019s Skip button.</div><button type="button" class="dk-link" data-dk="stage">Box not open? Open it again</button>';
   }else{
-    orb.style.display='none';
-    panel.style.display='flex';
-    requestAnimationFrame(()=>{applyPanelSize();applyTab();place(host.getBoundingClientRect().left,host.getBoundingClientRect().top);});
+    const skip=F.status==='Skipped',p=pickNow(),cm=flowComment();
+    const next=F.msg?F.msg:F.sent?(skip?'Next: log it in Aura and send the form, then come back':'Next: log it in Aura and send the form'):(skip&&!p?'Next: pick why you are skipping':skip?'Next: check the reason, then send':'Next: send to Aura');
+    h='<div class="dk-next">'+esc(next)+'</div><div class="dk-seg"><button type="button" class="'+(skip?'on':'')+'" data-dk="skip">Skip this task</button><button type="button" class="'+(skip?'':'on')+'" data-dk="ok">Task is OK</button></div>';
+    if(skip){
+      const extra=p&&MORE_NAMES[p];
+      h+='<div class="dk-chips">'+MAIN_CHIPS.map(c=>'<button type="button" class="'+(c[0]===p?'on':'')+'" data-pick="'+esc(c[0])+'">'+(c[0]===p?'\u2713 ':'')+c[1]+'</button>').join('')
+        +'<button type="button" class="'+(extra?'on':'')+'" data-dk="more">'+(extra?'\u2713 '+MORE_NAMES[p]:'More reasons\u2026')+'</button></div>';
+      if(F.more)h+='<div class="dk-chips dk-more">'+Object.keys(MORE_NAMES).map(r=>'<button type="button" class="'+(r===p?'on':'')+'" data-pick="'+esc(r)+'">'+MORE_NAMES[r]+'</button>').join('')+'</div>';
+      if(F.editing)h+='<textarea class="tpl" id="dockCm" maxlength="500" placeholder="Type a comment">'+esc(cm)+'</textarea><button type="button" class="dk-link" data-dk="done">Done editing</button>';
+      else h+='<button type="button" class="dk-cm" data-dk="edit"><span>'+esc(cm||(p?'No comment yet. Tap to add one.':'Comment fills in when you pick a reason'))+'</span><b>Edit</b></button>';
+    }
+    const can=!skip||!!p;
+    h+='<button type="button" class="dk-go'+(can?'':' off')+(F.sent?' again':'')+'" data-dk="send">'+(!can?'Pick a reason first':F.sent?'Send again':'Send to Aura')+'</button>';
+    if(skip&&F.sent)h+='<button type="button" class="dk-link" data-dk="stage">Open Gulp\u2019s skip box now</button>';
+  }
+  if(d._h===h)return;
+  d._h=h;d.innerHTML=h;
+  const ta=$('#dockCm');
+  if(ta){
+    ['keydown','keyup','keypress'].forEach(ev=>ta.addEventListener(ev,e=>e.stopPropagation()));
+    ta.addEventListener('input',()=>{F.edit=ta.value;F.sent=false;const p=pickNow();if(p&&p!==UNDER&&!METRIC_OF[p]){S.reasonCm=Object.assign({},S.reasonCm);S.reasonCm[p]=ta.value;persist();}});
   }
 }
+function dockClick(e){
+  const b=e.target.closest('button');if(!b)return;
+  const a=b.dataset.dk;
+  if(b.dataset.pick){F.pick=b.dataset.pick;F.picked=true;F.edit=null;F.editing=false;F.more=false;F.sent=false;F.msg='';}
+  else if(a==='skip'||a==='ok'){F.status=a==='skip'?'Skipped':'Submitted';F.sent=false;F.editing=false;F.more=false;F.msg='';}
+  else if(a==='more')F.more=!F.more;
+  else if(a==='edit'){F.editing=true;}
+  else if(a==='done'){F.editing=false;}
+  else if(a==='send'){flowSend();return;}
+  else if(a==='stage'){stageSkip(true);return;}
+  renderDock();
+  if(a==='edit'){const t=$('#dockCm');if(t)t.focus();}
+}
+/* ----- Gulp's skip box. Fills it and focuses Skip. Never clicks Skip. ----- */
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+const press=el=>{['mousedown','mouseup','click'].forEach(n=>el.dispatchEvent(new MouseEvent(n,{bubbles:true,cancelable:true})));};
+const skipModal=()=>{const all=[...document.querySelectorAll('div[role="dialog"], .modal, [class*="modal"], [class*="Modal"]')];return all.find(el=>el.offsetParent!==null&&/skip task/i.test(el.textContent)&&el.querySelector('textarea'))||null;};
+async function openSkipBox(reason,comment){
+  let modal=skipModal();
+  if(!modal){
+    const btns=[...document.querySelectorAll('button')];
+    const save=btns.find(x=>x.textContent.trim()==='Save');
+    if(!save)throw new Error('Could not find the Save button on Gulp');
+    const i=btns.indexOf(save);
+    if(i<1)throw new Error('Could not find the 3-dots button');
+    btns[i-1].click();await nap(250);
+    const items=[...document.querySelectorAll('li, [role="menuitem"], div, span, a')];
+    const item=items.find(el=>el.textContent.trim().toLowerCase()==='skip task'&&!el.querySelector('*'))||items.find(el=>el.textContent.trim().toLowerCase()==='skip task');
+    if(!item)throw new Error('Could not find Skip task in the menu');
+    item.click();
+    for(let k=0;k<15&&!modal;k++){await nap(100);modal=skipModal();}
+  }
+  if(!modal)throw new Error('The skip box did not open');
+  const control=modal.querySelector('.select__control, [class*="select__control"]');
+  const input=modal.querySelector('.select__control input, input[id^="react-select"]');
+  if(!control)throw new Error('Could not find the reason list in the skip box');
+  press(control);
+  if(input){input.focus();input.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',code:'ArrowDown',keyCode:40,which:40,bubbles:true}));}
+  let opts=[];
+  for(let k=0;k<20&&!opts.length;k++){await nap(60);opts=[...document.querySelectorAll('.select__option, [class*="select__option"], div[id*="-option-"]')];}
+  if(!opts.length)throw new Error('The reason list did not load');
+  const low=String(reason||'').toLowerCase(),has=w=>opts.find(el=>el.textContent.toLowerCase().includes(w));
+  let pick=null;
+  if(low.includes('camera')&&low.includes('project'))pick=has('camera');
+  else if(low.includes('vertic'))pick=has('vertic');
+  else if(low.includes('freeway'))pick=has('freeway');
+  else if(low.includes('degraded')||low.includes('return'))pick=has('degraded');
+  else if(low.includes('horizont'))pick=has('horizont');
+  if(!pick)pick=opts.find(el=>/^others?$/i.test(el.textContent.trim()));
+  if(pick){press(pick);await nap(120);}
+  const ta=modal.querySelector('textarea');
+  const text=comment||(pick&&/^others?$/i.test(pick.textContent.trim())?reason:'');
+  if(ta&&text){Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(ta,text);ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}));await nap(60);}
+  const go=[...modal.querySelectorAll('button')].find(x=>x.textContent.trim().toLowerCase()==='skip task');
+  if(go){go.style.outline='3px solid #10b981';go.style.outlineOffset='2px';go.focus();}
+  return pick?pick.textContent.trim():'Not picked, choose it in the box';
+}
+async function stageSkip(manual){
+  const id=curId();
+  if(!id||F.staging||!inSkipModality())return;
+  if(!manual&&(!S.autoSkipBox||F.staged))return;
+  const say=m=>{if(manual)toast(m,true);};
+  let data=null;
+  try{data=JSON.parse((await navigator.clipboard.readText()).trim());}catch(e){say('Could not read the copied task. Click Copy & Log in Aura first.');return;}
+  if(!data||!data.__sc3tf){say('Copy & Log this task in Aura first');return;}
+  if(String(data.taskId)!==String(id)){say('Copied task '+data.taskId+' is not this task');return;}
+  if(data.status!=='Skipped'){say('Aura has this task as '+data.status);return;}
+  if(curId()!==id||F.staging)return;
+  F.staging=true;
+  try{
+    const reason=String(data.skipExplanation||'').trim();
+    const got=await openSkipBox(reason,String(data.comment||'').trim());
+    if(curId()===id){F.id=id;F.staged=got;F.msg='';}
+  }catch(e){F.msg=e.message;toast(e.message,true);}
+  F.staging=false;renderDock();
+}
+function backOnGulp(){if(!document.hidden&&host.style.display!=='none')setTimeout(()=>stageSkip(false),200);}
+window.addEventListener('focus',backOnGulp);
+document.addEventListener('visibilitychange',backOnGulp);
+/* ----- heartbeat timeline: V, H, R and AV jumping ----- */
+function laneSvg(VD){
+  const rows=[VD.M.V,VD.M.H,VD.M.R,VD.av],n=VD.n;
+  let s='<svg viewBox="0 0 100 136" preserveAspectRatio="none" style="background:rgba(0,0,0,.28)">';
+  rows.forEach((m,i)=>{
+    if(!m||!m.vals.length)return;
+    const base=i*34+30,fail=m.lim.fail,warn=m.lim.warn;
+    const top=m.vals.reduce((a,p)=>Math.max(a,p[1]),fail)*1.05;
+    const X=f=>((f-.5)/n*100).toFixed(2),Y=v=>(base-v/top*27).toFixed(2);
+    const lim=(v,c)=>'<line x1="0" x2="100" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+c+'" stroke-dasharray="3 3" opacity=".55" vector-effect="non-scaling-stroke"/>';
+    s+=lim(fail,'#ee8c84')+(i===3&&warn!=null?lim(warn,'#e8c53a'):'');
+    /* one path per colour keeps 200+ frames light on a slow PC */
+    const path={'#4ade80':'','#ffd60a':'','#ff6b61':''};
+    for(let j=1;j<m.vals.length;j++){
+      const a=m.vals[j-1],b=m.vals[j],v=Math.max(a[1],b[1]);
+      const c=v>=fail?'#ff6b61':(warn!=null&&v>=warn?'#ffd60a':'#4ade80');
+      path[c]+='M'+X(a[0])+' '+Y(a[1])+'L'+X(b[0])+' '+Y(b[1]);
+    }
+    for(const c in path)if(path[c])s+='<path d="'+path[c]+'" fill="none" stroke="'+c+'" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+  });
+  return s+'</svg>';
+}
+
+/* ===== Window Controls ===== */
+function setMin(m){
+  if(S.min===m)return;
+  S.min=m;
+  clearTimeout(foldT);clearTimeout(foldT2);
+  const on=reduceMotion()?0:1;
+  if(m){
+    /* fold in: the panel shrinks into the bubble's spot, then the bubble
+       rises out of it */
+    panel.classList.remove('unfold');
+    panel.classList.add('fold');
+    foldT=setTimeout(()=>{
+      panel.style.display='none';
+      panel.classList.remove('fold');
+      host.style.transform='scale(1)';
+      syncOrb();
+      orb.style.display='flex';
+      requestAnimationFrame(()=>{
+        place(host.getBoundingClientRect().left,host.getBoundingClientRect().top);
+        requestAnimationFrame(()=>orb.classList.add('on'));
+      });
+    },220*on);
+  }else{
+    /* fold out: the bubble sinks away while the panel grows back from
+       the same spot */
+    orb.classList.remove('on');
+    orb.classList.add('away');
+    /* the host eases from the bubble's 1:1 scale back to the panel scale */
+    host.style.transition=on?'transform .34s cubic-bezier(.16,1,.3,1)':'';
+    applyPanelSize();
+    panel.style.display='flex';
+    panel.classList.remove('fold');
+    panel.classList.add('unfold');
+    requestAnimationFrame(()=>{applyTab();place(host.getBoundingClientRect().left,host.getBoundingClientRect().top);});
+    foldT=setTimeout(()=>{panel.classList.remove('unfold');host.style.transition='';},340*on);
+    foldT2=setTimeout(()=>{orb.style.display='none';orb.classList.remove('away');},160*on);
+  }
+}
+shadow.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('zrow')){zScroll[zKey(e.target)]=e.target.scrollLeft;syncZoneRows();}},true);
+/* 3.0.1 L: the sun toggle */
+$('#btnTheme').onclick=()=>{
+  S.light=!S.light;persist();
+  applySkin();syncThemeBtn();
+  toast(S.light?'Light skin — same math, same layout':'Dark skin back');
+};
 $('#btnMin').onclick=()=>setMin(true);
 $('#btnHide').onclick=()=>{host.style.display='none';};
 
@@ -2152,10 +2684,11 @@ if(savedPos){place(savedPos.l,savedPos.t);}
 else{const scale=(+S.panelScale||100)/100;place(window.innerWidth-S.width*scale-24,24);}
 drag($('#hd'));
 drag(orb,()=>setMin(false));
+orb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setMin(false);}});
 $$('.tab-pane').forEach(pane=>{const first=pane.querySelector('.acc');if(first)first.classList.add('open');});
 panel.classList.add('entering');
 setTimeout(()=>panel.classList.remove('entering'),500);
-ui();
+ui();applySkin();syncThemeBtn();
 requestAnimationFrame(()=>{applyTab();syncPanelUI();renderFrameRules();});
 refreshCtx();
 runAutoScan();

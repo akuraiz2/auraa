@@ -1463,6 +1463,16 @@
           return arr;
         } catch (e) { return null; }
       }
+      // Scanner 3.1+ sends the decision made on Gulp. Older Scanners send no status.
+      function scanDecided(s) { return s.status === "Skipped" || s.status === "Submitted"; }
+      function applyScanDecision(t, s) {
+        t.status = s.status;
+        const skip = s.status === "Skipped";
+        t.skipReason = skip && SKIP_REASONS.indexOf(s.reason) !== -1 ? s.reason : "";
+        t.comment = skip ? String(s.comment || "").slice(0, 500) : "";
+        t.commentOpen = !!t.comment;
+        if (t.errors) { delete t.errors.skipReason; delete t.errors.comment; }
+      }
       function applyScan(tasks, manual) {
         const age = Date.now() - Number(tasks.sentAt);
         if (!(age < 600000)) {
@@ -1481,6 +1491,13 @@
           touched = true;
           const exist = state.queue.find(function (q) { return q.taskId === p.taskId; });
           if (exist) {
+            if (auto && scanDecided(s)) {
+              applyScanDecision(exist, s);
+              persistDrafts();
+              renderQueue();
+              toast("Task " + p.taskId + " updated from Scanner.", "success");
+              return;
+            }
             const card = document.querySelector('.task-card[data-id="' + CSS.escape(exist.id) + '"]');
             if (card) {
               card.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -1495,7 +1512,10 @@
           const unsure = !!s.unsure || s.verdict === "unknown";
           const t = createTaskFromPreview(p);
           let note = "";
-          if (s.verdict === "fail" && !unsure) {
+          if (scanDecided(s)) {
+            applyScanDecision(t, s);
+            note = t.status === "Skipped" ? (t.skipReason || "pick a skip reason") : "marked OK";
+          } else if (s.verdict === "fail" && !unsure) {
             const fails = (Array.isArray(s.fails) ? s.fails : []).filter(function (f) { return f && SCAN_WORDS.hasOwnProperty(f.category); });
             const first = ["vertical", "horizontal", "roll"].filter(function (c) { return fails.some(function (f) { return f.category === c; }); })[0];
             if (first) {
