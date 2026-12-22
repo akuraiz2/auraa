@@ -96,18 +96,31 @@
     var uiTimer = setInterval(function () { if (dead || !document.body.contains(root)) { clearInterval(uiTimer); return; } uiTick(); }, 250);
     function phaseMarkup(phase) { return '<span class="raid-phase-pill raid-phase-' + phase + '">' + (phase === "final" ? "FINAL PUSH" : phase === "angry" ? "ANGRY" : "CALM") + '</span>'; }
     function draw(hp, phase, seconds, note) {
+      // v6.18: a phase change rebuilds the page; keep a half-typed word and the cursor in the box
+      var oi = root.querySelector("[data-raid-word]"), keepV = oi ? oi.value : "", keepF = !!(oi && document.activeElement === oi);
       var pct = Math.max(0, Math.min(100, hp / max * 100));
       root.innerHTML = '<section class="raid-live-page raid-takeover raid-' + boss.tone + ' raid-phase-' + phase + '" data-raid-phase="' + phase + '">' +
-        '<header class="raid-live-head"><div><span class="raid-eyebrow">TEAM RAID · ' + esc(boss.name) + '</span><h2>' + esc(phase === "final" ? "Finish the core" : phase === "angry" ? "The boss is angry" : "Break the core") + '</h2></div><div class="raid-top-meta">' + phaseMarkup(phase) + '<div class="raid-timer-pill"><b data-raid-time>' + seconds + 's</b><small>remaining</small></div></div></header>' +
+        '<header class="raid-live-head"><div><span class="raid-eyebrow">TEAM RAID · ' + esc(boss.name) + '</span><h2>' + esc(phase === "final" ? "Finish the core" : phase === "angry" ? "The boss is angry" : "Break the core") + '</h2></div><div class="raid-top-meta">' + phaseMarkup(phase) + '<div class="raid-timer-pill"><b data-raid-time>' + seconds + 's</b><small>remaining</small></div><button type="button" class="raid-leave" data-raid-leave aria-label="Leave this fight">Leave</button></div></header>' +
         '<div class="raid-hp"><div><span>' + esc(boss.name).toUpperCase() + '</span><b data-raid-hp>' + Math.round(hp).toLocaleString() + ' / ' + max.toLocaleString() + '</b></div><i style="--trail:' + pct + '%"><em style="width:' + pct + '%"></em><s></s></i></div>' +
         '<div class="raid-live-grid"><aside class="raid-feed"><div class="raid-side-title"><span>LIVE FEED</span><small>NOW</small></div><p data-raid-note>' + esc(note || boss.rule) + '</p><div class="raid-feed-line"><i></i><span>' + esc(nm()) + ' joined the fight</span></div><div class="raid-feed-line"><i></i><span>Team chain is building</span></div></aside>' +
         '<main class="raid-boss-stage"><div class="raid-arena raid-' + boss.tone + ' raid-' + phase + '"><div class="raid-grid"></div><div class="raid-orbit raid-orbit-a"></div><div class="raid-orbit raid-orbit-b"></div><div class="raid-boss-art" data-raid-hit title="Click the boss to hit it">' + boss.art + '</div><div class="raid-word-chip" data-raid-chip data-state="wait"><small data-raid-chip-label>NEXT WORD</small><b data-raid-chip-word>···</b><i><em data-raid-chip-bar></em></i></div><div class="raid-hit-sparks"></div><div class="raid-damage-number raid-damage-normal" data-raid-pop>+0</div><div class="raid-damage-number raid-damage-crit" data-raid-crit>CRIT <b>0</b></div></div><div class="raid-coach" data-raid-coach></div></main>' +
         '<aside class="raid-leaderboard"><div class="raid-side-title"><span>DAMAGE</span><small>TOP PLAYERS</small></div><ol>' + leaderboard(data, lastAll, names) + '</ol><div class="raid-combo"><div><span>TEAM DPS</span><b>0/s</b></div><i><em style="width:0%"></em></i><small>Damage per second, whole team</small></div><div class="raid-rule-mini"><b>THE RULE</b><p>' + esc(boss.rule.split(".")[0] + ".") + '</p></div></aside></div>' +
         '<div class="raid-action-dock"><div class="raid-weak-label"><span>WEAK SPOT</span><b data-raid-weak-state>Waiting for a word</b></div><label><input data-raid-word placeholder="Wait for a word. Press Enter to type, Esc to go back" autocomplete="off" aria-label="Type the lit weak-spot word"></label><strong class="raid-your-damage" data-raid-your-damage>0</strong><span class="raid-combo-chip">COMBO <b data-raid-combo>×1.0</b><i><em data-raid-combo-bar style="width:0%"></em></i><small data-raid-combo-note>Click the boss. Hit together.</small></span><small data-raid-chain>' + esc(mechanic ? mechanic.tell : "Team combo · 0") + '</small></div>' +
         (phase === "final" ? '<div class="raid-final-banner"><span>FINAL PUSH</span><small>EVERY HIT COUNTS</small></div>' : phase === "angry" ? '<div class="raid-angry-banner">ANGRY PHASE</div>' : '') + '</section>';
-      bind(); fx("phase", { phase: phase });
+      bind(); var ni = root.querySelector("[data-raid-word]"); if (ni && keepV) ni.value = keepV; if (ni && keepF) { uiTick(); ni.focus(); }
+      fx("phase", { phase: phase });
+    }
+    // v6.18 leave a live fight: first click asks, second click leaves. Teammates keep fighting; the leaver gets no reward.
+    function leaveFight(btn) {
+      if (!btn.classList.contains("arm")) { btn.classList.add("arm"); btn.textContent = "Leave? No reward"; setTimeout(function () { if (btn.isConnected) { btn.classList.remove("arm"); btn.textContent = "Leave"; } }, 3500); return; }
+      if (dead) return; btn.disabled = true; btn.textContent = "Leaving…";
+      try { write(); } catch (eW) { }
+      try { if (window.__raidEngineStop) window.__raidEngineStop(); } catch (eS) { dead = true; }
+      var gone = false, home = function () { if (gone) return; gone = true; raidChrome(false); window.__raidKeep = ""; window.__raidPop = ""; try { if (window.AuraRaid && AuraRaid.mount && document.body.contains(root)) AuraRaid.mount(root); } catch (e) { location.reload(); } };
+      setTimeout(home, 2500); (window.AuraRaid && AuraRaid.quit ? AuraRaid.quit(id) : Promise.resolve()).then(home, home);
     }
     function bind() {
+      var lv = root.querySelector("[data-raid-leave]"); if (lv) lv.onclick = function (ev) { ev.stopPropagation(); leaveFight(lv); };
       var b = root.querySelector("[data-raid-hit]"); if (b) b.onclick = function (ev) { clickHit(ev); };
       var i = root.querySelector("[data-raid-word]"); if (i) i.oninput = function () { wordTyped(i); };
       uiTick();

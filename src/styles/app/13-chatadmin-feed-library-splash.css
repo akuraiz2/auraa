@@ -9,7 +9,7 @@
     .cm-bars { display: flex; align-items: flex-end; gap: 4px; height: 86px; }
     .cm-bar-day { flex: 1; display: grid; gap: 4px; justify-items: center; align-items: end; }
     .cm-bar-day i { width: 100%; max-width: 26px; border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent)); min-height: 3px; }
-    .cm-bar-day small { font-size: 9.5px; opacity: .6; }
+    .cm-bar-day small { font-size: 10px; opacity: .6; }
     .cm-top { display: grid; gap: 7px; }
     .cm-top-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
     .cm-top-row b { min-width: 96px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -31,7 +31,7 @@
     .sa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px; }
     .sa-card { position: relative; display: grid; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--glass-line-soft); background: color-mix(in srgb, var(--text) 3%, transparent); align-content: start; }
     .sa-card.off { opacity: .6; }
-    .sa-card.off::after { content: "Hidden"; position: absolute; top: 8px; right: 8px; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--warning); color: #fff; }
+    .sa-card.off::after { content: "Hidden"; position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--warning); color: #fff; }
     .sa-pvw { height: 64px; display: flex; align-items: center; justify-content: center; overflow: visible; }
     .sa-av { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
     .sa-pv { font-size: 12px; max-width: 150px; text-align: left; padding: 6px 10px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--glass-line-soft); }
@@ -71,7 +71,7 @@
     .sa-weeks { display: flex; align-items: flex-end; gap: 6px; height: 72px; }
     .sa-week { flex: 1; display: grid; gap: 3px; justify-items: center; }
     .sa-week i { width: 100%; max-width: 54px; border-radius: 4px; background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 50%, transparent)); min-height: 3px; }
-    .sa-week small { font-size: 9.5px; opacity: .6; }
+    .sa-week small { font-size: 10px; opacity: .6; }
     /* the shop look previews (chat-list / inv-modal had them scoped; the admin cards need them too) */
     .shop-admin .chat-bub.bs-glass { background: color-mix(in srgb, var(--accent) 13%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
     .shop-admin .chat-bub.bs-sakura { background: linear-gradient(135deg, rgba(255,158,200,.24), rgba(255,158,200,.07)); border: 1px solid rgba(255,158,200,.5); }

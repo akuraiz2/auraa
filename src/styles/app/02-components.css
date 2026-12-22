@@ -200,7 +200,7 @@
     .inv-prev .pgimg, .sa-pvw .pgimg, .inv-pgsw .pgimg { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: cover; }
     .sa-sub { display: flex; width: fit-content; max-width: 100%; padding: 4px; gap: 2px; border-radius: 14px; background: color-mix(in srgb, var(--text) 6%, transparent); }
     .sa-sub .seg-btn { flex: none; padding: 7px 16px; border-radius: 10px; border: 0; background: transparent; font-weight: 600; }
-    .sa-sub .seg-btn.on { background: var(--accent); color: #fff; }
+    .sa-sub .seg-btn.on { background: var(--accent); color: var(--on-accent, #fff); }
     .sa-tools { position: sticky; top: 0; z-index: 3; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--glass-line-soft); background: color-mix(in srgb, var(--bg) 94%, var(--text)); }
     .sa-grp { display: flex; align-items: center; gap: 10px; margin: 22px 0 10px; font-size: 11.5px; font-weight: 700; color: var(--text-2); }
     .sa-grp::after { content: ""; flex: 1; height: 1px; background: var(--glass-line-soft); }

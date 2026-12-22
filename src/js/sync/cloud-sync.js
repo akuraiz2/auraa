@@ -41,9 +41,10 @@
       function pill() {
         if (!on) return;
         const p = document.getElementById("storage-status"), t = document.getElementById("storage-status-text"); if (!p || !t) return;
-        const txt = !connected ? "Offline · saved here" : pending ? "Syncing…" : "Synced live";
-        p.setAttribute("data-sync", !connected ? "paused" : pending ? "busy" : "ok"); t.textContent = txt;
-        p.title = !connected ? "No connection. Your changes are kept on this PC and sync when you are back online." : "Your queue and log sync to every PC you sign in on.";
+        const connected2 = connected && navigator.onLine !== false;
+        const txt = !connected2 ? "Offline · saved here" : pending ? "Syncing…" : "Synced live";
+        p.setAttribute("data-sync", !connected2 ? "paused" : pending ? "busy" : "ok"); t.textContent = txt;
+        p.title = !connected2 ? "No connection. Your changes are kept on this PC and sync when you are back online." : "Your queue and log sync to every PC you sign in on.";
       }
 
       // ---------- queue ----------

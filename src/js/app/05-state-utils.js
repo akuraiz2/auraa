@@ -759,6 +759,9 @@
 
     let activeToasts = [];
     function toast(message, type, ms, undoFn) {
+      // v6.18: the same notice already on screen? Restart it instead of stacking a copy.
+      const same = !undoFn && activeToasts.find(function (n) { return n._msg === String(message) && !n._undo; });
+      if (same && same._again) { same._again(); return; }
       const node = document.createElement("div");
       node.className = "toast " + (type || "info");
       node.setAttribute("role", type === "error" ? "alert" : "status");
@@ -803,8 +806,12 @@
         if (e.target.closest(".toast-undo")) return;
         dismiss();
       });
-      window.setTimeout(dismiss, life);
-      node._dismiss = dismiss;
+      let lifeT = window.setTimeout(dismiss, life);
+      node._dismiss = dismiss; node._msg = String(message); node._undo = !!undoFn;
+      node._again = function () {
+        window.clearTimeout(lifeT); lifeT = window.setTimeout(dismiss, life);
+        node.classList.remove("again"); void node.offsetWidth; node.classList.add("again");
+      };
     }
     function dismissAllToasts() {
       const snapshot = activeToasts.slice();

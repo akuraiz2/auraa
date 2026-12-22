@@ -115,7 +115,7 @@
     .wh-disc { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 18px 40px -18px rgba(0,0,0,.5), 0 0 0 8px color-mix(in srgb, var(--text) 8%, transparent); will-change: transform; }
     .wh-disc.go { transition: none; }
     .wh-disc svg { width: 100%; height: 100%; display: block; }
-    .wh-disc text { fill: #fff; font: 700 8.5px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .wh-disc text { fill: #fff; font: 700 10px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
     .wh-ptr { position: absolute; left: 50%; top: -10px; z-index: 2; width: 0; height: 0; transform: translateX(-50%); border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 24px solid var(--accent); filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
     .wh-hub { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: var(--sp-card); border: 4px solid var(--accent); display: grid; place-items: center; color: var(--accent); box-shadow: 0 6px 16px rgba(0,0,0,.3); }
     .wh-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -128,13 +128,13 @@
        Thin lines, sharp corners, uppercase labels, one accent. No blur, no JS animation.
        ===================================================================== */
     html[data-hud][data-theme="dark"] {
-      --bg: #0f1216; --surface: #151a1f; --surface-2: #1b2127; --input: #11151a; --text: #e8eaed; --text-2: #a9afb7; --muted: #737a84; --border: #2b323a; --hover: #1d242b;
+      --bg: #0f1216; --surface: #151a1f; --surface-2: #1b2127; --input: #11151a; --text: #e8eaed; --text-2: #a9afb7; --muted: #8b929c; --border: #2b323a; --hover: #1d242b;
       --accent: #e0a23a; --on-accent: #16110a; --success: #6fbf8a; --warning: #e0a23a; --error: #e0776b;
       --glass-1: rgba(17,21,26,.86); --glass-2: rgba(21,26,31,.9); --glass-3: rgba(15,18,22,.92); --glass-line: rgba(255,255,255,.12); --glass-line-soft: rgba(255,255,255,.07); --glass-sheen: transparent;
       --amb-1: rgba(224,162,58,.14); --amb-2: rgba(90,140,170,.10); --amb-3: rgba(120,120,160,.08);
     }
     html[data-hud][data-theme="light"] {
-      --bg: #eceef1; --surface: #fafbfc; --surface-2: #f1f3f5; --input: #ffffff; --text: #14181d; --text-2: #4d5560; --muted: #7b838d; --border: #cfd4da; --hover: #e4e7eb;
+      --bg: #eceef1; --surface: #fafbfc; --surface-2: #f1f3f5; --input: #ffffff; --text: #14181d; --text-2: #4d5560; --muted: #5c646e; --border: #cfd4da; --hover: #e4e7eb;
       --accent: #b87a14; --on-accent: #ffffff; --success: #2f8a4f; --warning: #b87a14; --error: #c2483b;
       --glass-1: rgba(250,251,252,.88); --glass-2: rgba(250,251,252,.92); --glass-3: rgba(245,246,248,.94); --glass-line: rgba(0,0,0,.12); --glass-line-soft: rgba(0,0,0,.07); --glass-sheen: transparent;
       --amb-1: rgba(184,122,20,.10); --amb-2: rgba(90,140,170,.08); --amb-3: rgba(120,120,160,.06);
@@ -198,7 +198,7 @@
     .hud-clock svg { width: 21px; height: 21px; flex: none; }
     .hud-clock div { border-left: 1px solid color-mix(in srgb, var(--text) 25%, transparent); padding-left: 11px; display: flex; flex-direction: column; }
     .hud-clock b { font: 500 15px Outfit, Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
-    .hud-clock span { font: 500 9.5px Outfit, Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+    .hud-clock span { font: 500 10px Outfit, Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
     #settings-close { position: absolute; top: 74px; right: max(56px, calc((100vw - 1240px) / 2)); z-index: 2; background: transparent !important; border: 0 !important; color: var(--text-2); }
     #settings-close svg { width: 22px; height: 22px; stroke-width: 1.5; }
     .settings-nav { margin-top: auto; flex: none !important; padding: 0 !important; overflow: visible !important; }
@@ -207,7 +207,7 @@
     .settings-nav-btn.active { background: linear-gradient(90deg, color-mix(in srgb, var(--text) 14%, transparent), color-mix(in srgb, var(--text) 4%, transparent)) !important; color: var(--text) !important; }
     .settings-nav-btn.active::before { width: 4px !important; }
     .hud-keys { border: 0 !important; padding: 44px 0 0 !important; flex-direction: row !important; flex-wrap: wrap; gap: 14px 24px !important; font: 500 12.5px Inter, sans-serif !important; color: var(--text-2) !important; }
-    .hud-keys kbd { width: 24px; height: 24px; padding: 0 !important; box-sizing: border-box; display: inline-grid; place-items: center; border: 1px solid color-mix(in srgb, var(--text) 50%, transparent) !important; border-radius: 50% !important; font: 600 8.5px Outfit, sans-serif !important; color: var(--text) !important; }
+    .hud-keys kbd { width: 24px; height: 24px; padding: 0 !important; box-sizing: border-box; display: inline-grid; place-items: center; border: 1px solid color-mix(in srgb, var(--text) 50%, transparent) !important; border-radius: 50% !important; font: 600 10px Outfit, sans-serif !important; color: var(--text) !important; }
     .hud-keys em { flex-basis: 100%; font-style: normal; font-size: 10.5px; color: var(--muted); }
     .settings-main { background: transparent !important; padding: 0 4px 0 0 !important; display: flex; flex-direction: column; }
     .hud-head { border-bottom-color: color-mix(in srgb, var(--text) 18%, transparent) !important; margin-bottom: 8px !important; padding-right: 50px; }
@@ -314,12 +314,12 @@
     html .hc .hc-stage.inv-prev { width: auto; height: 128px; margin: 0; border-radius: 0; background: transparent; display: grid; place-items: center; border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
     html .hc .hc-stage.inv-prev img[data-afp] { width: 62px; height: 62px; }
     .hc-stage .inv-pgsw, .hc-stage .inv-nbsw { width: calc(100% - 24px); height: 100px; border-radius: 0; }
-    .hc-new { margin-left: 6px; padding: 1px 5px; font: 700 9px Outfit, sans-serif; letter-spacing: .14em; color: var(--on-accent, #fff); background: var(--accent); }
+    .hc-new { margin-left: 6px; padding: 1px 5px; font: 700 10px Outfit, sans-serif; letter-spacing: .14em; color: var(--on-accent, #fff); background: var(--accent); }
     .hc-wish { position: absolute; top: 34px; right: 8px; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
     .hc-wish:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 25%, transparent); }
     .hc-wish.on { color: #e46a8a; }
     .hc-wish:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-    .hc-tier { position: absolute; top: 10px; left: 12px; font: 500 9.5px Outfit, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tc); z-index: 2; }
+    .hc-tier { position: absolute; top: 10px; left: 12px; font: 500 10px Outfit, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tc); z-index: 2; }
     .hc-deal { position: absolute; top: 9px; right: 10px; font: 600 10px Outfit, sans-serif; letter-spacing: .1em; padding: 2px 6px; border: 1px solid var(--accent); color: var(--accent); z-index: 2; }
     .hc-info { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .hc-name { font: 500 13.5px Outfit, Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

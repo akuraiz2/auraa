@@ -612,10 +612,10 @@
     }
 
     html[data-theme="light"][data-palette] {
-      --muted: color-mix(in srgb, var(--text) 58%, var(--surface));
+      --muted: color-mix(in srgb, var(--text) 68%, var(--surface));
     }
 
     html[data-theme="dark"][data-palette] {
-      --muted: color-mix(in srgb, var(--text) 62%, var(--surface));
+      --muted: color-mix(in srgb, var(--text) 68%, var(--surface));
     }
 

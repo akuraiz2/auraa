@@ -138,7 +138,7 @@
 
     .fab-action-btn:hover {
       background: var(--accent);
-      color: #fff;
+      color: var(--on-accent, #fff);
       transform: scale(1.1);
     }
     
@@ -875,7 +875,7 @@
       gap: 2px;
     }
     .user-card-stat-label {
-      font-size: 9px;
+      font-size: 10px;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--muted);
@@ -1023,7 +1023,7 @@
     }
 
     .new-badge {
-      font-size: 9px;
+      font-size: 10px;
       padding: 2px 6px;
       border-radius: 4px;
       background: var(--warning);
@@ -1155,7 +1155,7 @@
       height: 24px;
       border-radius: 50%;
       background: var(--accent);
-      color: #fff;
+      color: var(--on-accent, #fff);
       display: grid;
       place-items: center;
       font-size: 12px;

@@ -39,7 +39,7 @@ window.AuraApp = (function () {
     try { if (L.palette && document.documentElement.getAttribute("data-palette") !== L.palette) PaletteManager.apply(L.palette); } catch (e) { }
     try { if (L.style) GlassManager.applyStyle(L.style, true); } catch (e) { }
     var r = document.documentElement;
-    if (L.accent) { r.style.setProperty("--accent", L.accent); r.setAttribute("data-cacc", ""); }
+    if (L.accent) { r.style.setProperty("--accent", L.accent); var hx = /^#([0-9a-f]{6})$/i.exec(L.accent); if (hx) { var nv = parseInt(hx[1], 16), li = function (c) { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }; r.style.setProperty("--on-accent", .2126 * li(nv >> 16) + .7152 * li(nv >> 8 & 255) + .0722 * li(nv & 255) > .3 ? "#15120d" : "#ffffff"); } r.setAttribute("data-cacc", ""); }
     else if (L.lock) { try { if (!localStorage.getItem("aura.accent")) { r.style.removeProperty("--accent"); r.removeAttribute("data-cacc"); } } catch (e) { } }
     document.querySelectorAll(".mode-btn, .style-tile, .palette-tile, #cx-acc, #cx-acc-clear").forEach(function (x) { x.disabled = !!L.lock && !admin(); });
   }

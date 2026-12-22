@@ -93,7 +93,7 @@ html.raid-fx-on .raid-word-chip{display:none!important}
 .rfx-pc[data-tone=gold] svg,.rfx-pc[data-tone=white] svg{filter:drop-shadow(0 0 10px #ffd86a)}
 .rfx-lift{display:none}
 .rfx-pc.dn svg{fill:#888;filter:none}
-.rfx-pc.dn .rfx-lift{display:grid;place-items:center;position:absolute;left:-40px;top:22px;width:96px;pointer-events:auto;cursor:pointer;font:700 9px/1.2 Outfit,sans-serif;letter-spacing:.2em;color:#9fffd0;background:rgba(0,30,20,.7);border:1px solid #5fffb0;padding:8px 4px;overflow:hidden}
+.rfx-pc.dn .rfx-lift{display:grid;place-items:center;position:absolute;left:-40px;top:22px;width:96px;pointer-events:auto;cursor:pointer;font:700 10px/1.2 Outfit,sans-serif;letter-spacing:.2em;color:#9fffd0;background:rgba(0,30,20,.7);border:1px solid #5fffb0;padding:8px 4px;overflow:hidden}
 .rfx-lift i{position:absolute;left:0;bottom:0;height:3px;width:0;background:#5fffb0}
 .rfx-lift.holding i{width:100%;transition:width 1.2s linear}
 /* boss is alive: breathing + float while the new models are made */

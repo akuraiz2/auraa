@@ -24,7 +24,9 @@
       '<button type="button" class="rfx-weak" data-rfx-weak hidden aria-label="Weak point"><i></i></button>' +
       '<div class="rfx-hud"><div class="rfx-hp"><span>YOU</span><i><em data-rfx-hpbar></em></i><b data-rfx-hp>100</b></div><div class="rfx-pw" data-rfx-pw>' + new Array(POW_MAX + 1).join("<i></i>") + '</div><button type="button" class="rfx-guard" data-rfx-guard>GUARD</button></div>' +
       '<div class="rfx-down" data-rfx-down hidden><div><b>YOU ARE DOWN</b><p data-rfx-downmsg>Back in 15s</p><button type="button" class="rfx-rise" data-rfx-rise></button><small>Or a teammate can hold their cursor on you to lift you up.</small></div></div>';
-    document.body.appendChild(L); document.documentElement.classList.add("raid-fx-on"); try { var nv = navigator, low = (nv.hardwareConcurrency && nv.hardwareConcurrency <= 4) || (nv.deviceMemory && nv.deviceMemory <= 4) || (matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) || window.__raidLowFx === true; if (window.__raidLowFx === false) low = false; document.documentElement.classList.toggle("raid-lowfx", !!low); } catch (eL) { }
+    document.body.appendChild(L); document.documentElement.classList.add("raid-fx-on"); // v6.18: follow Settings > Effects (Full = everything, Office PC / Minimal = light), also when it changes mid-fight. "Auto" already measures the PC.
+    function fxLevel() { try { var pf = document.documentElement.getAttribute("data-perf") || "full", low = pf !== "full" || reduce || window.__raidLowFx === true; if (window.__raidLowFx === false) low = false; still = pf === "off"; document.documentElement.classList.toggle("raid-lowfx", !!low); } catch (eL) { } }
+    var still = false, fxObs = null; fxLevel(); try { fxObs = new MutationObserver(fxLevel); fxObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-perf"] }); } catch (eO) { }
     var TK = null; setTimeout(function () { try { if (window.AuraRaidTricks) TK = AuraRaidTricks.create(o.boss || "storm", o, { layer: L, bossBox: function () { return bossBox(); }, stage: function () { return stage(); }, popNum: function (a, b, c, d, e) { popNum(a, b, c, d, e); }, shake: function (a, b) { shake(a, b); }, flash: function (k) { flash(k); }, hurt: function (n) { hurt(n); }, isDown: function () { return S.down; }, cursor: function () { return { x: M.cx || 0, y: M.cy || 0, seen: !!M.seen }; }, losePower: function () { setPw(S.pw - 1); }, sparks: function (a, b, c, d) { sparks(a, b, c, d); } }); } catch (eT) { TK = null; } }, 0);
     var $ = function (s) { return L.querySelector(s); };
 
@@ -34,15 +36,16 @@
 
     // ---------- feel ----------
     function shake(px, ms) {
-      if (reduce || !px) return; var p = page(); if (!p || !p.animate) return;
+      if (reduce || still || !px) return; var p = page(); if (!p || !p.animate) return;
       var f = []; for (var i = 0; i < 6; i++) f.push({ transform: "translate(" + ((Math.random() * 2 - 1) * px).toFixed(1) + "px," + ((Math.random() * 2 - 1) * px).toFixed(1) + "px)" }); f.push({ transform: "translate(0,0)" });
       try { p.animate(f, { duration: ms || 160, easing: "linear" }); } catch (e) { }
     }
     function flash(kind) { var f = $(".rfx-flash"); f.className = "rfx-flash " + kind; void f.offsetWidth; f.classList.add("go"); }
     function hitStop(ms) { var a = o.root.querySelector(".raid-boss-art"); if (!a) return; a.classList.add("rfx-stop"); setTimeout(function () { a.classList.remove("rfx-stop"); }, ms || 90); }
+    var popN = 0;
     function popNum(x, y, txt, cls, size) {
       var pops = $("[data-rfx-pops]"); if (!pops || pops.childNodes.length > 40) return;
-      var n = document.createElement("b"); n.className = "rfx-num " + (cls || ""); n.textContent = txt; n.style.left = x + "px"; n.style.top = y + "px";
+      var n = document.createElement("b"); n.className = "rfx-num " + (cls || ""); n.textContent = txt; if (!/tag|parry/.test(cls || "")) { popN = (popN + 1) % 5; x += [0, -34, 30, -16, 44][popN]; y -= [0, 16, 30, 44, 8][popN]; } n.style.left = x + "px"; n.style.top = y + "px";
       n.style.setProperty("--dx", ((Math.random() * 2 - 1) * 60).toFixed(0) + "px"); n.style.setProperty("--s", String(size || 1));
       pops.appendChild(n); setTimeout(function () { n.remove(); }, 900);
     }
@@ -97,7 +100,7 @@
       var st = stage().getBoundingClientRect(), rr = rng(o.id + ":w" + w.k), zone = Math.floor(rr() * 4), px, py;
       // four zones around the boss, never on its face
       if (zone === 0) { px = .06 + rr() * .18; py = .18 + rr() * .55; } else if (zone === 1) { px = .76 + rr() * .18; py = .18 + rr() * .55; } else if (zone === 2) { px = .2 + rr() * .6; py = .82 + rr() * .08; } else { px = .14 + rr() * .2; py = .72 + rr() * .14; }
-      box.style.left = (st.left + st.width * px) + "px"; box.style.top = (st.top + st.height * py) + "px";
+      py = Math.min(py, .8); var bx = Math.max(st.left + 130, Math.min(st.right - 130, st.left + st.width * px)); box.style.left = bx + "px"; box.style.top = Math.min(st.top + st.height * py, st.bottom - 120) + "px";
       $("[data-rfx-wtext]").innerHTML = w.word.split("").map(function (c, i) { return '<span style="--i:' + i + '">' + esc(c) + "</span>"; }).join("");
       box.hidden = false; box.classList.remove("rfx-in"); void box.offsetWidth; box.classList.add("rfx-in");
     }
@@ -255,6 +258,7 @@
       document.removeEventListener("pointermove", onMove, true); document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("pointerup", onUp, true); document.removeEventListener("contextmenu", onCtx, true); chargeHide(); try { if (TK) TK.stop(); } catch (eT) { }
       try { if (liveRef && liveRef.off) liveRef.off("value", listener); } catch (e) { }
       try { if (mine && mine.remove) mine.remove().catch(function () { }); } catch (e) { }
+      try { if (fxObs) fxObs.disconnect(); } catch (eO) { }
       L.remove(); document.documentElement.classList.remove("raid-fx-on", "raid-lowfx");
     }
     setPw(0); hud();

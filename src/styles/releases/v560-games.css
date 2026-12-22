@@ -205,4 +205,4 @@ html[data-perf="off"] .ts-mut::after { display: none; }
 .wd-ladder i.on{background:color-mix(in srgb,var(--success,#22c55e) 22%,transparent);border-color:var(--success,#22c55e);color:var(--text)}
 .wd-ladder i.cur{border-color:var(--accent);color:var(--text);animation:mkTick .6s var(--mk-spring,ease)}
 /* v6.10 AI word tag */
-.wd-fresh { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; font: 800 9.5px Outfit, Inter, sans-serif; letter-spacing: .14em; color: #fff; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #b48cff)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent); vertical-align: 1px; }
+.wd-fresh { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; font: 800 10px Outfit, Inter, sans-serif; letter-spacing: .14em; color: #fff; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #b48cff)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent); vertical-align: 1px; }

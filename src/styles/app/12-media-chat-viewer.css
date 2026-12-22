@@ -32,12 +32,12 @@
     .md-row span { flex: 1; display: grid; font-size: 13px; }
     .md-row small { opacity: .65; }
     /* Team board */
-    .nh-tabdot { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; vertical-align: middle; }
+    .nh-tabdot { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--accent); color: var(--on-accent, #fff); font-size: 11px; font-weight: 700; vertical-align: middle; }
     .nh-tabdot[hidden] { display: none; }
     .nh-how { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 12px; border-radius: 14px; flex-wrap: wrap; }
     .nh-how[hidden] { display: none; }
     .nh-how-steps { flex: 1; display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
-    .nh-how-steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; margin-right: 6px; }
+    .nh-how-steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent, #fff); font-size: 11px; margin-right: 6px; }
     .nh-kind { text-align: left; }
     .nh-kind span { display: grid; line-height: 1.25; }
     .nh-kind small { font-size: 11px; font-weight: 400; opacity: .7; }
@@ -45,7 +45,7 @@
     .nh-q.k-tip { border-left-color: #f59e0b; }
     .nh-q.is-solved { border-left-color: #22c55e; }
     .nh-q.is-new { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
-    .nh-badge[data-s="new"] { background: var(--accent); color: #fff; }
+    .nh-badge[data-s="new"] { background: var(--accent); color: var(--on-accent, #fff); }
     .nh-foot { gap: 6px; flex-wrap: wrap; }
     .nh-foot .nh-link { padding: 5px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 12px; text-decoration: none; }
     .nh-foot .nh-link:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
@@ -107,7 +107,7 @@
     .gp-top input { flex: 1; margin: 0; }
     .gp-tabs { display: flex; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--text) 8%, transparent); }
     .gp-tabs button { border: 0; background: none; color: inherit; padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .gp-tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .gp-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #fff); }
     .gp-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; flex: none; }
     .gp-chip { flex: none; border: 1px solid var(--glass-line-soft); background: none; color: inherit; border-radius: 99px; padding: 4px 12px; font-size: 12px; cursor: pointer; }
     .gp-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: var(--accent); }
@@ -269,7 +269,7 @@
     .cst-prev { padding: 8px 12px; border-radius: 6px 16px 16px 16px; background: color-mix(in srgb, var(--text) 8%, transparent); font-size: calc(13.5px * var(--cfs, 1)); }
     .cst-seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--glass-line-soft); border-radius: 10px; }
     .cst-seg button, .cst-btn { border: 0; background: none; color: inherit; font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
-    .cst-seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .cst-seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #fff); }
     .cst-btn { border: 1px solid var(--glass-line-soft); }
     .cst-maxonly, .chat-panel.chat-max .cst-small { display: none; }
     .chat-panel.chat-max .cst-maxonly { display: flex; }
@@ -306,7 +306,7 @@
     /* ===== v3.67: navbar ===== */
     .app-header .tabs { padding: 4px; gap: 2px; border: 1px solid var(--glass-line-soft); border-radius: 999px; background: color-mix(in srgb, var(--text) 4%, transparent); }
     .app-header .tab { border-radius: 999px; }
-    .app-header .tab[aria-selected="true"], [data-theme="dark"] .app-header .tab[aria-selected="true"] { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent)); color: #fff; border-color: transparent; box-shadow: 0 4px 12px -5px var(--accent); }
+    .app-header .tab[aria-selected="true"], [data-theme="dark"] .app-header .tab[aria-selected="true"] { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent)); color: var(--on-accent, #fff); border-color: transparent; box-shadow: 0 4px 12px -5px var(--accent); }
     .app-header .tab[aria-selected="true"]::after { display: none; }
     /* v3.77c: the ? help button stays in the navbar even when the header collapses (signed in) -
        the quick guide must be replayable any time, straight from the top bar. */
@@ -376,7 +376,7 @@
     /* ---------- @mention chips ---------- */
     #chat-panel .chat-at { display: inline-block; margin: 0 1px; padding: 0 6px; border: 0; border-radius: 7px; font: inherit; font-weight: 600; line-height: 1.4; color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); cursor: pointer; vertical-align: baseline; transition: background var(--dur-hover) var(--ease); }
     #chat-panel .chat-at:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
-    #chat-panel .chat-at.me { color: #fff; background: var(--accent); }
+    #chat-panel .chat-at.me { color: var(--on-accent, #fff); background: var(--accent); }
     #chat-panel .chat-msg.mine .chat-at, #chat-panel .chat-msg.mine .chat-at.me { color: inherit; background: rgba(255,255,255,.32); }
     #chat-panel .chat-at.all { cursor: default; }
 

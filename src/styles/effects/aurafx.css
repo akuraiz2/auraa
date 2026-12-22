@@ -89,12 +89,12 @@ html[data-perf="off"] #goal-text.fx-tick,html[data-perf="off"] .hc-card,html[dat
 .fxc-front svg{width:46px;height:46px;fill:none;stroke:var(--tc);stroke-width:1.6;stroke-linejoin:round}
 .fxc-tier{font:700 10px Outfit,Inter,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--tc)}
 .fxc-name{font:700 15px Outfit,Inter,sans-serif;color:#fff;line-height:1.2}
-.fxc-rib{position:absolute;top:10px;right:-8px;font:800 8px Outfit,Inter,sans-serif;letter-spacing:.12em;color:#1b1200;background:#f5b942;padding:3px 8px;border-radius:4px;transform:rotate(8deg)}
+.fxc-rib{position:absolute;top:10px;right:-8px;font:800 10px Outfit,Inter,sans-serif;letter-spacing:.12em;color:#1b1200;background:#f5b942;padding:3px 8px;border-radius:4px;transform:rotate(8deg)}
 .fxc-sub{display:block;text-align:center;font:600 11px Outfit,Inter,sans-serif;color:rgba(255,255,255,.72)}.fx-prize.dupe .fxc-sub{color:#ffe29a;font-size:13px}
 .fxc-stamp{position:absolute;left:50%;top:44%;font:900 20px Outfit,Inter,sans-serif;letter-spacing:.08em;color:#fff;background:#e5484d;border:2px solid #ffb3b5;border-radius:6px;padding:4px 10px;transform:translate(-50%,-50%) rotate(-14deg) scale(2.4);opacity:0;animation:fxcStamp .25s 1.15s cubic-bezier(.2,1.4,.4,1) forwards;pointer-events:none}
 .fx-prize.shatter .fxc-flip,.fx-prize.shatter .fxc-stamp{animation:fxcShatter .35s ease-in forwards}
 .fx-coin{position:fixed;z-index:2147482004;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c8,#f5b942 55%,#b7791f);box-shadow:0 0 10px #f5b94299;pointer-events:none;animation:fxcCoin .9s cubic-bezier(.5,0,.6,1) both}
-.fx-ribbon{position:absolute;top:12px;right:-10px;font:800 9px Outfit,Inter,sans-serif;letter-spacing:.14em;color:#1b1200;background:#f5b942;padding:4px 10px;border-radius:4px;transform:rotate(8deg);z-index:3}
+.fx-ribbon{position:absolute;top:12px;right:-10px;font:800 10px Outfit,Inter,sans-serif;letter-spacing:.14em;color:#1b1200;background:#f5b942;padding:4px 10px;border-radius:4px;transform:rotate(8deg);z-index:3}
 @keyframes fxcIn{from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:none}}
 @keyframes fxcOut{to{opacity:0;transform:scale(.94)}}
 @keyframes fxcShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}75%{transform:rotate(-3deg)}}

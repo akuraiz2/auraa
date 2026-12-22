@@ -1,0 +1,84 @@
+/* v6.18 polish pass. Loaded last on purpose: small, app-wide consistency fixes found by the UI audit. */
+:root { --accent-ink: color-mix(in srgb, var(--accent) 72%, var(--text)); }
+
+/* 1. Small accent text was too pale to read: same hue, darker (light mode) or lighter (dark mode) */
+.hud-crumb b, .hc-k, .hc-link, .admin-nav-btn.active, .cc-tab.on, .hc-sh b, .dash-meta, .seg-btn[data-time-filter][aria-pressed="true"], .hc-bal em, .hc-menu .hc-mi i, #set-crumb { color: var(--accent-ink) !important; }
+#cc-root .cc-tab.on, #cc-root .cc-eco .cc-ecotab.on b { color: var(--accent-ink); }
+.hc-val.zero { opacity: 1; }
+
+/* 2. One main button: solid accent everywhere in Classic (it was solid in the Shop, washed out elsewhere) */
+html:not([data-hud]) .btn.primary { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; box-shadow: 0 1px 2px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.16); }
+html:not([data-hud])[data-theme="light"] .btn.primary { background: color-mix(in srgb, var(--accent) 88%, #000); }
+html:not([data-hud]) .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--text)); border-color: transparent; }
+html:not([data-hud]) .btn.primary:disabled { opacity: .45; box-shadow: none; }
+html:not([data-hud])[data-theme="light"] :is(.hc-btn.go, .hud-btn.go, .sp-btn.pri):not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); color: var(--on-accent, #fff); border-color: transparent; }
+html:not([data-hud])[data-theme="dark"] :is(.hc-btn.go, .hud-btn.go, .sp-btn.pri):not(:disabled) { background: var(--accent); color: var(--on-accent, #16120d); border-color: transparent; }
+/* every button answers a press the same way */
+:is(.btn, .hc-btn, .hud-btn, .sp-btn, .cc-btn, .seg-btn, .hc-radio, .icon-btn):active:not(:disabled) { transform: scale(.97); }
+html[data-perf="off"] :is(.btn, .hc-btn, .hud-btn, .sp-btn, .cc-btn, .seg-btn, .hc-radio, .icon-btn):active { transform: none; }
+
+/* 3. Click targets that were under 26 px */
+.hc-radio, .btn.tiny { min-height: 28px; }
+.hc-link { padding-block: 6px; margin-block: -6px; }
+.view-btn { min-width: 30px; min-height: 28px; }
+
+/* 4. Shop: close button always on the right edge, rows line up, panels share one corner style */
+html:not([data-hud]) .hc-m .hud-title .hud-dots { display: block; flex: 1; border: 0 !important; background: none !important; }
+html:not([data-hud]) .hc-m .hud-title .hc-x { margin-left: auto; }
+.hc-note label { display: inline-flex; align-items: center; gap: 8px; }
+.hc-note label input { margin: 0; flex: none; }
+.hc-note + .hc-body { margin-top: 14px; }
+html:not([data-hud]) .hc-main > :is(.rm, .lo > .lo-now) { border-radius: 18px; }
+html:not([data-hud]) :is(.rm-head, .wd-clue, .wd-fact) { border-radius: 12px; overflow: hidden; }
+html:not([data-hud]) .wh-unb { border-radius: 999px; }
+.wd-clue span, .wd-fact span, .wd-fact { color: var(--text); }
+.wh-ten { height: 46px; padding: 0 14px; line-height: 1.15; align-content: center; white-space: nowrap; }
+/* preview card: the ring no longer sits on the name */
+.inv-scene .inv-mock-chat { gap: 18px !important; padding-left: 10px !important; }
+.inv-scene .mk-pill { min-width: 0; max-width: 72%; white-space: nowrap; overflow: visible; }
+.inv-scene .mk-brand { flex: none; }
+
+/* 5. Admin: the date filter only shows on pages that use it */
+.admin-main:has(#admin-panel-control.active, #admin-panel-shop.active, #admin-panel-chat.active, #admin-panel-raid-preview.active, #admin-panel-feedback.active) > .admin-header { display: none; }
+html:not([data-hud]) #cc-root :is(.cc-tab, .cc-btn, .cc-seg button) { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+html:not([data-hud]) #cc-root :is(.cc-sec h3, .cx-chk) { text-transform: none; letter-spacing: 0; font-size: 14px; }
+.raid-page .raid-legend, .raid-page .raid-legend span { color: var(--text-2); }
+
+/* 6. Header on narrow windows, long names, floating buttons */
+@media (max-width: 1000px) { .app-header .brand-text { display: none; } }
+.profile-avatar, .list-avatar, .radar-avatar, .chat-av, .user-card-avatar, [class*="avatar"] > img { flex-shrink: 0; }
+#view-shop, #view-admin, #view-dashboard, #view-guide { padding-bottom: 96px; }
+
+/* 7. Repeated notice: a small nudge instead of a second copy */
+.toast.again { animation: toastAgain .32s cubic-bezier(.2,.8,.2,1); }
+@keyframes toastAgain { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
+html[data-perf="off"] .toast.again { animation: none; }
+
+/* 8. Team Raid: a way out */
+.raid-leave { min-height: 30px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(160,200,255,.22); background: rgba(12,16,26,.55); color: #c9d6f0; font: 600 12px Inter, sans-serif; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.raid-leave:hover, .raid-leave:focus-visible { color: #fff; border-color: rgba(255,120,130,.7); outline: none; }
+.raid-leave.arm { background: #b3283a; border-color: #ff7a88; color: #fff; }
+html[data-hud] .raid-leave { border-radius: 2px; }
+
+/* 9. Admin side menu lines up with the page and stays in view while scrolling */
+@media (min-width: 901px) { .admin-sidebar { position: sticky; top: 88px; align-self: start; } }
+#admin-panel-control > .admin-title { margin-top: 0; }
+#ann-card { margin-top: 16px; }
+/* 10. Shop text: two lines before cutting off */
+.hc-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; min-height: 2.7em; }
+html[data-hud] .hc-menu > .hc-mh:first-child { padding-top: 12px; height: auto; }
+.inv-scene .inv-mock-nav { gap: 16px; }
+.inv-scene .mk-pill { flex: 0 1 auto; margin-left: auto; gap: 14px; padding-left: 8px; }
+.inv-scene .mk-pill img { flex: none; }
+.inv-scene .mk-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.inv-scene .inv-mock-chat { padding-top: 12px !important; }
+.inv-scene .inv-mc-n { min-width: 0; }
+.inv-scene .inv-mc-n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 11. Small coloured labels: keep the colour, make it readable on light pages */
+html[data-theme="light"] :is(.tf-k, .tg-mo-k, .nh-kind i, .chip i, .wd-tw span, .is-label) { filter: brightness(.62) saturate(1.15); }
+.tf-comp-bot .nh-hint, .nh-hint kbd, .tf-sub { opacity: 1; }
+html[data-hud] :is(.app-header .tab[aria-selected="true"], .app-header .tab.active, .btn.primary, .hud-btn.go, .hc-btn.go:not(:disabled), #settings-modal output, .app-footer .wm-mark) { color: var(--accent-ink) !important; }
+.nh-kind[aria-pressed="true"], .tf-wrap .tf-kinds .nh-kind[aria-pressed="true"], .chip[aria-pressed="true"] { color: var(--accent-ink) !important; }
+html[data-theme="light"] .hc-tier { color: color-mix(in srgb, var(--tc) 52%, #14110e); }
+html[data-theme="light"]:not([data-hud]) .hc-tier { background: color-mix(in srgb, var(--tc) 16%, #fff); }

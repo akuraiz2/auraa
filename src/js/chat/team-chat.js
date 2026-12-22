@@ -334,7 +334,7 @@
           expireAt: firebase.firestore.Timestamp.fromMillis(Date.now() + cfg.keepDays * DAY)
         };
         if (replyTo) doc.replyTo = replyTo;
-        const rt = replyTo, pm = pending; input.value = ""; setReply(null); clearPending();
+        const rt = replyTo, pm = pending; input.value = ""; input.style.height = ""; setReply(null); clearPending();
         try { if (pm) await attach(doc, pm); await db.collection("chat").add(doc); try { Store.set("sc3tf.chatSent", Date.now()); } catch (e) { } if (rt && window.AuraNotify) { const o = msgs.find(function (x) { return x.id === rt.id; }); if (o && o.email && o.email.toLowerCase() !== me()) AuraNotify.send(o.email, { type: "team", link: "chat", text: (state.user.name || me()) + " replied to you in Team chat" }); } } catch (e) { console.warn(e); toast("Message not sent.", "error"); input.value = text; }
         paintSend();
       }

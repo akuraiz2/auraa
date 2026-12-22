@@ -315,7 +315,7 @@
       /* Warm dark brown text instead of harsh black */
       --text: #2e2521 !important;
       --text-2: #6e5f58 !important;
-      --muted: #9a8c85 !important;
+      --muted: #6d6059 !important;
 
       /* Warm glass layers so the blur looks like frosted morning light */
       --glass-1: rgba(252, 250, 247, 0.65) !important;
