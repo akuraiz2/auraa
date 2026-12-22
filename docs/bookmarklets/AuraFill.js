@@ -400,18 +400,37 @@ function toastBox(){
   return toastHost.shadowRoot.firstChild;
 }
 /* everything is filled: the form's own Submit button pops once, then keeps a soft glowing ring until it is pressed */
-let glowAnims=[];
-function glowStop(){glowAnims.forEach(a=>a.cancel());glowAnims=[];const b=$('#btnSubmit');if(b)b.classList.remove('press');}
+let glowOff=null;
+function glowStop(){if(glowOff){glowOff();glowOff=null;}const b=$('#btnSubmit');if(b)b.classList.remove('press');}
 function glowSubmit(sb){
   glowStop();
   const b=$('#btnSubmit');if(b)b.classList.add('press');
   if(!sb||!sb.animate)return;
-  if(reduceMotion()){glowAnims=[sb.animate([{boxShadow:'0 0 0 4px #6f8cff'},{boxShadow:'0 0 0 4px #6f8cff'}],{duration:30000})];}
-  else glowAnims=[
-    sb.animate([{transform:'scale(1)'},{transform:'scale(1.16)',offset:.4},{transform:'scale(.97)',offset:.72},{transform:'scale(1)'}],{duration:620,easing:'cubic-bezier(.32,.72,0,1)'}),
-    sb.animate([{boxShadow:'0 0 0 0 rgba(47,191,150,.95),0 0 0 0 rgba(111,140,255,.7)'},{boxShadow:'0 0 0 5px rgba(47,191,150,.85),0 0 26px 12px rgba(111,140,255,.55)',offset:.45},{boxShadow:'0 0 0 16px rgba(47,191,150,0),0 0 34px 20px rgba(111,140,255,0)'}],{duration:1400,iterations:40,easing:'ease-out'})
-  ];
+  const box=document.createElement('div');box.className='ring';box.appendChild(document.createElement('i'));box.appendChild(document.createElement('i'));
+  ringHost().appendChild(box);
+  const put=()=>{const r=sb.getBoundingClientRect();box.style.width=r.width+'px';box.style.height=r.height+'px';box.style.transform='translate('+r.left+'px,'+r.top+'px)';};
+  put();
+  if(!reduceMotion())sb.animate([{transform:'scale(1)'},{transform:'scale(1.14)',offset:.4},{transform:'scale(.97)',offset:.72},{transform:'scale(1)'}],{duration:620,easing:'cubic-bezier(.32,.72,0,1)'});
+  window.addEventListener('scroll',put,{passive:true,capture:true});window.addEventListener('resize',put);
   sb.addEventListener('click',glowStop,{once:true,capture:true});
+  glowOff=()=>{window.removeEventListener('scroll',put,{capture:true});window.removeEventListener('resize',put);sb.removeEventListener('click',glowStop,{capture:true});box.remove();};
+}
+/* the ring sits on its own layer over the button, so the form itself is never redrawn */
+let ringEl=null;
+function ringHost(){
+  if(ringEl&&ringEl.isConnected)return ringEl.shadowRoot;
+  const old=document.getElementById('aurafill-ring');if(old)old.remove();
+  ringEl=document.createElement('div');ringEl.id='aurafill-ring';
+  const sh=ringEl.attachShadow({mode:'open'}),st=new CSSStyleSheet();
+  st.replaceSync(`:host{position:fixed;left:0;top:0;z-index:2147483646;pointer-events:none}
+.ring{position:absolute;left:0;top:0}
+.ring i{position:absolute;inset:-6px;border-radius:12px;border:3px solid #2fbf96;box-shadow:0 0 18px 3px rgba(111,140,255,.6);will-change:transform,opacity}
+.ring i+i{opacity:0;animation:out 1.5s ease-out infinite}
+.ring i:first-child{animation:in .5s cubic-bezier(.3,1.35,.5,1)}
+@keyframes in{from{opacity:0;transform:scale(1.5)}}
+@keyframes out{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.35,1.75)}}
+@media (prefers-reduced-motion:reduce){.ring i,.ring i+i{animation:none}}`);
+  sh.adoptedStyleSheets=[st];document.documentElement.appendChild(ringEl);return sh;
 }
 function toast(msg,bad,act,fn){
   const t=document.createElement('div');
@@ -803,7 +822,7 @@ const UI={};   /* shared refs: orb/panel/root for the rest of the parts */
   panel.appendChild(body);
 
   const footer=el('div','footer');
-  const f1=el('small',null,'AuraFill 3.1');
+  const f1=el('small',null,'AuraFill 3.2');
   const f2=el('small');f2.id='ftCount';
   footer.append(f1,f2);panel.appendChild(footer);
   const toasts=el('div','toasts');toasts.id='toasts';panel.appendChild(toasts);
@@ -1841,7 +1860,7 @@ function boot(){
     if(alive.min)setMin(true);
   }
   markAlive();
-  toast('AuraFill 3.1 ready'+(HIST.length?' · '+HIST.length+' rows recorded':''));
+  toast('AuraFill 3.2 ready'+(HIST.length?' · '+HIST.length+' rows recorded':''));
   /* the speed workflow: first click → read the clipboard right away and fill if it holds
      SC3 data — one attempt per injection, skipped entirely if any field already has an
      answer (never stomp manual work), and only after the form DOM actually exists. */
