@@ -11,9 +11,9 @@ function frames(n, bad) {
   for (let i = 0; i < n; i++) f[i] = { lidars: { lidar_main_front: { transforms: { chassis: { cruise_frame: { translation: { x: i, y: 0, z: bad && i >= 146 && i <= 160 ? (i % 2) * 1.18 : (i % 3) * 0.01 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } } } }, pose: { position: { x: i, y: 0, z: i >= 40 && i <= 44 ? (i % 2) * 0.045 : 0 } } };
   return f;
 }
-const PAGE = `<body style="background:#111;margin:0;color:#888"><button id="dots">...</button><button>Save</button><div id="m"></div><script>
+const PAGE = `<body style="background:#111;margin:0;color:#888"><button>other</button><span><button id="dots">...</button></span><button class="x_SaveButton_1">Save</button><button style="display:none">Save</button><div id="m"></div><script>
 window.skipped=0;
-dots.onclick=()=>{m.innerHTML='<ul><li id="it">Skip task</li></ul>';it.onclick=()=>{m.innerHTML='<div role="dialog"><b>Skip task</b><div class="select__control">pick<input></div><div id="o"></div><textarea></textarea><button id="go">Skip task</button></div>';
+dots.onclick=()=>{m.innerHTML='<ul><li id="it">Skip task</li></ul>';it.onclick=()=>{m.innerHTML='<div class="ReactModal__Content ReactModal__Content--after-open"><b>Skip this task</b><div class="select__control">pick<input></div><div id="o"></div><textarea></textarea><button id="go">Skip task</button></div>';
  m.querySelector('.select__control').addEventListener('mousedown',()=>{o.innerHTML=['Vertical shift','Horizontal shift','Other'].map(t=>'<div class="select__option">'+t+'</div>').join('');o.querySelectorAll('div').forEach(d=>d.onclick=()=>{window.reason=d.textContent;});});
  go.onclick=()=>window.skipped++;};};
 </script>`;

@@ -2496,16 +2496,16 @@ function dockClick(e){
 /* ----- Gulp's skip box. Fills it and focuses Skip. Never clicks Skip. ----- */
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
 const press=el=>{['mousedown','mouseup','click'].forEach(n=>el.dispatchEvent(new MouseEvent(n,{bubbles:true,cancelable:true})));};
-const skipModal=()=>{const all=[...document.querySelectorAll('div[role="dialog"], .modal, [class*="modal"], [class*="Modal"]')];return all.find(el=>el.offsetParent!==null&&/skip task/i.test(el.textContent)&&el.querySelector('textarea'))||null;};
+const skipModal=()=>{const el=document.querySelector('.ReactModal__Content--after-open');return el&&el.textContent.includes('Skip this task')?el:null;};
 async function openSkipBox(reason,comment){
   let modal=skipModal();
   if(!modal){
-    const btns=[...document.querySelectorAll('button')];
-    const save=btns.find(x=>x.textContent.trim()==='Save');
-    if(!save)throw new Error('Could not find the Save button on Gulp');
-    const i=btns.indexOf(save);
-    if(i<1)throw new Error('Could not find the 3-dots button');
-    btns[i-1].click();await nap(250);
+    const save=document.querySelector('button[class*="SaveButton"]')||[...document.querySelectorAll('button')].find(x=>x.textContent.trim().toLowerCase()==='save');
+    const prev=save&&save.previousElementSibling;
+    if(!prev)throw new Error('Could not find the Save or 3-dots button on Gulp');
+    const dots=prev.tagName==='BUTTON'?prev:prev.querySelector('button');
+    if(!dots)throw new Error('Could not find the 3-dots button');
+    dots.click();await nap(250);
     const items=[...document.querySelectorAll('li, [role="menuitem"], div, span, a')];
     const item=items.find(el=>el.textContent.trim().toLowerCase()==='skip task'&&!el.querySelector('*'))||items.find(el=>el.textContent.trim().toLowerCase()==='skip task');
     if(!item)throw new Error('Could not find Skip task in the menu');
