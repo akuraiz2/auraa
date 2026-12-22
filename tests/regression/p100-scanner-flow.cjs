@@ -57,7 +57,7 @@ const clip = p => p.evaluate(() => navigator.clipboard.readText());
     const bx = await p.evaluate(() => { const r = document.querySelector('#aura-scanner-host').shadowRoot.querySelector('#track').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
     await p.mouse.move(bx.x + bx.w * 0.745, bx.y + bx.h / 2); await p.mouse.down(); await p.mouse.move(bx.x + bx.w * 0.77, bx.y + bx.h / 2, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(300);
     ok(/\(1(49|50)-15\d\)/.test(await p.textContent('#dock')), 'drag sets the comment: ' + await p.textContent('#dock'));
-    await p.click('#dock [data-dk="ok"]'); ok(!(await p.$('#dock .dk-chips')), 'Task is OK hides reasons'); await p.click('#dock [data-dk="skip"]');
+    await p.click('#dock [data-pick="Lidar point shifting vertically"]'); ok(/task is OK/.test(await p.textContent('#dock')), 'tap again means OK'); await p.click('#dock [data-pick="Lidar point shifting vertically"]');
     await p.evaluate(() => document.querySelector('#aura-scanner-host').shadowRoot.querySelector('#openGraphs').click()); await p.waitForTimeout(700);
     await p.screenshot({ path: 'p100-gulp-wide.png' }); await seen(p);
     await p.click('#dock [data-dk="send"]'); await p.waitForTimeout(300);

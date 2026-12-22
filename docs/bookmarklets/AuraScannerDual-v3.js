@@ -51,14 +51,14 @@ const OLD_FRAME_RULES=[
   {match:'full_scene_urban_3d_v4',queue:'full_scene_urban_labeling_v4__full_scene_urban_3d_v4@0.0.1',normal:200,min:196}
 ];
 const S=Object.assign({
-  cfgv:4,autoSkipBox:true,reasonCm:{},showReasons:false,width:420,panelScale:100,activeTab:'main',wideAt:620,edgeAt:860,
+  cfgv:4,autoSkipBox:true,reasonCm:{},skin:'glass',showReasons:false,width:420,panelScale:100,activeTab:'main',wideAt:620,edgeAt:860,
   profile:'sc3',mode:'em4',pref:'em4',autoCopy2:false,
   urbanVw:13,urbanVf:30,urbanHf:25,urbanRfCm:15,urbanAVw:2.5,urbanAVf:15,
   frameRules:JSON.parse(JSON.stringify(DEF_FRAME_RULES)),skipLog:[],
   skipReason:'Under frames',autoTrack:false,light:false,
   min:false,taskId:null,taskType:null,frame:1,totalFrames:100,taskData:null,tele:null
 },TD);
-const PERSIST_KEYS=['cfgv','width','panelScale','activeTab','wideAt','edgeAt','profile','mode','pref','autoCopy2','urbanVw','urbanVf','urbanHf','urbanRfCm','autoSkipBox','reasonCm','showReasons','urbanAVw','urbanAVf','frameRules','skipLog','skipReason','autoTrack','light','tplV_av','tplH_av','tplR_av','tplV_em4','tplH_em4','tplR_em4','tplV_uav','tplH_uav','tplR_uav','tplV_uem4','tplH_uem4','tplR_uem4'];
+const PERSIST_KEYS=['cfgv','width','panelScale','activeTab','wideAt','edgeAt','profile','mode','pref','autoCopy2','urbanVw','urbanVf','urbanHf','urbanRfCm','autoSkipBox','reasonCm','skin','showReasons','urbanAVw','urbanAVf','frameRules','skipLog','skipReason','autoTrack','light','tplV_av','tplH_av','tplR_av','tplV_em4','tplH_em4','tplR_em4','tplV_uav','tplH_uav','tplR_uav','tplV_uem4','tplH_uem4','tplR_uem4'];
 try{
   const cf=JSON.parse(localStorage.getItem('aura_scanner_cfg')||'null');
   if(cf){
@@ -731,6 +731,28 @@ shadow.innerHTML=`<style>${CSS}
 @keyframes dkin{from{opacity:0;transform:translateY(5px)}}
 @media (max-height:860px){.dk-chips small{display:none}.panel .dk-chips button.m-fail:not(.on){border-color:rgba(255,107,97,.6)}}
 @media (prefers-reduced-motion:reduce){.panel button{transition:none}.panel .pop,.dk-cm.fresh,.dk-more.fresh,.dk-done{animation:none}}
+
+/* 3.4: taller graph with peak values, bigger reason buttons */
+.lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:184px}
+.lanes{padding-left:44px}.zones,.ticks,.heat{margin-left:44px}.panel .lane-lb{left:1px;font-size:11px}
+.lane-lb small{display:block;margin-top:3px;font-size:9.5px;font-weight:600;color:var(--tx)}
+.panel .dk-chips button{min-height:42px;font-size:12px}
+.panel .dk-go.isok{background:var(--el2);color:var(--tx-strong);box-shadow:none}
+.root:not(.light) .panel .dk-go.isok{background:var(--el2);color:var(--tx-strong)}
+@media (max-height:860px){.lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:128px}.panel .dk-chips button{min-height:32px}.lane-lb small{display:none}}
+
+/* themes: flat fills only, no blur, so a slow PC stays quick */
+.root.glass:not(.light){--acc:#8ef0cf;--acc-light:#8ef0cf;--el:rgba(255,255,255,.07);--el2:rgba(255,255,255,.14);--sep:rgba(255,255,255,.13);--bd:rgba(255,255,255,.18)}
+.root.glass:not(.light) .panel{background:linear-gradient(150deg,#1b343d,#1f2341 60%,#2c1e3b);border-radius:24px}
+.root.obs:not(.light){--acc:#c9a45c;--acc-light:#d9b76f;--tx:#eee6d6;--tx-strong:#f8f1e2;--mut:#a39785;--el:rgba(201,164,92,.07);--el2:rgba(201,164,92,.16);--sep:rgba(201,164,92,.22);--bd:rgba(201,164,92,.4)}
+.root.obs:not(.light) .panel{background:#100e0c;border-radius:8px}
+.root.obs:not(.light) .panel :is(.hero,.tl,.card,.dk-cm,.dk-chips button,.tab,.ctrl,.rc,.pchip,.bigbtn,.subbtn,.dk-go,.big-scan){border-radius:4px}
+.root.obs:not(.light) :is(.ttl b,.big,.dk-go,#btnFill,#btnSubmit){font-family:Georgia,"Times New Roman",serif}
+.root:not(.light) .panel :is(.brand,.dk-go:not(.again),#btnFill,#btnSubmit,.big-scan:not(.docked *)){background:var(--acc);color:#10140f;box-shadow:none}
+.root:not(.light) .panel .card{box-shadow:none;background:var(--el)}
+.root.glass:not(.light) .lanes path[stroke="#4ade80"]{stroke:#d5fff1}
+.root.obs:not(.light) .lanes path[stroke="#4ade80"]{stroke:#e9dcbd}
+.root:not(.light) .lanes svg{background:rgba(0,0,0,.34)!important}
 @media (prefers-reduced-motion:reduce){.orb,.orb-prog,.orb-prog i,.bs-fill,.panel{transition:none!important;animation:none!important}}
 /* L: the light skin — one class re-maps the variables; the rules below
    cover every dark surface v5.4 renders (v5.5-only surfaces dropped) */
@@ -904,6 +926,7 @@ ${sl('width','Width',380,960,10,420,'px')}${sl('scale','Scale',50,125,1,100,'%')
 <div class="acc" data-acc="link"><div class="acc-hd">${ic('link',14)}<span>Aura link</span>${ic('chevron',14)}</div><div class="acc-bd">
 <button class="sw" id="acTgl"></button>
 <button class="sw" id="boxTgl"></button>
+<button class="sw" id="skinTgl"></button>
 <button class="sw" id="acTest">${ic('copy',12)} Test copy (Alt+A)</button>
 <div class="hint">Sends only the task you are on: task link, ID, queue, frame count, mode, result, shift values, skip reason, skip comment and time. No logins or personal data.</div>
 <button class="sw" id="acReset">${ic('reset',12)} Clear saved scans</button>
@@ -1599,7 +1622,7 @@ function timelineHtml(VD){
   return'<div class="card tl"><div class="ch"><span class="h">'+ic('scan',13)+'Frame timeline</span>'
     +'<div class="legend"><i style="background:'+VC_OK+'.8)"></i>ok<i style="background:#e8c53a"></i>warn<i style="background:#ee8c84"></i>fail</div></div>'
     +'<div class="zones"><div class="zones-in">'+brackets+'</div></div>'
-    +'<div class="lanes"><span class="lane-lb" style="top:12.5%;color:'+MC.V+'">V</span><span class="lane-lb" style="top:37.5%;color:'+MC.H+'">H</span><span class="lane-lb" style="top:62.5%;color:'+MC.R+'">R</span><span class="lane-lb" style="top:87.5%;color:#f0b27a">AV</span>'
+    +'<div class="lanes"><span class="lane-lb" style="top:12.5%;color:'+MC.V+'">V<small>'+PK(VD.M.V)+'</small></span><span class="lane-lb" style="top:37.5%;color:'+MC.H+'">H<small>'+PK(VD.M.H)+'</small></span><span class="lane-lb" style="top:62.5%;color:'+MC.R+'">R<small>'+PK(VD.M.R)+'</small></span><span class="lane-lb" style="top:87.5%;color:#f0b27a">AV<small>'+PK(VD.av)+'</small></span>'
     +'<div class="track" id="track">'+laneSvg(VD)+over+'</div></div>'
     +'<div class="ticks" id="ticks"><span>1</span><span>'+Math.round(n/4)+'</span><span>'+Math.round(n/2)+'</span><span>'+Math.round(n*3/4)+'</span><span>'+n+'</span></div>'
     +heatStrip(VD)+zline+'</div>';
@@ -2108,7 +2131,7 @@ function offer(cx,ok){
 }
 /* 3.0.1 L: the light skin — one class on the root. v5.4 paints its
    panel background from the stylesheet (no inline glass to clear). */
-function applySkin(){const r=shadow.querySelector('.root');if(r)r.classList.toggle('light',!!S.light);}
+function applySkin(){const r=shadow.querySelector('.root');if(r)r.classList.toggle('light',!!S.light);r.classList.toggle('obs',S.skin==='obs');r.classList.toggle('glass',S.skin!=='obs');}
 function syncThemeBtn(){const b=$('#btnTheme');if(b)b.classList.toggle('a',!!S.light);}
 
 /* 3.0.1 C: the scan button doubles as the progress bar. One innerHTML
@@ -2178,7 +2201,7 @@ function syncOrb(){
    shrinks into that spot and grows back from it.                       */
 let foldT=null,foldT2=null,orbKey='';
 const reduceMotion=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-function syncAuto(){$('#acTgl').textContent='Auto-copy after each scan: '+(S.autoCopy2?'On':'Off');$('#boxTgl').textContent='Open Gulp’s skip box when I come back: '+(S.autoSkipBox?'On':'Off');}
+function syncAuto(){$('#skinTgl').textContent='Look: '+(S.skin==='obs'?'Obsidian':'Soft Glass')+' (tap to switch)';$('#acTgl').textContent='Auto-copy after each scan: '+(S.autoCopy2?'On':'Off');$('#boxTgl').textContent='Open Gulp’s skip box when I come back: '+(S.autoSkipBox?'On':'Off');}
 
 async function runAutoScan(){
   if(isScanning)return;
@@ -2391,6 +2414,7 @@ RG.forEach(r=>{
 $('#dock').addEventListener('click',dockClick);
 $('#stBtn').onclick=()=>send(true);
 $('#acTest').onclick=()=>send(true);
+$('#skinTgl').onclick=()=>{S.skin=S.skin==='obs'?'glass':'obs';persist();applySkin();syncAuto();};
 $('#boxTgl').onclick=()=>{S.autoSkipBox=!S.autoSkipBox;persist();syncAuto();};
 $('#acTgl').onclick=()=>{S.autoCopy2=!S.autoCopy2;persist();syncAuto();};
 $('#acReset').onclick=()=>{recent=cur?[cur]:[];saveRecent();toast('Saved scans cleared');};
@@ -2422,8 +2446,8 @@ const UNDER='Under frames';
 const MAIN_CHIPS=[['Lidar point shifting vertically','Lidar vertical'],['Lidar point shifting horizontally','Lidar horizontal'],['Lidar points are rolling','Lidar rolling'],['3D Map Issue','3D map issue'],[UNDER,UNDER]];
 const MORE_NAMES={'Not a freeway':'Not a freeway','Camera Projection Issue':'Camera projection','Lidar Points mismatch between sensors of gt_long_front and gt_long_rear':'Lidar mismatch','Degraded Lidar Return':'Degraded lidar','Camera Blurry Issue':'Camera blurry','Presence of a crater':'Crater','Distorted 3D Map':'Distorted map','This is Freeway (Urban Labeling)':'This is freeway','Others':'Others'};
 const METRIC_OF={'Lidar point shifting vertically':'V','Lidar point shifting horizontally':'H','Lidar points are rolling':'R'};
-const F={id:null,status:'Skipped',pick:null,picked:false,edit:null,editing:false,more:false,sent:false,staged:null,staging:false,msg:'',selKey:'null'};
-function flowReset(id){Object.assign(F,{id:id,status:'Skipped',pick:null,picked:false,edit:null,editing:false,more:false,sent:false,staged:null,msg:''});}
+const F={id:null,pick:null,picked:false,edit:null,editing:false,more:false,sent:false,staged:null,staging:false,msg:'',selKey:'null'};
+function flowReset(id){Object.assign(F,{id:id,pick:null,picked:false,edit:null,editing:false,more:false,sent:false,staged:null,msg:''});}
 function flowReady(){const id=curId();return !!id&&!!cur&&cur.taskId===id&&inSkipModality();}
 function autoPick(){
   const VD=v5Data();if(!VD)return null;
@@ -2433,8 +2457,7 @@ function autoPick(){
 }
 function pickNow(){return F.picked?F.pick:autoPick();}
 function flowComment(){
-  if(F.status!=='Skipped')return'';
-  if(F.edit!==null)return F.edit;
+    if(F.edit!==null)return F.edit;
   const p=pickNow(),VD=v5Data();if(!p)return'';
   if(p===UNDER){if(!VD)return'';const f=frameRuleFor(VD.n);return f.rule?skipComment(f.rule,VD.n):'';}
   const k=METRIC_OF[p];
@@ -2444,12 +2467,10 @@ function flowComment(){
 function flowFields(){
   if(F.id!==curId())return{};
   const p=pickNow();
-  if(F.status!=='Skipped')return{status:'Submitted',reason:'',comment:''};
-  if(!p)return{};
+  if(!p)return{status:'Submitted',reason:'',comment:''};
   return{status:'Skipped',reason:p===UNDER?'Others':p,comment:flowComment().slice(0,500)};
 }
 function flowSend(){
-  if(F.status==='Skipped'&&!pickNow()){toast('Pick a reason first',true);return;}
   if(!flowReady()){toast('Wait for the scan to finish',true);return;}
   send(true);
 }
@@ -2457,13 +2478,14 @@ function flowSend(){
 function flowSent(){
   F.sent=true;F.msg='';
   const VD=v5Data();
-  if(F.status==='Skipped'&&pickNow()===UNDER&&VD&&S.taskId){
+  if(pickNow()===UNDER&&VD&&S.taskId){
     const f=frameRuleFor(VD.n),qt=(S.taskData&&S.taskData.QueueTags&&S.taskData.QueueTags[0])||(f.rule&&f.rule.queue)||'';
     S.skipLog=S.skipLog.filter(x=>String(x.id)!==String(S.taskId)).concat([{id:String(S.taskId),queue:qt,frames:VD.n,reason:UNDER,date:new Date().toISOString().slice(0,10)}]).slice(-200);
     persist();renderFrameRules();
   }
   renderDock();
 }
+const PK=m=>m&&m.vals&&m.vals.length?m.vals.reduce((a,x)=>Math.max(a,x[1]),0).toFixed(1):'';
 const VD_SEV=(VD,k)=>VD&&VD.M[k]?String(VD.M[k].sev||'ok'):'none';
 function renderDock(){
   const d=$('#dock');if(!d)return;
@@ -2480,10 +2502,10 @@ function renderDock(){
   if(F.staged){
     h='<div class="dk-next">Last step: click Skip in Gulp</div><div class="dk-done"><b>Skip box is filled</b>Reason: '+esc(F.staged)+'<br>Check it, then click Gulp\u2019s Skip button.</div><button type="button" class="dk-link" data-dk="stage">Box not open? Open it again</button>';
   }else{
-    const skip=F.status==='Skipped',p=pickNow(),cm=flowComment();
-    const next=F.msg?F.msg:F.sent?(skip?'Next: log it in Aura and send the form, then come back':'Next: log it in Aura and send the form'):(skip&&!p?'Next: pick why you are skipping':skip?'Next: check the reason, then send':'Next: send to Aura');
-    h='<div class="dk-next">'+esc(next)+'</div><div class="dk-seg"><button type="button" class="'+(skip?'on':'')+'" data-dk="skip">Skip this task</button><button type="button" class="'+(skip?'':'on')+'" data-dk="ok">Task is OK</button></div>';
-    if(skip){
+    const p=pickNow(),skip=!!p,cm=flowComment();
+    const next=F.msg?F.msg:F.sent?(skip?'Sent. Now log it in Aura, send the form, then come back':'Sent. Now log it in Aura and send the form'):(skip?'Tap the reason again if the task is OK':'Pick a skip reason, or send it as OK');
+    h='<div class="dk-next">'+esc(next)+'</div>';
+    {
       const extra=p&&MORE_NAMES[p];
       const VD=v5Data(),peak=k=>VD&&VD.M[k]&&VD.M[k].vals.length?VD.M[k].vals.reduce((a,x)=>Math.max(a,x[1]),0):null;
       const chip=c=>{const k=METRIC_OF[c[0]],v=k?peak(k):null;
@@ -2493,11 +2515,10 @@ function renderDock(){
       if(F.more)h+='<div class="dk-chips dk-more">'+Object.keys(MORE_NAMES).map(r=>'<button type="button" class="'+(r===p?'on':'')+'" data-pick="'+esc(r)+'">'+MORE_NAMES[r]+'</button>').join('')+'</div>';
       const mk=METRIC_OF[p];
       if(mk&&VD&&VD.M[mk]&&VD.M[mk].sev!=='fail'&&peak(mk)!==null)h+='<div class="dk-warn">Scan shows '+peak(mk).toFixed(1)+' cm, under the limit. Check before you send.</div>';
-      if(F.editing)h+='<textarea class="tpl" id="dockCm" maxlength="500" placeholder="Type a comment">'+esc(cm)+'</textarea><button type="button" class="dk-link" data-dk="done">Done editing</button>';
+      if(!p){}else if(F.editing)h+='<textarea class="tpl" id="dockCm" maxlength="500" placeholder="Type a comment">'+esc(cm)+'</textarea><button type="button" class="dk-link" data-dk="done">Done editing</button>';
       else h+='<button type="button" class="dk-cm" data-dk="edit"><span>'+esc(cm||(p?'No comment yet. Tap to add one.':'Comment fills in when you pick a reason'))+'</span><b>Edit</b></button>';
     }
-    const can=!skip||!!p;
-    h+='<button type="button" class="dk-go'+(can?'':' off')+(F.sent?' again':'')+'" data-dk="send">'+(!can?'Pick a reason first':F.sent?'Send again':'Send to Aura')+'</button>';
+    h+='<button type="button" class="dk-go'+(skip?'':' isok')+(F.sent?' again':'')+'" data-dk="send">'+(F.sent?'Send again':skip?'Send skip to Aura':'Send to Aura \u00b7 task is OK')+'</button>';
     if(skip&&F.sent)h+='<button type="button" class="dk-link" data-dk="stage">Open Gulp\u2019s skip box now</button>';
   }
   if(d._h===h)return;
@@ -2511,15 +2532,14 @@ function renderDock(){
 function dockClick(e){
   const b=e.target.closest('button');if(!b)return;
   const a=b.dataset.dk;
-  if(b.dataset.pick){F.pick=b.dataset.pick;F.picked=true;F.edit=null;F.editing=false;F.more=false;F.sent=false;F.msg='';}
-  else if(a==='skip'||a==='ok'){F.status=a==='skip'?'Skipped':'Submitted';F.sent=false;F.editing=false;F.more=false;F.msg='';}
+  if(b.dataset.pick){F.pick=b.dataset.pick===pickNow()?null:b.dataset.pick;F.picked=true;F.edit=null;F.editing=false;F.more=false;F.sent=false;F.msg='';}
   else if(a==='more')F.more=!F.more;
   else if(a==='edit'){F.editing=true;}
   else if(a==='done'){F.editing=false;}
   else if(a==='send'){flowSend();return;}
   else if(a==='stage'){stageSkip(true);return;}
   renderDock();
-  const hit=b.dataset.pick?$('#dock .dk-chips button.on'):a==='skip'||a==='ok'?$('#dock .dk-seg button.on'):null;
+  const hit=b.dataset.pick?$('#dock .dk-chips button.on'):null;
   if(hit){hit.classList.add('pop');const cm=$('#dock .dk-cm');if(cm)cm.classList.add('fresh');}
   if(a==='more'){const m=$('#dock .dk-more');if(m)m.classList.add('fresh');}
   if(a==='edit'){const t=$('#dockCm');if(t)t.focus();}
