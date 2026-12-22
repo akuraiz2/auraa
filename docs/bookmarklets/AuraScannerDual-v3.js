@@ -831,6 +831,25 @@ shadow.innerHTML=`<style>${CSS}
 .dk-go kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:700 9px/1 ui-monospace,monospace;padding:3px 5px;border:1px solid currentColor;border-radius:5px;opacity:.55}
 .panel .dk-go.again,.root:not(.light) .panel .dk-go.again{background:transparent;border:1.5px solid var(--ok);color:var(--ok);box-shadow:none}
 @media (max-height:760px){.dk-steps{display:none}}
+
+/* 4.0: graph cards, tabs tucked away until asked */
+.root:not(.navopen) .panel:not([data-tier="wide"]) :is(#ctrlBar,.navx,#btnTheme,.tl>.ch,.dk-fold,.dk-steps),.root:not(.navopen) .panel.docked:not([data-tier="wide"]) .hero{display:none}
+.panel[data-tier="wide"] #btnNav{display:none}
+#btnNav svg{transition:transform .2s}.navopen #btnNav svg{transform:rotate(90deg)}
+.panel .tl{padding:0;background:none;border:0;box-shadow:none}
+.panel .lanes{padding-left:0}.panel .lanes .lane-lb{display:none}.panel .tl :is(.zones,.ticks){margin-left:0}
+.panel:not([data-tier="wide"]) .lanes,.panel:not([data-tier="wide"]) .track{height:clamp(170px,calc(100vh - 522px),500px)}
+.panel .lanes svg{border-radius:13px}
+.lanes{position:relative}
+.gcards{position:absolute;inset:0;display:grid;grid-template-rows:repeat(4,1fr);pointer-events:none}
+.gc{border:1px solid var(--sep);border-radius:12px;margin:1px 0;background:rgba(255,255,255,.025);min-height:0}
+.gc.on{border-color:var(--acc-light);box-shadow:0 0 0 1px var(--acc-light);background:color-mix(in srgb,var(--acc-light) 10%,transparent)}
+.panel .gh{display:flex;align-items:center;gap:7px;width:100%;padding:3px 9px;font-size:11px;color:var(--mut);background:none;border:0;text-align:left;border-radius:12px 12px 0 0}
+.panel button.gh{pointer-events:auto;cursor:pointer}.panel button.gh:hover{background:rgba(255,255,255,.07)}.panel button.gh:active{transform:none}
+.gh kbd{font:700 9px ui-monospace,monospace;border:1px solid var(--bd);border-radius:4px;padding:1px 4px}
+.gh b{font-size:13.5px;color:var(--tx-strong)}.gh b.bad{color:#ff8a80}.gh q{margin-left:auto;quotes:none;font-size:10px;color:var(--acc-light)}
+.root.light .gh b.bad{color:var(--fail)}
+@media (max-height:760px){.panel:not([data-tier="wide"]) .lanes,.panel:not([data-tier="wide"]) .track{height:clamp(140px,calc(100vh - 460px),320px)}.panel .gh{padding:1px 8px;font-size:10px}.gh b{font-size:11.5px}}
 @media (prefers-reduced-motion:reduce){.orb,.orb-prog,.orb-prog i,.bs-fill,.panel{transition:none!important;animation:none!important}}
 /* L: the light skin — one class re-maps the variables; the rules below
    cover every dark surface v5.4 renders (v5.5-only surfaces dropped) */
@@ -940,6 +959,7 @@ shadow.innerHTML=`<style>${CSS}
 <button data-profile="sc3">SC3</button>
 <button data-profile="urban">Urban</button>
 </div>
+<button class="ib" id="btnNav" title="Show tabs and options" aria-label="Show tabs and options">${ic('chevron',15)}</button>
 <button class="ib" id="btnTheme" title="Light / dark skin" aria-label="Toggle light skin">${ic('sun',14)}</button>
 <button class="ib min-btn" id="btnMin" title="Minimize" aria-label="Minimize the panel">${ic('min',15)}</button>
 <button class="ib" id="btnHide" title="Hide">${ic('x',14)}</button>
@@ -1803,7 +1823,7 @@ function wireTimeline(VD){
     if(!rect)return;
     const f=fr(e.clientX);
     if(a!==null){
-      if(dg){SEL=[Math.min(a,f),Math.max(a,f)];renderTelemetry(S.tele);}
+      if(dg){dockRow(Math.floor((e.clientY-rect.top)/rect.height*4),Math.min(a,f),Math.max(a,f));SEL=[Math.min(a,f),Math.max(a,f)];renderTelemetry(S.tele);}
       else{const had=!!SEL;SEL=null;if(had)renderTelemetry(S.tele);jumpToFrame(f);}
       selEl=null;
     }
@@ -2493,6 +2513,7 @@ $('#dock').addEventListener('click',dockClick);
 $('#stBtn').onclick=()=>send(true);
 $('#acTest').onclick=()=>send(true);
 $('#skinTgl').onclick=()=>{S.skin=S.skin==='obs'?'glass':'obs';persist();applySkin();syncAuto();};
+{const nb=$('#btnNav'),rt=$('.root'),pr=$('[data-profile]');if(pr)pr.parentNode.classList.add('navx');nb.onclick=()=>{const open=rt.classList.toggle('navopen');if(!open){const m=$('[data-tab=main]');if(m)m.click();}};}
 $('#boxTgl').onclick=()=>{S.autoSkipBox=!S.autoSkipBox;persist();syncAuto();};
 $('#acTgl').onclick=()=>{S.autoCopy2=!S.autoCopy2;persist();syncAuto();};
 $('#acReset').onclick=()=>{recent=cur?[cur]:[];saveRecent();toast('Saved scans cleared');};
@@ -2570,7 +2591,35 @@ function stepsHtml(skip){
   const names=['Reason','Send to Aura',skip||F.staged?'Skip in Gulp':'Finish'];
   return'<div class="dk-steps">'+names.map((n,i)=>'<span class="'+(i+1<at?'done':i+1===at?'now':'')+'"><i>'+(i+1<at?'\u2713':i+1)+'</i>'+n+'</span>').join('')+'</div>';
 }
+/* one card per graph; its title bar is the reason button, the rest of the card stays for dragging frames */
+const ROWS=[['Vertical','V'],['Horizontal','H'],['Rolling','R'],['AV jump','AV']];
+function cardsSync(){
+  const box=$('.lanes'),VD=v5Data();if(!box||!VD)return;
+  let w=box.querySelector('.gcards');
+  if(!w){
+    w=document.createElement('div');w.className='gcards';box.appendChild(w);
+    w.addEventListener('click',e=>{const b=e.target.closest('[data-row]');if(!b)return;const k=MAIN_CHIPS[+b.dataset.row][0];setPick(k===pickNow()?null:k);});
+  }
+  const p=flowReady()?pickNow():null;
+  const h=ROWS.map((r,i)=>{
+    const m=r[1]==='AV'?VD.av:VD.M[r[1]],v=PK(m),over=m&&m.vals.some(x=>x[1]>=m.lim.fail),on=i<3&&MAIN_CHIPS[i][0]===p;
+    const inner='<kbd>'+(i<3?i+1:'\u2013')+'</kbd><span>'+r[0]+'</span><b class="'+(over?'bad':'')+'">'+(v||'0.0')+' cm</b><q>'+(on?'\u2713 skip':i<3?'tap to skip':'')+'</q>';
+    return'<div class="gc'+(on?' on':'')+'">'+(i<3?'<button type="button" class="gh" data-row="'+i+'">'+inner+'</button>':'<div class="gh">'+inner+'</div>')+'</div>';
+  }).join('');
+  if(w._h!==h){w._h=h;w.innerHTML=h;}
+}
+function setPick(k){
+  F.pick=k;F.picked=true;F.edit=null;F.editing=false;F.more=false;F.sent=false;F.msg='';
+  renderDock();
+}
+/* a drag picks a reason only when that graph is over its limit inside the dragged frames */
+function dockRow(row,lo,hi){
+  const VD=v5Data();if(!(row>=0&&row<3)||!VD||!flowReady()||F.staged)return;
+  const m=VD.M[ROWS[row][1]];
+  if(m&&m.vals.some(x=>x[0]>=lo&&x[0]<=hi&&x[1]>=m.lim.fail))setPick(MAIN_CHIPS[row][0]);
+}
 function renderDock(){
+  setTimeout(cardsSync,0);
   const d=$('#dock');if(!d)return;
   const id=curId();
   if(id!==F.id)flowReset(id);
@@ -2703,7 +2752,7 @@ function laneSvg(VD){
     if(!m||!m.vals.length)return;
     const base=i*34+30,fail=m.lim.fail,warn=m.lim.warn;
     const top=m.vals.reduce((a,p)=>Math.max(a,p[1]),fail)*1.05;
-    const X=f=>((f-.5)/n*100).toFixed(2),Y=v=>(base-v/top*27).toFixed(2);
+    const X=f=>((f-.5)/n*100).toFixed(2),Y=v=>(base-v/top*21).toFixed(2);
     const col=v=>v>=fail?R_:(warn!=null&&v>=warn?Y_:G);
     const lim=(v,c)=>'<line x1="0" x2="100" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+c+'" stroke-dasharray="3 3" opacity=".5" vector-effect="non-scaling-stroke"/>';
     /* rounded like the side charts: flat tangents, so every peak keeps its real height */
@@ -2716,7 +2765,7 @@ function laneSvg(VD){
     }
     const tint=col(worst),g='lg'+i;
     area+='L'+X(m.vals[m.vals.length-1][0])+' '+base+'L'+X(m.vals[0][0])+' '+base+'Z';
-    s+='<defs><linearGradient id="'+g+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+(base-27)+'" x2="0" y2="'+base+'"><stop offset="0" stop-color="'+tint+'" stop-opacity=".45"/><stop offset="1" stop-color="'+tint+'" stop-opacity="0"/></linearGradient></defs>';
+    s+='<defs><linearGradient id="'+g+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+(base-21)+'" x2="0" y2="'+base+'"><stop offset="0" stop-color="'+tint+'" stop-opacity=".45"/><stop offset="1" stop-color="'+tint+'" stop-opacity="0"/></linearGradient></defs>';
     s+='<path d="'+area+'" fill="url(#'+g+')"/>'+lim(fail,'#ee8c84')+(i===3&&warn!=null?lim(warn,'#e8c53a'):'');
     /* glow = the same line drawn wide and faint, much cheaper than a blur filter */
     [[6,'.13'],[3.5,'.22'],[1.6,'1']].forEach(w=>{for(const c in path)s+='<path d="'+path[c]+'" fill="none" stroke="'+c+'" stroke-width="'+w[0]+'" opacity="'+w[1]+'" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';});
