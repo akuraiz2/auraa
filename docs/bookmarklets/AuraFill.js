@@ -43,8 +43,8 @@ function saveLastAura(raw){try{localStorage.setItem('aurafill_last',JSON.stringi
 /* ===== Icons (same dictionary + stroke style as AuraScanner 3.0.1) ===== */
 const P={
   aura:'<path d="M12 2 2 7v10l10 5 10-5V7z"/><path d="M2 7l10 5 10-5"/><path d="M12 12v10"/>',
-  pen:'<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
-  history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.84L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  pen:'<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.972.938a.5.5 0 0 1-.62-.62l.838-2.972a2 2 0 0 1 .506-.854z"/>',
+  history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.94L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   sliders:'<path d="M4 21L4 14"/><path d="M4 10L4 3"/><path d="M12 21L12 12"/><path d="M12 8L12 3"/><path d="M20 21L20 16"/><path d="M20 12L20 3"/><path d="M2 14L6 14"/><path d="M10 8L14 8"/><path d="M18 16L22 16"/>',
   x:'<path d="M18 6 6 18M6 6l12 12"/>',
   min:'<path d="M4.5 12h15"/>',
@@ -54,7 +54,7 @@ const P={
   link:'<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   chevron:'<path d="m6 9 6 6 6-6"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.84L3 8"/><path d="M3 3v5h5"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.94L3 8"/><path d="M3 3v5h5"/>',
   dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
   trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
@@ -69,7 +69,7 @@ const P={
   target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   arrowR:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   clockFast:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
-  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.82a1 1 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.92a1 1 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'
 };
 const ic=(n,s)=>'<svg width="'+(s||16)+'" height="'+(s||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||'')+'</svg>';
 
@@ -760,7 +760,7 @@ const UI={};   /* shared refs: orb/panel/root for the rest of the parts */
   panel.appendChild(body);
 
   const footer=el('div','footer');
-  const f1=el('small',null,'AuraFill 2.8');
+  const f1=el('small',null,'AuraFill 2.9');
   const f2=el('small');f2.id='ftCount';
   footer.append(f1,f2);panel.appendChild(footer);
   const toasts=el('div','toasts');toasts.id='toasts';panel.appendChild(toasts);
@@ -869,7 +869,7 @@ function fireClick(el){
   }
 }
 function fireSelect(el){
-  try{el.focus();}catch(e){}
+  try{el.focus({preventScroll:true});}catch(e){}
   const events=['pointerdown','mousedown','focus','pointerup','mouseup','click','keydown','keypress','keyup'];
   for(const evt of events){
     try{
@@ -1096,6 +1096,7 @@ async function doFill(via){
   btn.disabled=true;
   panel.classList.add('busy');
   const log=[],fail=[],manual=[];
+  const keepX=window.scrollX,keepY=window.scrollY; /* the page stays where you left it */
   let okFill=false; /* 2.3: set when the fill run reached lastFill — drives the live strip below */
   const errT=$('#errT'),errM=$('#errM'),errBox=$('#errBox');
   errBox.style.display='none';
@@ -1145,7 +1146,7 @@ async function doFill(via){
     }
     if(d.status==='Skipped'&&d.skipExplanation){
       await fillWait(120);
-      await jumpToQuestion('Skip Explanation');
+      window.scrollTo(keepX,keepY);
     }
     markAlive();
   }catch(e){
@@ -1789,7 +1790,7 @@ function boot(){
     if(alive.min)setMin(true);
   }
   markAlive();
-  toast('AuraFill 2.8 ready'+(HIST.length?' · '+HIST.length+' rows recorded':''));
+  toast('AuraFill 2.9 ready'+(HIST.length?' · '+HIST.length+' rows recorded':''));
   /* the speed workflow: first click → read the clipboard right away and fill if it holds
      SC3 data — one attempt per injection, skipped entirely if any field already has an
      answer (never stomp manual work), and only after the form DOM actually exists. */
