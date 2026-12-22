@@ -809,6 +809,15 @@ shadow.innerHTML=`<style>${CSS}
 .root.light .panel .fchip.a{background:var(--el2);border-color:var(--acc);color:var(--acc)}
 .root.light .panel .pr-h .lock{color:var(--ok)}
 .root.light .panel .pr-h .prop{color:var(--warn)}
+/* 3.7: the timeline takes the spare height of the screen */
+.lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:clamp(130px,calc(100vh - 610px),360px)}
+.panel.docked .dk-fold{padding:4px;font-size:10.5px}
+.panel.docked #dock{padding-top:7px;padding-bottom:8px}
+.panel.docked .dk-next{margin-bottom:5px;font-size:11px}.panel.docked .dk-label{display:none}
+.panel.docked .big-scan{padding:5px}
+.panel.docked .tl .heat{display:none}
+.panel.docked #teleRes{gap:5px}
+@media (max-height:860px){.lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:clamp(128px,calc(100vh - 545px),300px)}}
 @media (prefers-reduced-motion:reduce){.orb,.orb-prog,.orb-prog i,.bs-fill,.panel{transition:none!important;animation:none!important}}
 /* L: the light skin — one class re-maps the variables; the rules below
    cover every dark surface v5.4 renders (v5.5-only surfaces dropped) */
