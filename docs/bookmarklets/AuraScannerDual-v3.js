@@ -810,7 +810,7 @@ shadow.innerHTML=`<style>${CSS}
 .root.light .panel .pr-h .lock{color:var(--ok)}
 .root.light .panel .pr-h .prop{color:var(--warn)}
 /* 3.7: the timeline takes the spare height of the screen */
-.lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:clamp(130px,calc(100vh - 610px),360px)}
+.lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:clamp(130px,calc(100vh - 635px),360px)}
 .panel.docked .dk-fold{padding:4px;font-size:10.5px}
 .panel.docked #dock{padding-top:7px;padding-bottom:8px}
 .panel.docked .dk-next{margin-bottom:5px;font-size:11px}.panel.docked .dk-label{display:none}
@@ -818,6 +818,19 @@ shadow.innerHTML=`<style>${CSS}
 .panel.docked .tl .heat{display:none}
 .panel.docked #teleRes{gap:5px}
 @media (max-height:860px){.lanes,.panel[data-tier] .lanes,.track,.panel[data-tier] .track{height:clamp(128px,calc(100vh - 545px),300px)}}
+
+/* 3.8: steps, shortcut hints, sent state */
+.dk-steps{display:flex;gap:5px;margin-bottom:6px}
+.dk-steps span{flex:1;display:flex;align-items:center;gap:5px;padding:0 0 5px;border-bottom:2px solid var(--sep);font-size:10.5px;font-weight:600;color:var(--mut);white-space:nowrap}
+.dk-steps i{font-style:normal;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:9px;background:var(--el2)}
+.dk-steps span.now{border-color:var(--acc-light);color:var(--tx-strong)}.dk-steps .now i{background:var(--acc-light);color:#10140f}
+.dk-steps span.done{border-color:var(--ok);color:var(--ok)}
+.panel .dk-chips button,.panel .dk-go{position:relative}
+.panel .dk-chips button[data-pick]::after{position:absolute;top:4px;right:6px;font:700 9px/1 ui-monospace,monospace;opacity:.45}
+.panel .dk-chips:not(.dk-more) button:nth-child(1)::after{content:"1"}.panel .dk-chips:not(.dk-more) button:nth-child(2)::after{content:"2"}.panel .dk-chips:not(.dk-more) button:nth-child(3)::after{content:"3"}.panel .dk-chips:not(.dk-more) button:nth-child(4)::after{content:"4"}.panel .dk-chips:not(.dk-more) button:nth-child(5)::after{content:"5"}
+.dk-go kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:700 9px/1 ui-monospace,monospace;padding:3px 5px;border:1px solid currentColor;border-radius:5px;opacity:.55}
+.panel .dk-go.again,.root:not(.light) .panel .dk-go.again{background:transparent;border:1.5px solid var(--ok);color:var(--ok);box-shadow:none}
+@media (max-height:760px){.dk-steps{display:none}}
 @media (prefers-reduced-motion:reduce){.orb,.orb-prog,.orb-prog i,.bs-fill,.panel{transition:none!important;animation:none!important}}
 /* L: the light skin — one class re-maps the variables; the rules below
    cover every dark surface v5.4 renders (v5.5-only surfaces dropped) */
@@ -2552,6 +2565,11 @@ function flowSent(){
 }
 const PK=m=>m&&m.vals&&m.vals.length?m.vals.reduce((a,x)=>Math.max(a,x[1]),0).toFixed(1):'';
 const VD_SEV=(VD,k)=>VD&&VD.M[k]?String(VD.M[k].sev||'ok'):'none';
+function stepsHtml(skip){
+  const at=F.staged?3:F.sent?(skip?3:4):(skip?2:1);
+  const names=['Reason','Send to Aura',skip||F.staged?'Skip in Gulp':'Finish'];
+  return'<div class="dk-steps">'+names.map((n,i)=>'<span class="'+(i+1<at?'done':i+1===at?'now':'')+'"><i>'+(i+1<at?'\u2713':i+1)+'</i>'+n+'</span>').join('')+'</div>';
+}
 function renderDock(){
   const d=$('#dock');if(!d)return;
   const id=curId();
@@ -2565,11 +2583,11 @@ function renderDock(){
   if(F.editing&&shadow.activeElement&&shadow.activeElement.id==='dockCm')return;
   let h;
   if(F.staged){
-    h='<div class="dk-next">Last step: click Skip in Gulp</div><div class="dk-done"><b>Skip box is filled</b>Reason: '+esc(F.staged)+'<br>Check it, then click Gulp\u2019s Skip button.</div><button type="button" class="dk-link" data-dk="stage">Box not open? Open it again</button>';
+    h=stepsHtml(true)+'<div class="dk-next">Last step: click Skip in Gulp</div><div class="dk-done"><b>Skip box is filled</b>Reason: '+esc(F.staged)+'<br>Check it, then click Gulp\u2019s Skip button.</div><button type="button" class="dk-link" data-dk="stage">Box not open? Open it again</button>';
   }else{
     const p=pickNow(),skip=!!p,cm=flowComment();
     const next=F.msg?F.msg:F.sent?(skip?'Sent. Now log it in Aura, send the form, then come back':'Sent. Now log it in Aura and send the form'):(skip?'Tap the reason again if the task is OK':'Pick a skip reason, or send it as OK');
-    h='<div class="dk-next">'+esc(next)+'</div><div class="dk-label">Lidar shift \u00b7 tap to skip</div>';
+    h=stepsHtml(skip)+'<div class="dk-next">'+esc(next)+'</div><div class="dk-label">Lidar shift \u00b7 tap to skip</div>';
     {
       const extra=p&&MORE_NAMES[p];
       const VD=v5Data(),peak=k=>VD&&VD.M[k]&&VD.M[k].vals.length?VD.M[k].vals.reduce((a,x)=>Math.max(a,x[1]),0):null;
@@ -2585,7 +2603,7 @@ function renderDock(){
       if(!p){}else if(F.editing)h+='<textarea class="tpl" id="dockCm" maxlength="500" placeholder="Type a comment">'+esc(cm)+'</textarea><button type="button" class="dk-link" data-dk="done">Done editing</button>';
       else h+='<button type="button" class="dk-cm" data-dk="edit"><span>'+esc(cm||(p?'No comment yet. Tap to add one.':'Comment fills in when you pick a reason'))+'</span><b>Edit</b></button>';
     }
-    h+='<button type="button" class="dk-go'+(skip?'':' isok')+(F.sent?' again':'')+'" data-dk="send">'+(F.sent?'Send again':skip?'Send skip to Aura':'Send to Aura \u00b7 task is OK')+'</button>';
+    h+='<button type="button" class="dk-go'+(skip?'':' isok')+(F.sent?' again':'')+'" data-dk="send">'+(F.sent?'\u2713 Sent \u00b7 send again':skip?'Send skip to Aura':'Send to Aura \u00b7 task is OK')+'<kbd>Alt A</kbd></button>';
     if(skip&&F.sent)h+='<button type="button" class="dk-link" data-dk="stage">Open Gulp\u2019s skip box now</button>';
   }
   if(d._h===h)return;
@@ -2708,6 +2726,19 @@ function laneSvg(VD){
   });
   return s+'</svg>';
 }
+
+/* Alt+1..5 picks a reason, Alt+0 means task is OK (Alt+A already sends). Alt keeps Gulp's own keys free. */
+const KEYS=MAIN_CHIPS.map(c=>c[0]);
+window.addEventListener('keydown',e=>{
+  if(!e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+  const m=/^(?:Digit|Numpad)([0-5])$/.exec(e.code);
+  if(!m||host.style.display==='none'||S.min||!host.isConnected||S.activeTab!=='main'||!flowReady()||F.staged)return;
+  e.preventDefault();e.stopPropagation();
+  const n=+m[1],want=n?KEYS[n-1]:null;
+  F.pick=want;F.picked=true;F.edit=null;F.editing=false;F.more=false;F.sent=false;F.msg='';
+  renderDock();
+  const hit=$('#dock .dk-chips button.on')||$('#dock .dk-go');if(hit)hit.classList.add('pop');
+},true);
 
 /* ===== Window Controls ===== */
 function setMin(m){
