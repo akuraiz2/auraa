@@ -44,7 +44,7 @@ const clip = p => p.evaluate(() => navigator.clipboard.readText());
     const g = await gulp(b, 200, true);
     const p = g.p;
     let t = await p.textContent('#dock');
-    ok(/✓ Lidar vertical/.test(t) && /14\d-16\d/.test(t), 'auto pick: ' + t);
+    ok(/✓ vertical/.test(t) && /14\d-16\d/.test(t), 'auto pick: ' + t);
     const red = await p.evaluate(() => { const s = document.querySelector('#aura-scanner-host').shadowRoot; const d = [...s.querySelectorAll('#track path')].find(x => x.getAttribute('stroke') === '#ff6b61'); return d ? +d.getAttribute('d').slice(1).split(' ')[0] : 0; });
     ok(red > 65 && red < 80, 'red line should sit near 73 percent, got ' + red);
     await p.screenshot({ path: 'p100-gulp-laptop.png' });

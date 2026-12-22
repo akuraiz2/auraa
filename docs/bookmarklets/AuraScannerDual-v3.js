@@ -753,6 +753,22 @@ shadow.innerHTML=`<style>${CSS}
 .root.glass:not(.light) .lanes path[stroke="#4ade80"]{stroke:#d5fff1}
 .root.obs:not(.light) .lanes path[stroke="#4ade80"]{stroke:#e9dcbd}
 .root:not(.light) .lanes svg{background:rgba(0,0,0,.34)!important}
+
+/* 3.5: meter tiles */
+.lanes .pkdot[stroke="#4ade80"]{stroke:var(--acc-light)}
+#dock{background:rgba(0,0,0,.26)}
+.dk-next{font-size:12px;margin-bottom:7px}
+.dk-label{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin-bottom:5px}
+.panel .dk-chips button.dk-m{align-items:stretch;text-align:left;gap:3px;padding:7px 9px;border-radius:12px}
+.dk-m span{font-size:11px;color:var(--mut)}.dk-m.on span{color:var(--tx-strong)}
+.dk-m b{font-size:19px;line-height:1.05;color:var(--tx-strong)}.dk-m b i{font-style:normal;font-size:10px;margin-left:2px;color:var(--mut)}
+.dk-m em{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.dk-m u{display:block;height:100%;border-radius:2px;background:var(--acc-light)}
+.dk-m.m-warn u{background:#ffd60a}.dk-m.m-warn b{color:#ffd60a}.dk-m.m-fail u{background:#ff6b61}.dk-m.m-fail b{color:#ff8a80}
+.panel .dk-chips .dk-m small{display:block;font-size:9px;opacity:.6;color:var(--mut)}
+.panel .dk-chips button:not(.dk-m){min-height:32px;border-radius:99px;font-size:11px}
+.panel .dk-go.isok,.root:not(.light) .panel .dk-go.isok{background:transparent;border:1.5px solid var(--acc-light);color:var(--acc-light)}
+@media (max-height:860px){.panel .dk-chips button.dk-m{padding:4px 8px;gap:2px}.dk-m b{font-size:15px}.panel .dk-chips .dk-m small,.dk-label{display:none}.panel .dk-chips button:not(.dk-m){min-height:26px}}
 @media (prefers-reduced-motion:reduce){.orb,.orb-prog,.orb-prog i,.bs-fill,.panel{transition:none!important;animation:none!important}}
 /* L: the light skin — one class re-maps the variables; the rules below
    cover every dark surface v5.4 renders (v5.5-only surfaces dropped) */
@@ -2504,12 +2520,14 @@ function renderDock(){
   }else{
     const p=pickNow(),skip=!!p,cm=flowComment();
     const next=F.msg?F.msg:F.sent?(skip?'Sent. Now log it in Aura, send the form, then come back':'Sent. Now log it in Aura and send the form'):(skip?'Tap the reason again if the task is OK':'Pick a skip reason, or send it as OK');
-    h='<div class="dk-next">'+esc(next)+'</div>';
+    h='<div class="dk-next">'+esc(next)+'</div><div class="dk-label">Lidar shift \u00b7 tap to skip</div>';
     {
       const extra=p&&MORE_NAMES[p];
       const VD=v5Data(),peak=k=>VD&&VD.M[k]&&VD.M[k].vals.length?VD.M[k].vals.reduce((a,x)=>Math.max(a,x[1]),0):null;
-      const chip=c=>{const k=METRIC_OF[c[0]],v=k?peak(k):null;
-        return'<button type="button" class="'+(c[0]===p?'on':'')+(k?' m-'+VD_SEV(VD,k):'')+'" data-pick="'+esc(c[0])+'"><span>'+(c[0]===p?'\u2713 ':'')+c[1]+'</span>'+(v===null?'':'<small>'+v.toFixed(1)+' cm</small>')+'</button>';};
+      const chip=c=>{const k=METRIC_OF[c[0]],v=k?peak(k):null,on=c[0]===p,attr=' data-pick="'+esc(c[0])+'"',name='<span>'+(on?'\u2713 ':'')+c[1].replace('Lidar ','')+'</span>';
+        if(v===null)return'<button type="button" class="'+(on?'on':'')+'"'+attr+'><span>'+(on?'\u2713 ':'')+c[1]+'</span></button>';
+        const lim=+VD.M[k].lim.fail||1;
+        return'<button type="button" class="dk-m m-'+VD_SEV(VD,k)+(on?' on':'')+'"'+attr+'>'+name+'<b>'+v.toFixed(1)+'<i>cm</i></b><em><u style="width:'+Math.max(4,Math.min(100,v/lim*100)).toFixed(0)+'%"></u></em><small>limit '+lim+'</small></button>';};
       h+='<div class="dk-chips">'+MAIN_CHIPS.map(chip).join('')
         +'<button type="button" class="'+(extra?'on':'')+'" data-dk="more">'+(extra?'\u2713 '+MORE_NAMES[p]:'More reasons\u2026')+'</button></div>';
       if(F.more)h+='<div class="dk-chips dk-more">'+Object.keys(MORE_NAMES).map(r=>'<button type="button" class="'+(r===p?'on':'')+'" data-pick="'+esc(r)+'">'+MORE_NAMES[r]+'</button>').join('')+'</div>';
@@ -2635,6 +2653,9 @@ function laneSvg(VD){
     s+='<path d="'+area+'" fill="url(#'+g+')"/>'+lim(fail,'#ee8c84')+(i===3&&warn!=null?lim(warn,'#e8c53a'):'');
     /* glow = the same line drawn wide and faint, much cheaper than a blur filter */
     [[6,'.13'],[3.5,'.22'],[1.6,'1']].forEach(w=>{for(const c in path)s+='<path d="'+path[c]+'" fill="none" stroke="'+c+'" stroke-width="'+w[0]+'" opacity="'+w[1]+'" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';});
+    /* peak dot: a zero-length round line stays a true circle on a stretched chart */
+    const pk=m.vals.reduce((a,b)=>b[1]>a[1]?b:a),dot='M'+X(pk[0])+' '+Y(pk[1])+'h0';
+    if(pk[1]>=.05)[[14,col(pk[1]),'.28'],[8,col(pk[1]),'1'],[3,'#fff','1']].forEach(d=>{s+='<path class="pkdot" d="'+dot+'" fill="none" stroke="'+d[1]+'" stroke-width="'+d[0]+'" opacity="'+d[2]+'" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';});
   });
   return s+'</svg>';
 }
